@@ -92,6 +92,7 @@
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>culturecards</string>
+				<string>aries</string>
 			</array>
 		</dict>
 	</array>

@@ -60,6 +60,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="culturecards" />
+                <data android:scheme="aries" />
             </intent-filter>
 
             <!-- Android App Links (HTTPS Universal Links) -->

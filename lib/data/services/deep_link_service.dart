@@ -1,3 +1,5 @@
+import 'package:url_launcher/url_launcher.dart';
+import '../../view/screens/seller_onboarding/controller/seller_onboarding_controller.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'package:app_links/app_links.dart';
@@ -92,7 +94,13 @@ class DeepLinkService extends GetxService {
       debugPrint('🔗 [DeepLinkService] Safely handling host: $host, segments: $pathSegments');
 
       // Back from Stripe Checkout (auction win): open My purchases, refreshed.
-      if (uri.scheme == 'culturecards' && host == 'purchases') {
+      // aries:// is the same as culturecards:// but only this app claims it,
+      // so an older app with the culturecards scheme can't catch the return.
+      final isAppScheme = uri.scheme == 'culturecards' || uri.scheme == 'aries';
+      if (isAppScheme && host == 'purchases') {
+        try {
+          await closeInAppWebView();
+        } catch (_) {}
         AuthGuard.check(onAuthorized: () async {
           const startupRoutes = {'/', AppRoute.onboarding, AppRoute.login};
           if (startupRoutes.contains(Get.currentRoute)) {
@@ -113,11 +121,14 @@ class DeepLinkService extends GetxService {
         return;
       }
 
-      if (uri.scheme == 'culturecards' &&
-          host == 'seller' &&
-          uri.path == '/onboarding') {
+      if (isAppScheme && host == 'seller' && uri.path == '/onboarding') {
         AuthGuard.check(onAuthorized: () async {
-          if (Get.currentRoute == AppRoute.sellerOnboardingStatus) return;
+          if (Get.currentRoute == AppRoute.sellerOnboardingStatus) {
+            if (Get.isRegistered<SellerOnboardingController>()) {
+              await Get.find<SellerOnboardingController>().returnedFromStripe();
+            }
+            return;
+          }
           // Opened from Stripe while the app was starting up: put Home under
           // the status screen, or Back lands on onboarding/login.
           const startupRoutes = {'/', AppRoute.onboarding, AppRoute.login};

@@ -46,8 +46,31 @@ class SellerOnboardingController extends GetxController {
     }
   }
 
+  // Stripe opens in a sheet inside the app. When the seller closes it (or
+  // Stripe sends them back), the app is resumed and the status refreshes.
+  AppLifecycleListener? _lifecycle;
+  bool _awaitingStripe = false;
+
+  @override
+  void onInit() {
+    super.onInit();
+    _lifecycle = AppLifecycleListener(onResume: () {
+      if (_awaitingStripe) returnedFromStripe();
+    });
+  }
+
+  /// Back from Stripe: close the sheet if it is still up and reload status.
+  Future<void> returnedFromStripe() async {
+    _awaitingStripe = false;
+    try {
+      await closeInAppWebView();
+    } catch (_) {}
+    await fetchStatus();
+  }
+
   @override
   void onClose() {
+    _lifecycle?.dispose();
     whatTheySellCtrl.dispose();
     businessNameCtrl.dispose();
     super.onClose();
@@ -236,9 +259,18 @@ class SellerOnboardingController extends GetxController {
   Future<void> _openStripe(String url) async {
     final uri = Uri.tryParse(url);
     if (uri == null) return;
-    final opened =
-        await launchUrl(uri, mode: LaunchMode.externalApplication);
+    _awaitingStripe = true;
+    // Inside the app (Safari sheet on iPhone, Custom Tab on Android), so the
+    // seller never leaves ARIES; the external browser is only a fallback.
+    var opened = false;
+    try {
+      opened = await launchUrl(uri, mode: LaunchMode.inAppBrowserView);
+    } catch (_) {}
     if (!opened) {
+      opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+    }
+    if (!opened) {
+      _awaitingStripe = false;
       showAppSnackbar(
         'Could Not Open Stripe',
         'Please try again, or copy the link into your browser.',
