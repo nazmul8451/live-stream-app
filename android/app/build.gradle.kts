@@ -37,10 +37,11 @@ android {
 
     signingConfigs {
         create("release") {
+            // All values come from android/key.properties (git-ignored).
             keyAlias = keystoreProperties.getProperty("keyAlias") ?: "upload"
-            keyPassword = keystoreProperties.getProperty("keyPassword") ?: "culturecards123"
+            keyPassword = keystoreProperties.getProperty("keyPassword")
             storeFile = file(keystoreProperties.getProperty("storeFile") ?: "upload-keystore.jks")
-            storePassword = keystoreProperties.getProperty("storePassword") ?: "culturecards123"
+            storePassword = keystoreProperties.getProperty("storePassword")
         }
     }
 
