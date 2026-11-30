@@ -16,13 +16,13 @@ class ShippingLabelViewerScreen extends StatelessWidget {
         ? Map<String, dynamic>.from(Get.arguments)
         : <String, dynamic>{};
 
-    final String orderId = (args['orderId'] ?? '#ORD-98421').toString();
+    final String orderId = (args['orderId'] ?? '').toString();
     final String productTitle = (args['productTitle'] ?? 'Collectible Item').toString();
-    final String trackingNumber = (args['trackingNumber'] ?? '9400 1118 9956 2489 1002 45').toString();
-    final String carrier = (args['carrier'] ?? 'USPS Ground Advantage').toString();
-    final String sellerName = (args['sellerName'] ?? 'Verified Curator').toString();
-    final String shippingAddress = (args['shippingAddress'] ?? '123 Main St, New York, NY 10001, USA').toString();
-    final String rawWeight = (args['shippingWeight'] ?? '1.5 lbs').toString().trim();
+    final String trackingNumber = (args['trackingNumber'] ?? '').toString();
+    final String carrier = (args['service'] ?? args['carrier'] ?? 'USPS').toString();
+    final String sellerName = (args['sellerName'] ?? '').toString();
+    final String shippingAddress = (args['shippingAddress'] ?? '').toString();
+    final String rawWeight = (args['shippingWeight'] ?? '').toString().trim();
     final String shippingWeight = RegExp(r'^\d+(\.\d+)?$').hasMatch(rawWeight)
         ? '$rawWeight lbs'
         : rawWeight;
@@ -83,8 +83,8 @@ class ShippingLabelViewerScreen extends StatelessWidget {
                     Expanded(
                       child: Text(
                         isSeller
-                            ? "Affix this pre-paid label onto the package before dropping it off at your local postal station."
-                            : "Pre-paid AREIS authentication & routing label generated for this order.",
+                            ? "Print the label below, stick it on the package and drop it at USPS. Check the address first."
+                            : "The seller has a prepaid label for this order.",
                         style: TextStyle(
                           color: const Color(0xFF8B9BFF),
                           fontSize: 12.sp,
@@ -165,9 +165,9 @@ class ShippingLabelViewerScreen extends StatelessWidget {
     );
   }
 
-  // ──────────────────────────────────────────────────────────────────────────
-  // PHYSICAL SHIPPING LABEL SIMULATION
-  // ──────────────────────────────────────────────────────────────────────────
+  // What the real label says. The PDF (Print / Download) is the label itself;
+  // this card only restates its facts so the seller can check them, and never
+  // shows an address or service the label does not have.
   Widget _buildLabelPaperCard({
     required String orderId,
     required String productTitle,
@@ -178,272 +178,59 @@ class ShippingLabelViewerScreen extends StatelessWidget {
     required String shippingWeight,
     required bool isSeller,
   }) {
+    Widget row(String label, String value, {bool strong = false}) => Padding(
+          padding: EdgeInsets.symmetric(vertical: 8.h),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                width: 84.w,
+                child: Text(
+                  label,
+                  style: TextStyle(color: Colors.white38, fontSize: 12.sp, fontWeight: FontWeight.w500),
+                ),
+              ),
+              Expanded(
+                child: Text(
+                  value,
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: strong ? 14.sp : 13.sp,
+                    fontWeight: strong ? FontWeight.w700 : FontWeight.w500,
+                    height: 1.35,
+                    letterSpacing: strong ? 0.6 : 0,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        );
+
+    final divider = Divider(color: Colors.white.withValues(alpha: 0.06), height: 1);
+
     return Container(
       width: double.infinity,
+      padding: EdgeInsets.symmetric(horizontal: 18.w, vertical: 10.h),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20.r),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.4),
-            blurRadius: 24.r,
-            offset: const Offset(0, 8),
-          ),
-        ],
+        color: const Color(0xFF161624),
+        borderRadius: BorderRadius.circular(18.r),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
       ),
-      padding: EdgeInsets.all(20.r),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Top Postage Row
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      "PRIORITY MAIL 2-DAY®",
-                      style: TextStyle(
-                        color: Colors.black,
-                        fontSize: 14.5.sp,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 0.4,
-                      ),
-                    ),
-                    SizedBox(height: 2.h),
-                    Text(
-                      "AREIS Hub Verification Service",
-                      style: TextStyle(
-                        color: Colors.black54,
-                        fontSize: 10.sp,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              SizedBox(width: 8.w),
-              Container(
-                padding: EdgeInsets.all(8.r),
-                decoration: BoxDecoration(
-                  border: Border.all(color: Colors.black, width: 1.5),
-                  borderRadius: BorderRadius.circular(6.r),
-                ),
-                child: Column(
-                  children: [
-                    Text(
-                      "U.S. POSTAGE PAID",
-                      style: TextStyle(color: Colors.black, fontSize: 8.sp, fontWeight: FontWeight.w900),
-                    ),
-                    Text(
-                      "AREIS LLC",
-                      style: TextStyle(color: Colors.black87, fontSize: 8.sp, fontWeight: FontWeight.w700),
-                    ),
-                    Text(
-                      "PERMIT NO. G-48",
-                      style: TextStyle(color: Colors.black54, fontSize: 7.sp, fontWeight: FontWeight.w600),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-
-          SizedBox(height: 12.h),
-          const Divider(color: Colors.black, thickness: 2),
-          SizedBox(height: 8.h),
-
-          // Origin / SHIP FROM Section
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                "FROM: ",
-                style: TextStyle(color: Colors.black54, fontSize: 10.sp, fontWeight: FontWeight.w900),
-              ),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      sellerName,
-                      style: TextStyle(color: Colors.black, fontSize: 12.sp, fontWeight: FontWeight.w800),
-                    ),
-                    Text(
-                      "Verified Vault Origin\nUnited States",
-                      style: TextStyle(color: Colors.black87, fontSize: 11.sp, height: 1.3),
-                    ),
-                  ],
-                ),
-              ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    "WEIGHT: $shippingWeight",
-                    style: TextStyle(color: Colors.black, fontSize: 10.sp, fontWeight: FontWeight.w900),
-                  ),
-                  Text(
-                    "ZONE 4 COMMERCIAL",
-                    style: TextStyle(color: Colors.black54, fontSize: 9.sp, fontWeight: FontWeight.w700),
-                  ),
-                ],
-              ),
-            ],
-          ),
-
-          SizedBox(height: 12.h),
-          const Divider(color: Colors.black26, thickness: 1),
-          SizedBox(height: 8.h),
-
-          // Destination / SHIP TO Section
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                "SHIP\nTO: ",
-                style: TextStyle(color: Colors.black, fontSize: 11.sp, fontWeight: FontWeight.w900),
-              ),
-              SizedBox(width: 8.w),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      isSeller
-                          ? "CULTURECARDS LLC CENTRAL HUB\nATTN: AUTHENTICATION UNIT 4"
-                          : "BUYER DESTINATION",
-                      style: TextStyle(color: Colors.black, fontSize: 13.sp, fontWeight: FontWeight.w900, height: 1.2),
-                    ),
-                    SizedBox(height: 4.h),
-                    Text(
-                      isSeller
-                          ? "100 Culture Way, Ste 500\nNew York, NY 10001-4821"
-                          : shippingAddress,
-                      style: TextStyle(color: Colors.black87, fontSize: 12.sp, fontWeight: FontWeight.w600, height: 1.3),
-                    ),
-                  ],
-                ),
-              ),
-              // QR / Routing Code
-              _buildQrMatrixBox(),
-            ],
-          ),
-
-          SizedBox(height: 16.h),
-          const Divider(color: Colors.black, thickness: 3),
-          SizedBox(height: 12.h),
-
-          // 1D Postal Barcode Simulation
-          Center(
-            child: Column(
-              children: [
-                _buildBarcodeWidget(),
-                SizedBox(height: 8.h),
-                Text(
-                  "USPS TRACKING # eVS",
-                  style: TextStyle(color: Colors.black54, fontSize: 9.sp, fontWeight: FontWeight.w800, letterSpacing: 1),
-                ),
-                SizedBox(height: 2.h),
-                Text(
-                  trackingNumber,
-                  style: TextStyle(color: Colors.black, fontSize: 13.sp, fontWeight: FontWeight.w900, letterSpacing: 2),
-                ),
-              ],
-            ),
-          ),
-
-          SizedBox(height: 14.h),
-          const Divider(color: Colors.black26, thickness: 1),
-          SizedBox(height: 6.h),
-
-          // Item ref
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  "REF: $orderId • $productTitle",
-                  style: TextStyle(color: Colors.black54, fontSize: 9.sp, fontWeight: FontWeight.w700),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              SizedBox(width: 8.w),
-              Container(
-                padding: EdgeInsets.symmetric(horizontal: 7.w, vertical: 3.h),
-                decoration: BoxDecoration(
-                  color: Colors.black,
-                  borderRadius: BorderRadius.circular(4.r),
-                ),
-                child: Text(
-                  "AUTH PASS",
-                  style: TextStyle(color: Colors.white, fontSize: 8.sp, fontWeight: FontWeight.w900),
-                ),
-              ),
-            ],
-          ),
+          row("Service", carrier, strong: true),
+          divider,
+          row("Ship to", shippingAddress),
+          divider,
+          row("From", sellerName),
+          divider,
+          row("Weight", shippingWeight),
+          divider,
+          row("Tracking", trackingNumber.isEmpty ? "Not issued yet" : trackingNumber, strong: true),
+          divider,
+          row("Order", "$orderId · $productTitle"),
         ],
-      ),
-    );
-  }
-
-  // ──────────────────────────────────────────────────────────────────────────
-  // BARCODE WIDGET (Simulated High-Resolution PostNet / GS1-128 Bars)
-  // ──────────────────────────────────────────────────────────────────────────
-  Widget _buildBarcodeWidget() {
-    const List<double> barWidths = [
-      3, 1, 2, 4, 1, 3, 2, 1, 4, 2, 1, 3, 4, 1, 2, 3, 1, 4, 2, 1, 3, 2, 4, 1, 2, 3,
-      1, 4, 2, 1, 3, 2, 1, 4, 3, 1, 2, 4, 1, 3, 2, 1, 4, 2, 1, 3, 4, 1, 2, 3, 1, 4,
-    ];
-
-    return SizedBox(
-      height: 60.h,
-      width: double.infinity,
-      child: FittedBox(
-        fit: BoxFit.scaleDown,
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: barWidths.map((w) {
-            return Container(
-              width: w.w,
-              height: 60.h,
-              margin: EdgeInsets.symmetric(horizontal: 1.w),
-              color: Colors.black,
-            );
-          }).toList(),
-        ),
-      ),
-    );
-  }
-
-  // ──────────────────────────────────────────────────────────────────────────
-  // QR MATRIX / ROUTING SIMULATION
-  // ──────────────────────────────────────────────────────────────────────────
-  Widget _buildQrMatrixBox() {
-    return Container(
-      width: 60.w,
-      height: 60.w,
-      decoration: BoxDecoration(
-        color: Colors.black,
-        borderRadius: BorderRadius.circular(6.r),
-      ),
-      padding: EdgeInsets.all(6.r),
-      child: GridView.builder(
-        physics: const NeverScrollableScrollPhysics(),
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 6,
-          crossAxisSpacing: 2,
-          mainAxisSpacing: 2,
-        ),
-        itemCount: 36,
-        itemBuilder: (context, i) {
-          final bool isFilled = (i % 2 == 0 || i % 5 == 0 || i < 6 || i % 6 == 0);
-          return Container(
-            color: isFilled ? Colors.white : Colors.black,
-          );
-        },
       ),
     );
   }
@@ -454,9 +241,6 @@ class ShippingLabelViewerScreen extends StatelessWidget {
     return "${ApiUrl.imageBaseUrl}${url.startsWith('/') ? url : '/$url'}";
   }
 
-  // ──────────────────────────────────────────────────────────────────────────
-  // ACTIONS: PRINT, DOWNLOAD, SHARE
-  // ──────────────────────────────────────────────────────────────────────────
   Future<void> _printLabel(String url, String orderId) async {
     final fullUrl = _resolveLabelUrl(url);
     if (fullUrl.isNotEmpty && fullUrl.startsWith('http')) {

@@ -1139,11 +1139,14 @@ class TrackOrderScreen extends StatelessWidget {
                 "productImage": controller.productImage,
                 "trackingNumber": controller.trackingNumber,
                 "carrier": controller.carrierName,
+                "service": controller.labelServiceName.isNotEmpty
+                    ? controller.labelServiceName
+                    : controller.carrierName,
                 "sellerName": controller.sellerName,
                 "shippingAddress": controller.shippingAddressFormatted,
                 "shippingWeight": controller.orderData['shippingWeight'] ??
                     controller.orderData['product']?['shippingWeight'] ??
-                    '1.5 lbs',
+                    '',
                 "shippingLabelUrl": controller.orderData['shippingLabelUrl'] ?? '',
                 "isSeller": controller.isSeller,
               });
