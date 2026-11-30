@@ -3669,7 +3669,8 @@ class AgoraLiveController extends GetxController with WidgetsBindingObserver {
           final clientSecret = data['clientSecret'].toString();
           final ephemeralKey = data['ephemeralKey']?.toString();
           final customerId = data['customerId']?.toString();
-          final pubKey = data['publishableKey']?.toString() ?? StripeConfig.publishableKey;
+          final serverKey = data['publishableKey']?.toString() ?? '';
+          final pubKey = serverKey.isNotEmpty ? serverKey : StripeConfig.publishableKey;
 
           Stripe.publishableKey = pubKey;
           await Stripe.instance.applySettings();
