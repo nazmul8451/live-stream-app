@@ -258,4 +258,18 @@ class ShippingService {
       return const ShippingResult.fail('The label could not be created.');
     }
   }
+
+  /// Voids an unused label so the postage is refunded. Returns the updated order.
+  static Future<ShippingResult<Map<String, dynamic>>> voidLabel(String orderId) async {
+    try {
+      final res = await _api.postData(ApiUrl.voidOrderShippingLabel(orderId), {});
+      if (res.statusCode == 200 || res.statusCode == 201) {
+        final data = _data(res.body);
+        return ShippingResult.ok(Map<String, dynamic>.from(data as Map));
+      }
+      return ShippingResult.fail(_message(res.body, 'The label could not be voided.'));
+    } catch (_) {
+      return const ShippingResult.fail('The label could not be voided.');
+    }
+  }
 }

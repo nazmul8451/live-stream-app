@@ -138,11 +138,12 @@ class ApiUrl {
   static const String createSetupIntent = "/payment/create-setup-intent";
   static const String paymentMethods = "/payment/methods";
 
-  // Shipping (USPS via EasyPost, or the mock provider before keys arrive)
+  // Shipping (USPS via Shippo, or the mock provider for testing)
   static const String shippingPresets = "/shipping/presets";
   static const String shipFromAddress = "/shipping/ship-from";
   static const String shippingRates = "/shipping/rates";
   static String orderShippingLabel(String orderId) => "/shipping/orders/$orderId/label";
+  static String voidOrderShippingLabel(String orderId) => "/shipping/orders/$orderId/label/void";
   static String setDefaultPaymentMethod(String id) => "/payment/methods/$id/default";
   static String deletePaymentMethod(String id) => "/payment/methods/$id";
 

@@ -1178,7 +1178,7 @@ class TrackOrderScreen extends StatelessWidget {
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15.r)),
                         elevation: 0,
                       ),
-                      onPressed: buying
+                      onPressed: buying || controller.isVoidingLabel.value
                           ? null
                           : () async {
                               if (canBuy) {
@@ -1220,6 +1220,35 @@ class TrackOrderScreen extends StatelessWidget {
                       ].join(' · '),
                       style: TextStyle(color: Colors.white38, fontSize: 11.sp),
                     ),
+                    if (controller.canVoidLabel)
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton.icon(
+                          style: TextButton.styleFrom(
+                            padding: EdgeInsets.symmetric(horizontal: 0, vertical: 4.h),
+                            minimumSize: Size(0, 32.h),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            foregroundColor: const Color(0xFFF87171),
+                          ),
+                          onPressed: controller.isVoidingLabel.value
+                              ? null
+                              : () => _confirmVoidLabelDialog(controller),
+                          icon: controller.isVoidingLabel.value
+                              ? SizedBox(
+                                  width: 14.r,
+                                  height: 14.r,
+                                  child: const CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Color(0xFFF87171),
+                                  ),
+                                )
+                              : Icon(Icons.undo_rounded, size: 16.sp),
+                          label: Text(
+                            controller.isVoidingLabel.value ? "Voiding label…" : "Void label",
+                            style: TextStyle(fontSize: 12.5.sp, fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                      ),
                   ] else if (canBuy) ...[
                     SizedBox(height: 6.h),
                     Text(
@@ -1403,6 +1432,60 @@ class TrackOrderScreen extends StatelessWidget {
         SizedBox(height: 110.h),
       ],
     );
+  }
+
+  Future<void> _confirmVoidLabelDialog(TrackOrderController controller) async {
+    final confirm = await Get.dialog<bool>(
+      AlertDialog(
+        backgroundColor: const Color(0xFF171828),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(22.r),
+          side: BorderSide(color: Colors.white.withValues(alpha: 0.10)),
+        ),
+        title: Text(
+          "Void this label?",
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: 16.sp,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+        content: Text(
+          "Only void a label you have not used. Throw away any printed copy; it will stop working. The postage is refunded, and you can get a new label when you are ready to ship.",
+          style: TextStyle(
+            color: Colors.white70,
+            fontSize: 13.sp,
+            height: 1.4,
+          ),
+        ),
+        actionsPadding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 16.h),
+        actions: [
+          TextButton(
+            onPressed: () => Get.back(result: false),
+            child: Text(
+              "Keep label",
+              style: TextStyle(color: Colors.white54, fontSize: 13.sp, fontWeight: FontWeight.w600),
+            ),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFFDC2626),
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
+              elevation: 0,
+            ),
+            onPressed: () => Get.back(result: true),
+            child: Text(
+              "Void label",
+              style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w800),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (confirm == true) {
+      await controller.voidShippingLabel();
+    }
   }
 
   Future<void> _confirmReceivedDialog(TrackOrderController controller) async {

@@ -282,8 +282,19 @@ class TrackOrderController extends GetxController {
   Map<String, dynamic> get _shipment =>
       orderData['shipment'] is Map ? Map<String, dynamic>.from(orderData['shipment']) : const {};
 
-  /// A carrier label has been bought for this order (not the old sample PDF).
-  bool get hasCarrierLabel => (_shipment['shipmentId'] ?? '').toString().isNotEmpty;
+  /// A carrier label has been bought for this order and not voided.
+  bool get hasCarrierLabel =>
+      (_shipment['shipmentId'] ?? '').toString().isNotEmpty &&
+      _shipment['refundedAt'] == null;
+
+  final RxBool isVoidingLabel = false.obs;
+
+  /// The seller can void a label until the carrier has the package.
+  bool get canVoidLabel {
+    if (!isSeller || !hasCarrierLabel) return false;
+    final tracking = (_shipment['trackingStatus'] ?? 'pre_transit').toString();
+    return tracking == 'pre_transit';
+  }
 
   String get labelServiceName {
     final service = (_shipment['service'] ?? orderData['shippingService'] ?? '').toString();
@@ -344,6 +355,36 @@ class TrackOrderController extends GetxController {
       return true;
     } finally {
       isBuyingLabel.value = false;
+    }
+  }
+
+  /// Voids the label (wrong package, sale fell through) so the postage comes
+  /// back. The seller can buy a new label afterwards.
+  Future<bool> voidShippingLabel() async {
+    if (isVoidingLabel.value) return false;
+    isVoidingLabel.value = true;
+    try {
+      final result = await ShippingService.voidLabel(_mongoOrderId);
+      if (!result.ok) {
+        showAppSnackbar(
+          'Label not voided',
+          result.error ?? 'Please try again.',
+          backgroundColor: Colors.red.withValues(alpha: 0.85),
+          colorText: Colors.white,
+        );
+        return false;
+      }
+      orderData.assignAll(result.data!);
+      await fetchOrderDetails();
+      showAppSnackbar(
+        'Label voided',
+        'The postage will be refunded. You can get a new label when you are ready to ship.',
+        backgroundColor: const Color(0xFF22C55E),
+        colorText: Colors.white,
+      );
+      return true;
+    } finally {
+      isVoidingLabel.value = false;
     }
   }
 
