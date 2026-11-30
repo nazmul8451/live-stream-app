@@ -361,6 +361,15 @@ class SocketService extends GetxService {
     emitEvent(event, data);
   }
 
+  /// Use a renewed access token on the next (re)connect. An open connection
+  /// stays as it is: the server only checks the token in the handshake.
+  void updateAuthToken(String token) {
+    final userId = SharePrefsHelper.getString(SharePrefsHelper.userIdKey);
+    final options = socket?.io.options;
+    if (options == null || token.isEmpty) return;
+    options['query'] = {'token': token, 'userId': userId};
+  }
+
   void disconnectSocket() {
     socket?.disconnect();
     socket = null;

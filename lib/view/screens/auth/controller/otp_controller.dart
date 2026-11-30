@@ -136,10 +136,12 @@ class OtpController extends GetxController {
       if (response.statusCode == 200 || response.statusCode == 201) {
         final responseData = jsonDecode(response.body);
         String? accessToken;
+        String? refreshToken;
 
         if (responseData['data'] != null && responseData['data'] is Map) {
           final dataMap = responseData['data'];
           accessToken = (dataMap['accessToken'] ?? dataMap['token'] ?? dataMap['tempToken'])?.toString();
+          refreshToken = dataMap['refreshToken']?.toString();
         } else {
           accessToken = (responseData['accessToken'] ??
                   responseData['token'] ??
@@ -155,6 +157,10 @@ class OtpController extends GetxController {
             accessToken,
           );
           if (!fromForgotPassword.value) {
+            // Without it the session ends when the access token expires.
+            if (refreshToken != null && refreshToken.isNotEmpty) {
+              await SharePrefsHelper.setString(SharePrefsHelper.refreshTokenKey, refreshToken);
+            }
             await SharePrefsHelper.setBool(SharePrefsHelper.isLoginKey, true);
             await SharePrefsHelper.setGuest(false);
 

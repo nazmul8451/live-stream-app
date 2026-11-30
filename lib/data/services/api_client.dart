@@ -375,12 +375,9 @@ class ApiClient {
             lowerMsg.contains("jwt malformed") ||
             lowerMsg.contains("invalid token") ||
             lowerMsg.contains("invalid signature") ||
-            lowerMsg.contains("jwt expired") ||
-            lowerMsg.contains("token expired") ||
-            lowerMsg.contains("session expired") ||
-            lowerMsg.contains("unauthorized") ||
-            lowerMsg.contains("not logged in") ||
             lowerMsg.contains("token is not valid")) {
+          // An expired access token is not on this list on purpose: it is
+          // renewed with the refresh token below instead of logging out.
           await _logoutUser(message: rawMsg.isNotEmpty ? rawMsg : "Your session has expired. Please log in again.");
           return response;
         }
@@ -417,8 +414,15 @@ class ApiClient {
     return response;
   }
 
+  // Several requests can expire at once; they share one refresh call.
+  static Future<bool>? _refreshInFlight;
+
+  Future<bool> _refreshToken() {
+    return _refreshInFlight ??= _doRefreshToken().whenComplete(() => _refreshInFlight = null);
+  }
+
   // Calls refresh token endpoint to get new access token
-  Future<bool> _refreshToken() async {
+  Future<bool> _doRefreshToken() async {
     final rToken = SharePrefsHelper.getString(SharePrefsHelper.refreshTokenKey);
     if (rToken.isEmpty) return false;
 
@@ -448,6 +452,13 @@ class ApiClient {
           if (newRefreshToken.toString().isNotEmpty) {
             await SharePrefsHelper.setString(SharePrefsHelper.refreshTokenKey, newRefreshToken.toString());
           }
+          // The socket authenticates in its handshake; give later reconnects
+          // the new token without dropping the live connection.
+          try {
+            if (Get.isRegistered<SocketService>()) {
+              Get.find<SocketService>().updateAuthToken(newAccessToken.toString());
+            }
+          } catch (_) {}
           if (kDebugMode) {
             print("✅ [API CLIENT] Token refresh successful. Saved to SharedPreferences.");
           }
