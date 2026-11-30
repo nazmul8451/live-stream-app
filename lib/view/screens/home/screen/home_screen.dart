@@ -691,6 +691,13 @@ class HomeScreen extends StatelessWidget {
           : "${ApiUrl.imageBaseUrl}${prizeImage.startsWith('/') ? prizeImage : '/$prizeImage'}",
       fit: BoxFit.cover,
       alignment: Alignment.topCenter,
+      // The admin-uploaded prize photo can be a multi-megabyte PNG: decode it
+      // at card size and show the bundled jersey until it arrives, instead of
+      // an empty box on a slow first load.
+      cacheWidth: 600,
+      loadingBuilder: (context, child, progress) => progress == null
+          ? child
+          : Image.asset(fallback, fit: BoxFit.cover, alignment: Alignment.topCenter),
       errorBuilder: (_, __, ___) => Image.asset(fallback, fit: BoxFit.cover, alignment: Alignment.topCenter),
     );
   }
