@@ -356,7 +356,20 @@ class OrderCheckoutController extends GetxController {
           showAppSnackbar("Error", resBody['message'] ?? "Failed to initiate payment session", snackPosition: SnackPosition.BOTTOM);
         }
       } else {
-        showAppSnackbar("Payment unavailable", "We couldn't start the payment. Please try again in a moment.", backgroundColor: Colors.red);
+        // A 4xx carries a reason the buyer can act on (e.g. the seller has not
+        // set up payouts yet); only server errors get the generic retry text.
+        String? reason;
+        if (response.statusCode >= 400 && response.statusCode < 500) {
+          try {
+            final msg = jsonDecode(response.body)['message']?.toString();
+            if (msg != null && msg.isNotEmpty) reason = msg;
+          } catch (_) {}
+        }
+        showAppSnackbar(
+          "Payment unavailable",
+          reason ?? "We couldn't start the payment. Please try again in a moment.",
+          backgroundColor: Colors.red,
+        );
       }
     } catch (e) {
       showAppSnackbar("Payment unavailable", "Please check your internet connection and try again.", backgroundColor: Colors.red);
