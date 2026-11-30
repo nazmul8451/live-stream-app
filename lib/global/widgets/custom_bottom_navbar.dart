@@ -1,4 +1,7 @@
+import 'dart:convert';
 import '../helper/seller_gate.dart';
+import '../../data/services/api_client.dart';
+import '../../data/services/api_url.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:flutter_svg/flutter_svg.dart';
@@ -336,7 +339,7 @@ class CustomBottomNavbar extends StatelessWidget {
                   color: const Color(0xFFF5B86B),
                   title: 'Become a Seller',
                   subtitle: 'Apply to sell and host live shows, or check your application status.',
-                  onSelected: () => Get.toNamed(AppRoute.sellerApplication),
+                  onSelected: _openSellerFlow,
                 ),
               ],
             ),
@@ -345,6 +348,25 @@ class CustomBottomNavbar extends StatelessWidget {
       ),
       isScrollControlled: true,
     );
+  }
+
+  /// Someone who already applied (including an approved seller whose payouts
+  /// still need setting up) goes to their status screen, where "Continue
+  /// Stripe setup" lives. Only people who never applied get the blank form;
+  /// re-submitting it as an approved seller is refused by the server.
+  Future<void> _openSellerFlow() async {
+    var hasApplication = false;
+    try {
+      final res = await Get.find<ApiClient>()
+          .getData('${ApiUrl.sellerApplication}?refresh=false');
+      if (res.statusCode == 200) {
+        final body = jsonDecode(res.body);
+        final data = body is Map ? body['data'] : null;
+        final status = data is Map ? (data['status'] ?? '').toString() : '';
+        hasApplication = status.isNotEmpty && status != 'none' && status != 'not_started';
+      }
+    } catch (_) {}
+    Get.toNamed(hasApplication ? AppRoute.sellerOnboardingStatus : AppRoute.sellerApplication);
   }
 
   /// Center "Sell" Action Button with glowing icon and label underneath
