@@ -237,7 +237,9 @@ class BidShwapController extends GetxController {
     String lookingForValue = '';
     final rawLookingVal = (item['lookingForValue'] ?? '').toString().trim();
     if (rawLookingVal.isNotEmpty && !rawLookingVal.contains('\$0 - \$0')) {
-      lookingForValue = rawLookingVal;
+      // A bare number (e.g. 350) gets the same money format as the price.
+      final asNumber = double.tryParse(rawLookingVal);
+      lookingForValue = asNumber != null ? _formatMoney(asNumber) : rawLookingVal;
     } else if (minV > 0 && maxV > 0) {
       lookingForValue = "${_formatMoney(minV)} – ${_formatMoney(maxV)}";
     } else if (minV > 0) {
