@@ -10,6 +10,7 @@ import '../../../../data/services/api_url.dart';
 import '../../../../data/services/push_notification_service.dart';
 import 'otp_controller.dart';
 import 'package:live_stream_app/global/helper/app_snackbar.dart';
+import 'package:live_stream_app/data/services/analytics_service.dart';
 
 class LoginController extends GetxController {
   TextEditingController emailController = TextEditingController();
@@ -125,6 +126,8 @@ class LoginController extends GetxController {
           }
           await SharePrefsHelper.setBool(SharePrefsHelper.isLoginKey, true);
           await SharePrefsHelper.setGuest(false);
+          AnalyticsService.setUser(userId);
+          AnalyticsService.logLogin();
 
           // Guarantee FCM token is synced to profile
           PushNotificationService.instance.syncDeviceToken();

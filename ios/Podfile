@@ -1,3 +1,7 @@
+# Firebase Analytics without the advertising ID: no IDFA, so no App Tracking
+# Transparency prompt is needed.
+$FirebaseAnalyticsWithoutAdIdSupport = true
+
 # Set minimum iOS platform for Agora RTC, Stripe SDK, and modern Flutter plugins
 platform :ios, '15.0'
 

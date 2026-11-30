@@ -8,6 +8,7 @@ import 'core/app_route.dart';
 import 'core/dependency.dart';
 import 'data/helpers/shared_prefe.dart';
 import 'data/services/push_notification_service.dart';
+import 'data/services/analytics_service.dart';
 import 'data/services/shorebird_service.dart';
 import 'global/widgets/floating_live_stream_overlay.dart';
 import 'view/screens/live_stream/controller/agora_live_controller.dart';
@@ -150,6 +151,7 @@ class MyApp extends StatelessWidget {
           ),
           initialRoute: initialRoute,
           getPages: AppRoute.routes,
+          navigatorObservers: AnalyticsService.observers,
           routingCallback: (routing) {
             if (routing != null) {
               AppRoute.routeStream.add(routing.current);

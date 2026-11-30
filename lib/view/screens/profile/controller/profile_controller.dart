@@ -14,6 +14,7 @@ import '../../../../data/services/socket_service.dart';
 import '../../messages/controller/messages_controller.dart';
 import 'package:live_stream_app/global/helper/app_snackbar.dart';
 import 'package:live_stream_app/global/widgets/user_avatar.dart';
+import 'package:live_stream_app/data/services/analytics_service.dart';
 
 class ProfileController extends GetxController {
   final ApiClient _apiClient = Get.find<ApiClient>();
@@ -476,6 +477,7 @@ class ProfileController extends GetxController {
     } catch (_) {}
     resetProfileState();
     await SharePrefsHelper.clear();
+    AnalyticsService.setUser(null);
     if (Get.isRegistered<MessagesController>()) {
       Get.delete<MessagesController>(force: true);
     }
