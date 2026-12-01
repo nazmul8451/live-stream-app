@@ -254,7 +254,7 @@ export const orders = {
   /** The seller's side: what has sold and still needs shipping. */
   sold: (signal?: AbortSignal) =>
     api
-      .get<unknown>(`${endpoints.orders.list}${query({ role: "seller" })}`, { signal })
+      .get<unknown>(`${endpoints.orders.forUser}${query({ role: "seller" })}`, { signal })
       .then(toArray<Order>),
 
   update: (id: string, body: Record<string, unknown>) =>
