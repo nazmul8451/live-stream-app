@@ -1150,8 +1150,13 @@ class HomeScreen extends StatelessWidget {
 
   Widget _buildRecentTradesVotingSection(HomeController controller) {
     return Obx(() {
-      if (controller.recentTrades.isEmpty) return const SizedBox.shrink();
+      // Still loading the first time: keep the space empty instead of flashing
+      // the "no trades" card.
+      if (controller.recentTrades.isEmpty && controller.isRecentTradesLoading.value) {
+        return const SizedBox.shrink();
+      }
       final idx = controller.currentTradeIndex.value;
+      final hasTrades = controller.recentTrades.isNotEmpty;
 
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1189,16 +1194,74 @@ class HomeScreen extends StatelessWidget {
             ],
           ),
           SizedBox(height: 12.h),
-          TinderSwipeableTradeVoting(
-            trades: controller.recentTrades,
-            currentIndex: idx,
-            onVote: controller.voteOnTrade,
-            onNext: controller.nextTrade,
-            onPrev: controller.prevTrade,
-          ),
+          if (hasTrades)
+            TinderSwipeableTradeVoting(
+              trades: controller.recentTrades,
+              currentIndex: idx,
+              onVote: controller.voteOnTrade,
+              onNext: controller.nextTrade,
+              onPrev: controller.prevTrade,
+            )
+          else
+            _buildNoTradesToVoteCard(),
         ],
       );
     });
+  }
+
+  // Shown while no trade has finished yet, so people still see the feature.
+  Widget _buildNoTradesToVoteCard() {
+    return Container(
+      width: double.infinity,
+      padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 20.h),
+      decoration: BoxDecoration(
+        color: const Color(0xFF161622),
+        borderRadius: BorderRadius.circular(16.r),
+        border: Border.all(color: Colors.white.withValues(alpha: 0.08)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 40.w,
+            height: 40.w,
+            decoration: BoxDecoration(
+              color: const Color(0xFF8B9BFF).withValues(alpha: 0.12),
+              borderRadius: BorderRadius.circular(10.r),
+            ),
+            child: Icon(
+              Icons.how_to_vote_outlined,
+              color: const Color(0xFF8B9BFF),
+              size: 20.sp,
+            ),
+          ),
+          SizedBox(width: 12.w),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  "No trades to vote on yet",
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 15.sp,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                SizedBox(height: 4.h),
+                Text(
+                  "When a trade is completed, it shows up here and you can vote on who won it",
+                  style: TextStyle(
+                    color: Colors.white60,
+                    fontSize: 13.sp,
+                    height: 1.35,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   // ─── UPCOMING / SCHEDULED SHOWS (Feature 3 & 4) ───────────────────────────
