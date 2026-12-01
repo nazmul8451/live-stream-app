@@ -21,6 +21,7 @@ import '../../spin_wheel/controller/spin_wheel_controller.dart';
 import '../screen/post_show_summary_screen.dart';
 import 'package:live_stream_app/global/helper/app_snackbar.dart';
 import '../../../../data/services/stripe_config.dart';
+import 'package:live_stream_app/global/helper/stripe_account_scope.dart';
 
 class FloatingHeart {
   final double id;
@@ -3674,6 +3675,8 @@ class AgoraLiveController extends GetxController with WidgetsBindingObserver {
 
           Stripe.publishableKey = pubKey;
           await Stripe.instance.applySettings();
+          // Tips are direct charges on the host's connected account.
+          await StripeAccountScope.apply(data['stripeAccountId']?.toString());
 
           await Stripe.instance.initPaymentSheet(
             paymentSheetParameters: SetupPaymentSheetParameters(
@@ -3728,6 +3731,7 @@ class AgoraLiveController extends GetxController with WidgetsBindingObserver {
       debugPrint("❌ [sendTip] error: $e");
       showAppSnackbar("Tip Failed", "Payment could not be completed. Please try again.", snackPosition: SnackPosition.BOTTOM);
     } finally {
+      await StripeAccountScope.clear();
       isSendingTip.value = false;
     }
     return false;
