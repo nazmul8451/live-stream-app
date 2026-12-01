@@ -14,10 +14,16 @@ export function Logo({ className, href = "/" }: { className?: string; href?: str
         className,
       )}
     >
-      <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden>
-        <path d="M12 3 21.5 20h-5.2L12 12.2 7.7 20H2.5L12 3Z" fill="#8B9BFF" />
+      <svg width="28" height="28" viewBox="0 0 24 24" aria-hidden>
+        <defs>
+          <linearGradient id="aries-mark" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#a8b4ff" />
+            <stop offset="1" stopColor="#8a5cff" />
+          </linearGradient>
+        </defs>
+        <path d="M12 2.5 22 21h-5.6L12 12.4 7.6 21H2L12 2.5Z" fill="url(#aries-mark)" />
       </svg>
-      <span className="text-[17px] font-semibold tracking-[0.06em] text-ink">ARIES</span>
+      <span className="text-xl font-bold tracking-[0.02em] text-white">ARIES</span>
     </Link>
   );
 }

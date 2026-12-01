@@ -97,13 +97,14 @@ function AppTopBar() {
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "rounded-lg px-3 py-2 text-sm transition-colors",
+                  "inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-[15px] transition-colors",
                   "focus-visible:outline-2 focus-visible:outline-accent",
                   active
-                    ? "bg-white/[0.07] font-medium text-ink"
+                    ? "bg-[#9d8bff]/15 font-medium text-[#c4b8ff]"
                     : "text-ink-muted hover:bg-white/[0.05] hover:text-ink",
                 )}
               >
+                {active ? <span className="size-1.5 rounded-full bg-[#9d8bff]" /> : null}
                 {item.label}
               </Link>
             );

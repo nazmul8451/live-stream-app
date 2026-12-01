@@ -4,12 +4,11 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { StreamCard } from "@/components/live/StreamCard";
 import { ProductCard } from "@/components/market/ProductCard";
-import { ButtonLink } from "@/components/ui/Button";
-import { IconChevronRight, IconGavel, IconShield, IconSwap, IconTag, IconTruck } from "@/components/ui/icons";
+import { IconChevronRight, IconGavel, IconShield, IconSwap, IconTruck } from "@/components/ui/icons";
 import { useSession } from "@/components/providers/SessionProvider";
 import { useApi } from "@/hooks/useApi";
 import { products, streams } from "@/lib/resources";
-import { LotPreview } from "./LotPreview";
+import { LotPreview, Slab } from "./LotPreview";
 
 /**
  * The front door. Signed out it explains the three ways ARIES works; signed
@@ -32,36 +31,50 @@ export function Landing() {
   return (
     <div>
       {/* Hero */}
-      <section className="border-b border-hairline">
-        <div className="mx-auto grid w-full max-w-[1440px] items-center gap-12 px-4 py-14 sm:px-6 md:py-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,620px)] lg:gap-16 lg:px-10 lg:py-24">
-          <div className="max-w-xl">
-            {liveShows.length > 0 ? (
-              <Link
-                href={`/live/${liveShows[0]._id}`}
-                className="mb-6 inline-flex items-center gap-2 rounded-lg border border-hairline bg-surface px-3 py-1.5 text-[13px] text-ink-muted transition-colors hover:text-ink"
-              >
-                <span className="size-1.5 rounded-full bg-danger" />
-                {liveShows.length === 1 ? "1 show is live now" : `${liveShows.length} shows are live now`}
-                <IconChevronRight size={14} />
-              </Link>
-            ) : null}
-            <h1 className="text-[2.5rem] font-semibold leading-[1.05] tracking-[-0.02em] text-ink sm:text-5xl lg:text-[3.5rem]">
-              Bid on cards live. Trade the ones you have.
+      <section className="relative isolate overflow-hidden border-b border-hairline">
+        <HeroBackdrop />
+        <div className="mx-auto grid w-full max-w-[1440px] items-center gap-12 px-4 py-14 sm:px-6 md:py-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,640px)] xl:grid-cols-[minmax(0,1fr)_minmax(0,720px)] lg:gap-12 lg:px-10 lg:py-24">
+          <div className="max-w-2xl">
+            <Link
+              href={liveShows.length > 0 ? `/live/${liveShows[0]._id}` : "/live"}
+              className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.04] px-4 py-1.5 text-sm text-ink transition-colors hover:border-white/30"
+            >
+              <span className="size-2 rounded-full bg-danger shadow-[0_0_10px_rgba(240,79,79,0.8)]" />
+              {liveShows.length > 0
+                ? liveShows.length === 1
+                  ? "1 show is live now"
+                  : `${liveShows.length} shows are live now`
+                : "Live card auctions"}
+            </Link>
+            <h1 className="text-[2.75rem] font-bold leading-[1.04] tracking-[-0.03em] text-white sm:text-[3.5rem] xl:text-[4rem]">
+              Bid on cards{" "}
+              <span className="bg-gradient-to-r from-[#a8b4ff] via-[#9d7bff] to-[#c07bff] bg-clip-text pr-2 italic text-transparent">
+                live.
+              </span>
+              <br />
+              Trade the ones you have.
             </h1>
-            <p className="mt-5 max-w-lg text-lg leading-relaxed text-ink-muted">
+            <p className="mt-6 max-w-lg text-lg leading-relaxed text-ink-muted">
               Sellers open and auction trading cards and collectibles in live shows. Buy listings outright, or offer
               one of your cards in a swap. Payment is held until your order arrives.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <ButtonLink href="/live" size="lg">
+              <Link href="/live" className={primaryCta}>
+                <PlayIcon />
                 Watch live shows
-              </ButtonLink>
-              <ButtonLink href="/marketplace" size="lg" variant="secondary">
+              </Link>
+              <Link href="/marketplace" className={secondaryCta}>
+                <StoreIcon />
                 Browse the marketplace
-              </ButtonLink>
+              </Link>
             </div>
+            <ul className="mt-10 flex flex-wrap gap-x-8 gap-y-4">
+              <Feature icon={<BoltIcon />} title="Live auctions" text="Real-time bidding" />
+              <Feature icon={<IconShield size={18} />} title="Secure orders" text="Paid on delivery" />
+              <Feature icon={<IconSwap size={18} />} title="Buy, sell or swap" text="Grow your collection" />
+            </ul>
             {!signedIn ? (
-              <p className="mt-5 text-sm text-ink-dim">
+              <p className="mt-8 text-sm text-ink-dim">
                 New here?{" "}
                 <Link href="/signup" className="text-ink-muted underline-offset-4 hover:text-ink hover:underline">
                   Create a free account
@@ -90,30 +103,30 @@ export function Landing() {
       ) : null}
 
       {/* Three ways */}
-      <section className="border-b border-hairline">
+      <section className="relative border-b border-hairline">
         <div className="mx-auto w-full max-w-[1440px] px-4 py-16 sm:px-6 lg:px-10 lg:py-20">
-          <h2 className="max-w-xl text-2xl font-semibold text-ink sm:text-3xl">Three ways to add to your collection</h2>
-          <div className="mt-10 grid gap-px overflow-hidden rounded-2xl border border-hairline bg-hairline md:grid-cols-3">
+          <h2 className="text-center text-3xl font-bold tracking-[-0.02em] text-white sm:text-4xl">
+            Three ways to add to{" "}
+            <span className="bg-gradient-to-r from-[#a8b4ff] to-[#b07bff] bg-clip-text text-transparent">your collection</span>
+          </h2>
+          <div className="mt-10 grid gap-4 md:grid-cols-3 lg:gap-6">
             <Way
-              icon={<IconGavel size={18} />}
-              title="Live auctions"
-              text="Hosts put one card on the block at a time. Bids land in seconds, the clock resets on late bids, and the winner pays right after."
-              href="/live"
-              cta="See who is live"
-            />
-            <Way
-              icon={<IconTag size={18} />}
-              title="Buy now"
-              text="Fixed-price listings from sellers verified through Stripe. Checkout once, track the parcel, and confirm when it arrives."
+              icon={<CartIcon />}
+              title="Buy"
+              text="Fixed-price listings from sellers verified through Stripe. Check out once and track the parcel."
               href="/marketplace"
-              cta="Browse listings"
             />
             <Way
-              icon={<IconSwap size={18} />}
-              title="Card-for-card trades"
-              text="Offer one of your cards for one you want, add cash either way, and let the community vote when you want a second opinion."
+              icon={<IconGavel size={24} />}
+              title="Bid live"
+              text="One card on the block at a time. Late bids add 15 seconds, and the winner pays right after."
+              href="/live"
+            />
+            <Way
+              icon={<IconSwap size={24} />}
+              title="Trade or swap"
+              text="Offer your cards for one you want, add cash either way, and ask the community to vote."
               href="/trades"
-              cta="Open trades"
             />
           </div>
         </div>
@@ -134,7 +147,7 @@ export function Landing() {
       <section className="border-b border-hairline">
         <div className="mx-auto grid w-full max-w-[1440px] gap-10 px-4 py-16 sm:px-6 lg:grid-cols-[minmax(0,420px)_1fr] lg:px-10 lg:py-20">
           <div>
-            <h2 className="text-2xl font-semibold text-ink sm:text-3xl">Every order is covered</h2>
+            <h2 className="text-3xl font-bold tracking-[-0.02em] text-white sm:text-4xl">Every order is covered</h2>
             <p className="mt-3 text-ink-muted">
               The same rules apply whether you won it in a show, bought it outright or settled a trade.
             </p>
@@ -159,18 +172,18 @@ export function Landing() {
       {/* Sellers */}
       <section>
         <div className="mx-auto w-full max-w-[1440px] px-4 py-16 sm:px-6 lg:px-10 lg:py-20">
-          <div className="grid items-center gap-8 rounded-2xl border border-hairline bg-surface p-8 md:grid-cols-[1fr_auto] md:p-12">
+          <div className="grid items-center gap-8 rounded-[22px] border border-[#9d8bff]/35 bg-[radial-gradient(80%_120%_at_100%_0%,rgba(124,92,255,0.25),transparent_60%),linear-gradient(180deg,#16132a,#0f0e18)] p-8 shadow-[0_30px_80px_-30px_rgba(124,92,255,0.5)] md:grid-cols-[1fr_auto] md:p-12">
             <div className="max-w-2xl">
-              <h2 className="text-2xl font-semibold text-ink sm:text-3xl">Sell your cards in a live show</h2>
+              <h2 className="text-3xl font-bold tracking-[-0.02em] text-white sm:text-4xl">Sell your cards in a live show</h2>
               <p className="mt-3 text-ink-muted">
                 Verify with Stripe, add your inventory here or in the app, then go live from your phone. Buyers bid,
                 you ship, and payouts land in your Stripe account.
               </p>
             </div>
             <div className="flex flex-wrap gap-3">
-              <ButtonLink href={signedIn ? "/sell" : "/signup"} size="lg">
+              <Link href={signedIn ? "/sell" : "/signup"} className={primaryCta}>
                 Start selling
-              </ButtonLink>
+              </Link>
             </div>
           </div>
         </div>
@@ -206,24 +219,72 @@ function Section({
   );
 }
 
-function Way({ icon, title, text, href, cta }: { icon: ReactNode; title: string; text: string; href: string; cta: string }) {
+function Way({ icon, title, text, href }: { icon: ReactNode; title: string; text: string; href: string }) {
   return (
-    <div className="flex flex-col bg-surface p-6 lg:p-8">
-      <span className="flex size-9 items-center justify-center rounded-lg bg-white/[0.06] text-ink-muted">{icon}</span>
-      <h3 className="mt-5 text-lg font-medium text-ink">{title}</h3>
-      <p className="mt-2 flex-1 text-[15px] leading-relaxed text-ink-muted">{text}</p>
-      <Link href={href} className="mt-6 inline-flex items-center gap-1 text-sm font-medium text-accent hover:text-[#a9b5ff]">
-        {cta}
-        <IconChevronRight size={14} />
-      </Link>
+    <Link
+      href={href}
+      className="group flex items-center gap-5 rounded-2xl border border-white/10 bg-gradient-to-b from-white/[0.05] to-white/[0.015] p-5 transition-[border-color,background-color] hover:border-[#9d8bff]/50 lg:p-6"
+    >
+      <span className="flex size-16 shrink-0 items-center justify-center rounded-2xl border border-[#9d8bff]/25 bg-[#9d8bff]/15 text-[#b9a8ff] shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
+        {icon}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-lg font-semibold text-white">{title}</span>
+        <span className="mt-1 block text-sm leading-relaxed text-ink-muted">{text}</span>
+      </span>
+      <IconChevronRight size={20} className="shrink-0 text-ink-dim transition-transform group-hover:translate-x-0.5 group-hover:text-white" />
+    </Link>
+  );
+}
+
+function Feature({ icon, title, text }: { icon: ReactNode; title: string; text: string }) {
+  return (
+    <li className="flex items-center gap-3">
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-full border border-[#9d8bff]/40 text-[#b9a8ff]">
+        {icon}
+      </span>
+      <span>
+        <span className="block whitespace-nowrap text-sm font-semibold text-white">{title}</span>
+        <span className="block whitespace-nowrap text-xs text-ink-muted">{text}</span>
+      </span>
+    </li>
+  );
+}
+
+const primaryCta =
+  "inline-flex h-13 items-center gap-2.5 rounded-xl bg-gradient-to-r from-[#8b9bff] to-[#8a5cff] px-6 text-[15px] font-semibold text-white shadow-[0_10px_30px_-8px_rgba(138,92,255,0.7)] transition-[filter,transform] hover:brightness-110 active:scale-[0.98]";
+const secondaryCta =
+  "inline-flex h-13 items-center gap-2.5 rounded-xl border border-white/20 bg-white/[0.03] px-6 text-[15px] font-semibold text-white transition-colors hover:border-white/40 hover:bg-white/[0.06]";
+
+/** Violet light behind the hero and a few cards drifting at the edges. */
+function HeroBackdrop() {
+  return (
+    <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
+      <div className="absolute inset-0 bg-[radial-gradient(60%_60%_at_75%_40%,rgba(124,92,255,0.22),transparent_70%),radial-gradient(45%_50%_at_10%_20%,rgba(139,155,255,0.12),transparent_70%),radial-gradient(50%_40%_at_50%_110%,rgba(124,92,255,0.18),transparent_70%)]" />
+      <Slab className="absolute -left-10 top-[12%] hidden w-28 -rotate-[18deg] opacity-30 blur-[1.5px] lg:block" />
+      <Slab className="absolute -left-6 bottom-[10%] hidden w-24 rotate-[14deg] opacity-25 blur-[2px] lg:block" />
+      <Slab className="absolute -right-8 top-[8%] hidden w-24 rotate-[20deg] opacity-25 blur-[2px] xl:block" />
+      <Slab className="absolute -right-10 bottom-[18%] hidden w-28 -rotate-[12deg] opacity-30 blur-[1.5px] xl:block" />
     </div>
   );
 }
 
+function svg(path: ReactNode, size = 18) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+      {path}
+    </svg>
+  );
+}
+const PlayIcon = () => svg(<><circle cx="12" cy="12" r="9" /><path d="m10 8.5 5 3.5-5 3.5z" fill="currentColor" /></>, 20);
+const StoreIcon = () => svg(<><path d="M4 9h16l-1-4H5L4 9Z" /><path d="M5 9v10h14V9M9 19v-5h6v5" /></>, 20);
+const BoltIcon = () => svg(<path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z" />);
+const CartIcon = () => svg(<><path d="M3 4h2l2.4 11h10.2L20 8H6.2" /><circle cx="9" cy="19" r="1.5" /><circle cx="17" cy="19" r="1.5" /></>, 26);
+
 function Point({ icon, title, children }: { icon: ReactNode; title: string; children: ReactNode }) {
   return (
     <li className="flex gap-3">
-      <span className="mt-0.5 text-ink-dim">{icon}</span>
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-full border border-[#9d8bff]/40 bg-[#9d8bff]/10 text-[#b9a8ff]">{icon}</span>
       <span>
         <span className="block font-medium text-ink">{title}</span>
         <span className="mt-1 block text-sm leading-relaxed text-ink-muted">{children}</span>
