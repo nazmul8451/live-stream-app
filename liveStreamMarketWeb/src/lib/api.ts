@@ -230,12 +230,10 @@ export const api = {
 export function mediaUrl(raw: unknown): string {
   const value = typeof raw === "string" ? raw.trim() : "";
   if (!value || value === "null" || value === "undefined") return "";
-  if (
-    value.startsWith("http://") ||
-    value.startsWith("https://") ||
-    value.startsWith("data:image/")
-  ) {
-    return value;
-  }
-  return `${MEDIA_BASE_URL}${value.startsWith("/") ? "" : "/"}${value}`;
+  if (value.startsWith("data:image/") || value.startsWith("blob:")) return value;
+  // Files on the API host go through this site's /media rewrite (see
+  // next.config.ts): the API sends Cross-Origin-Resource-Policy: same-origin.
+  if (value.startsWith(MEDIA_BASE_URL)) return `/media${value.slice(MEDIA_BASE_URL.length)}`;
+  if (value.startsWith("http://") || value.startsWith("https://")) return value;
+  return `/media${value.startsWith("/") ? "" : "/"}${value}`;
 }

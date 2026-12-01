@@ -1,6 +1,7 @@
 import { AppBackground } from "@/components/layout/AppBackground";
 import { AuthShowcase } from "@/components/layout/AuthShowcase";
 import { TopBar } from "@/components/layout/TopBar";
+import { SiteFooter } from "@/components/layout/Brand";
 
 /**
  * Shell for every signed-out screen.
@@ -25,10 +26,11 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
 
         {/* Form half. The left hairline reads as a seam between two halves of
             a page rather than a card dropped onto a background. */}
-        <section className="flex items-center justify-center border-hairline px-5 py-12 sm:px-10 lg:border-l lg:bg-white/[0.015] lg:px-14 lg:py-16 xl:px-20">
-          <div className="w-full max-w-[440px]">{children}</div>
+        <section className="flex items-center justify-center border-hairline px-5 py-12 sm:px-10 lg:border-l lg:bg-surface/40 lg:px-14 lg:py-16 xl:px-20">
+          <div className="w-full max-w-[420px]">{children}</div>
         </section>
       </div>
+      <SiteFooter />
     </div>
   );
 }

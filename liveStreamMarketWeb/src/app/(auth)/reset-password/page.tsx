@@ -67,7 +67,7 @@ export default function ResetPasswordPage() {
         back={{ href: "/forgot-password", label: "Back" }}
       >
         Enter the code we emailed to{" "}
-        <span className="font-bold text-ink">{email || "your address"}</span>,
+        <span className="font-medium text-ink">{email || "your address"}</span>,
         then choose a new password.
       </AuthHeader>
 
@@ -75,7 +75,7 @@ export default function ResetPasswordPage() {
         {formError ? <Alert>{formError}</Alert> : null}
 
         <div className="space-y-2">
-          <p className="text-[11px] font-black uppercase tracking-[0.12em] text-ink-dim">
+          <p className="text-xs font-semibold text-ink-dim">
             Reset code
           </p>
           <OtpInput

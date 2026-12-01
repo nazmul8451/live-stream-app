@@ -53,7 +53,7 @@ function Inventory() {
             onClick={() => setFilter(value)}
             aria-pressed={filter === value}
             className={cn(
-              "rounded-pill border px-4 py-2 text-[13px] font-bold capitalize transition-colors",
+              "rounded-lg border px-4 py-2 text-[13px] font-medium capitalize transition-colors",
               "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
               filter === value
                 ? "border-accent/40 bg-accent/15 text-accent"
@@ -132,11 +132,11 @@ function InventoryRow({
       <div className="min-w-0 flex-1">
         <Link
           href={`/product/${product._id}`}
-          className="block truncate text-sm font-black text-ink hover:text-accent"
+          className="block truncate text-sm font-semibold text-ink hover:text-accent"
         >
           {product.title}
         </Link>
-        <p className="text-xs font-bold text-ink-dim">
+        <p className="text-xs font-medium text-ink-dim">
           Listed {timeAgo(product.createdAt)}
         </p>
         <div className="flex flex-wrap items-center gap-2 pt-2">
@@ -148,7 +148,7 @@ function InventoryRow({
         </div>
       </div>
 
-      <p className="text-lg font-black tracking-tight text-ink">
+      <p className="text-lg font-semibold text-ink">
         {formatMoney(product.buyNowPrice ?? product.estValue)}
       </p>
 

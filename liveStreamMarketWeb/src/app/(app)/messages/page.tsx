@@ -114,7 +114,7 @@ function Messages() {
           <button
             type="button"
             onClick={() => list.reload()}
-            className="font-black underline underline-offset-2"
+            className="font-semibold underline underline-offset-2"
           >
             Try again
           </button>
@@ -161,7 +161,7 @@ function Messages() {
           )}
         >
           <div className="border-b border-hairline p-3">
-            <label className="flex items-center gap-2.5 rounded-pill border border-hairline bg-canvas-raised px-3.5 focus-within:border-accent/50">
+            <label className="flex items-center gap-2.5 rounded-lg border border-hairline bg-canvas-raised px-3.5 focus-within:border-accent/50">
               <IconSearch size={16} className="shrink-0 text-ink-dim" />
               <input
                 value={search}
@@ -249,7 +249,7 @@ function ConversationRow({
         <p
           className={cn(
             "truncate text-sm",
-            unread > 0 ? "font-black text-ink" : "font-bold text-ink",
+            unread > 0 ? "font-semibold text-ink" : "font-medium text-ink",
           )}
         >
           {displayName(person)}
@@ -264,11 +264,11 @@ function ConversationRow({
         </p>
       </div>
       <div className="flex shrink-0 flex-col items-end gap-1">
-        <span className="text-[11px] font-bold text-ink-faint">
+        <span className="text-[11px] font-medium text-ink-faint">
           {timeAgo(preview.at)}
         </span>
         {unread > 0 ? (
-          <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-accent px-1.5 text-[10px] font-black text-[#0F172A]">
+          <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-accent px-1.5 text-[10px] font-semibold text-[#0F172A]">
             {unread > 99 ? "99+" : unread}
           </span>
         ) : null}
@@ -396,7 +396,7 @@ function Thread({
           </svg>
         </button>
         <Avatar user={person} size="sm" />
-        <p className="min-w-0 flex-1 truncate text-sm font-black text-ink">
+        <p className="min-w-0 flex-1 truncate text-sm font-semibold text-ink">
           {displayName(person)}
         </p>
       </header>
@@ -426,13 +426,13 @@ function Thread({
                 <div key={message._id} className="flex justify-center py-1.5">
                   <p className="max-w-[90%] rounded-xl border border-hairline bg-white/[0.03] px-3 py-2 text-center text-[11px] font-semibold leading-relaxed text-ink-muted">
                     {message.metadata?.statusLabel ? (
-                      <span className="block pb-0.5 text-[10px] font-black uppercase tracking-[0.1em] text-accent">
+                      <span className="block pb-0.5 text-xs font-semibold text-accent">
                         {message.metadata.statusLabel}
                       </span>
                     ) : null}
                     {message.text}
                     {message.metadata?.trackingNumber ? (
-                      <span className="block pt-0.5 text-[10px] font-bold text-ink-dim">
+                      <span className="block pt-0.5 text-[10px] font-medium text-ink-dim">
                         {message.metadata.trackingNumber}
                       </span>
                     ) : null}
@@ -452,7 +452,7 @@ function Thread({
               >
                 <div className="max-w-[85%] space-y-1 sm:max-w-[70%]">
                   {message.messageType === "trade_proposal" ? (
-                    <p className="px-1 text-[10px] font-black uppercase tracking-[0.1em] text-pink">
+                    <p className="px-1 text-xs font-semibold text-pink">
                       Swap proposal
                     </p>
                   ) : null}
@@ -486,7 +486,7 @@ function Thread({
 
                   <p
                     className={cn(
-                      "flex items-center gap-1 px-1 text-[10px] font-bold text-ink-faint",
+                      "flex items-center gap-1 px-1 text-[10px] font-medium text-ink-faint",
                       mine ? "justify-end" : "justify-start",
                     )}
                   >
@@ -516,7 +516,7 @@ function Thread({
           onChange={(event) => setText(event.target.value)}
           placeholder="Write a message…"
           aria-label="Message"
-          className="h-11 min-w-0 flex-1 rounded-pill border border-hairline bg-canvas-raised px-4 text-[13px] font-medium text-ink placeholder:text-ink-faint focus:border-accent/50 focus:outline-none"
+          className="h-11 min-w-0 flex-1 rounded-lg border border-hairline bg-canvas-raised px-4 text-[13px] font-medium text-ink placeholder:text-ink-faint focus:border-accent/50 focus:outline-none"
         />
         <Button type="submit" loading={sending} disabled={!text.trim()}>
           Send

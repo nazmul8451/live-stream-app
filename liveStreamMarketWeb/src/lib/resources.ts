@@ -172,8 +172,21 @@ export const streams = {
       .get<unknown>(`${endpoints.auctions.streams}${query({ status })}`, { signal })
       .then(toArray<LiveStream>),
 
-  get: (id: string, signal?: AbortSignal) =>
-    api.get<LiveStream>(`${endpoints.auctions.stream}/${id}`, { signal }),
+  /**
+   * The API has no single-show route, so this reads the list and picks the
+   * show out of it, the way the app does. Live shows are checked first since
+   * that list is short and it is the one people arrive from.
+   */
+  async get(id: string, signal?: AbortSignal): Promise<LiveStream> {
+    for (const status of ["live", undefined] as const) {
+      const list = toArray<LiveStream>(
+        await api.get<unknown>(`${endpoints.auctions.streams}${query({ status })}`, { signal }),
+      );
+      const found = list.find((stream) => stream._id === id);
+      if (found) return found;
+    }
+    throw new Error("This show could not be found.");
+  },
 
   forSeller: (userId: string, status?: string, signal?: AbortSignal) =>
     api
@@ -202,11 +215,26 @@ export const streams = {
       .then(toArray<AuctionItem>),
 
   /** The Agora credentials for one channel, issued per viewer. */
-  token: (channelName: string, role: "host" | "audience" = "audience") =>
-    api.post<{ token: string; appId?: string; uid?: number; channelName?: string }>(
-      endpoints.auctions.token,
-      { channelName, role },
+  token: (channelName: string, role: "publisher" | "subscriber" = "subscriber") =>
+    api.get<{ token: string; appId?: string; uid?: number; channelName?: string }>(
+      `${endpoints.auctions.token}${query({ channelName, uid: "0", role })}`,
     ),
+
+  /** Starts a tip. Saved card: may succeed outright; otherwise a client secret to confirm. */
+  createTip: (body: { streamId: string; amount: number; message?: string; paymentMethodId?: string }) =>
+    api.post<{
+      status: string;
+      clientSecret?: string;
+      paymentIntentId?: string;
+      stripeAccountId?: string;
+      publishableKey?: string;
+      amount?: number;
+      processingFee?: number;
+      totalCharged?: number;
+    }>(endpoints.tip.createIntent, body),
+
+  confirmTip: (body: { streamId: string; paymentIntentId: string; amount: number; message?: string }) =>
+    api.post<unknown>(endpoints.tip.confirm, body),
 
   /** Bids go over REST; the resulting price comes back to everyone on the socket. */
   placeBid: (auctionItemId: string, bidAmount: number) =>
@@ -222,13 +250,13 @@ export const trades = {
     receiverProductId: string;
     senderProductId?: string;
     cashSupplement?: number;
-  }) => api.post<TradeOffer>(endpoints.trades.offers, body),
+  }) => api.post<TradeOffer>(endpoints.trades.offer, body),
 
   accept: (offerId: string) =>
-    api.post<TradeOffer>(endpoints.trades.accept, { offerId }),
+    api.post<TradeOffer>(endpoints.trades.accept(offerId)),
 
   decline: (offerId: string) =>
-    api.post<TradeOffer>(endpoints.trades.decline, { offerId }),
+    api.post<TradeOffer>(endpoints.trades.decline(offerId)),
 
   settlement: (offerId: string, signal?: AbortSignal) =>
     api.get<{ amountDue?: number; payerId?: string; status?: string }>(
@@ -256,9 +284,6 @@ export const orders = {
     api
       .get<unknown>(`${endpoints.orders.forUser}${query({ role: "seller" })}`, { signal })
       .then(toArray<Order>),
-
-  update: (id: string, body: Record<string, unknown>) =>
-    api.patch<Order>(endpoints.orders.byId(id), body),
 };
 
 export const payments = {
@@ -292,13 +317,14 @@ export const users = {
   updateProfile: (body: Record<string, unknown> | FormData) =>
     api.patch<User>(endpoints.user.profile, body as Record<string, unknown>),
 
+  /** The API takes the role in lower case: "buyer" or "seller". */
   switchRole: (role: "BUYER" | "SELLER") =>
-    api.post<User>(endpoints.user.switchRole, { role }),
+    api.patch<User>(endpoints.user.switchRole, { role: role.toLowerCase() }),
 
-  follow: (id: string) => api.post<{ following: boolean }>(endpoints.follow.toggle(id)),
+  follow: (id: string) => api.post<{ followed: boolean }>(endpoints.follow.toggle(id)),
 
   followStatus: (id: string, signal?: AbortSignal) =>
-    api.get<{ isFollowing: boolean; followersCount?: number }>(
+    api.get<{ following: boolean; followersCount?: number }>(
       endpoints.follow.status(id),
       { signal },
     ),
@@ -350,7 +376,7 @@ export const seller = {
   onboardingLink: () =>
     api.post<{ url: string }>(endpoints.seller.stripeOnboardingLink),
 
-  dashboardLink: () => api.post<{ url: string }>(endpoints.seller.stripeDashboardLink),
+  dashboardLink: () => api.get<{ url: string }>(endpoints.seller.stripeDashboardLink),
 
   earnings: (signal?: AbortSignal) =>
     api.get<{
@@ -412,10 +438,3 @@ export const uploads = {
   },
 };
 
-export const favourites = {
-  list: (signal?: AbortSignal) =>
-    api.get<unknown>(endpoints.favourite, { signal }).then(toArray<Product>),
-
-  toggle: (productId: string) =>
-    api.post<{ favourited: boolean }>(endpoints.favourite, { productId }),
-};

@@ -69,7 +69,7 @@ function Orders() {
             onClick={() => setFilter(value)}
             aria-pressed={filter === value}
             className={cn(
-              "rounded-pill border px-4 py-2 text-[13px] font-bold capitalize transition-colors",
+              "rounded-lg border px-4 py-2 text-[13px] font-medium capitalize transition-colors",
               "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
               filter === value
                 ? "border-accent/40 bg-accent/15 text-accent"
@@ -134,10 +134,10 @@ function OrderRow({ order }: { order: Order }) {
       </span>
 
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-black text-ink">
+        <p className="truncate text-sm font-semibold text-ink">
           {product?.title ?? "Item"}
         </p>
-        <p className="truncate text-xs font-bold text-ink-dim">
+        <p className="truncate text-xs font-medium text-ink-dim">
           From {displayName(seller)} · {timeAgo(order.createdAt)}
         </p>
         <div className="flex flex-wrap items-center gap-2 pt-2">
@@ -149,7 +149,7 @@ function OrderRow({ order }: { order: Order }) {
           ) : null}
           {order.purchaseType === "auction_win" ? <Badge>Auction win</Badge> : null}
           {order.trackingDetails?.trackingNumber ? (
-            <span className="text-[11px] font-bold text-ink-dim">
+            <span className="text-[11px] font-medium text-ink-dim">
               {order.trackingDetails.carrier ?? "Tracking"}{" "}
               {order.trackingDetails.trackingNumber}
             </span>
@@ -158,7 +158,7 @@ function OrderRow({ order }: { order: Order }) {
       </div>
 
       <div className="text-right">
-        <p className="text-lg font-black tracking-tight text-ink">
+        <p className="text-lg font-semibold text-ink">
           {formatMoney(order.amountDetails?.totalPaid)}
         </p>
         {order.shippingLabelUrl ? (
@@ -166,7 +166,7 @@ function OrderRow({ order }: { order: Order }) {
             href={order.shippingLabelUrl}
             target="_blank"
             rel="noreferrer noopener"
-            className="text-xs font-bold text-accent hover:underline"
+            className="text-xs font-medium text-accent hover:underline"
           >
             Shipping label
           </a>

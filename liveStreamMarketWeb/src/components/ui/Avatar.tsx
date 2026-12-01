@@ -47,7 +47,7 @@ export function Avatar({
     <span
       className={cn(
         "relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full",
-        "bg-surface-high font-black text-ink-muted select-none",
+        "bg-surface-high font-semibold text-ink-muted select-none",
         ring && "ring-2 ring-pink ring-offset-2 ring-offset-canvas",
         SIZES[size],
         className,

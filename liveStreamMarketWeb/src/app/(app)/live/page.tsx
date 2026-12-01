@@ -45,7 +45,7 @@ export default function LiveShowsPage() {
             aria-selected={tab === item.value}
             onClick={() => setTab(item.value)}
             className={cn(
-              "shrink-0 rounded-pill border px-4 py-2 text-[13px] font-bold transition-colors",
+              "shrink-0 rounded-lg border px-4 py-2 text-[13px] font-medium transition-colors",
               "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
               tab === item.value
                 ? "border-accent/40 bg-accent/15 text-accent"
@@ -63,7 +63,7 @@ export default function LiveShowsPage() {
           <button
             type="button"
             onClick={shows.reload}
-            className="font-black underline underline-offset-2"
+            className="font-semibold underline underline-offset-2"
           >
             Try again
           </button>

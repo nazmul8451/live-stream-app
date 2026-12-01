@@ -15,7 +15,7 @@ export function AuthHeader({
       {back ? (
         <Link
           href={back.href}
-          className="-ml-1 inline-flex items-center gap-1.5 rounded-md py-1 text-sm font-bold text-ink-muted transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
+          className="-ml-1 inline-flex items-center gap-1.5 rounded-md py-1 text-sm font-medium text-ink-muted transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
         >
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
             <path
@@ -30,7 +30,7 @@ export function AuthHeader({
         </Link>
       ) : null}
 
-      <h1 className="text-3xl font-black tracking-tight text-ink sm:text-[2rem]">
+      <h1 className="text-3xl font-semibold text-ink sm:text-[2rem]">
         {title}
       </h1>
       {children ? (

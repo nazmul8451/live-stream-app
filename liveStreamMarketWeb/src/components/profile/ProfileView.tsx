@@ -69,9 +69,9 @@ export function ProfileView({ userId }: { userId: string }) {
   const [following, setFollowing] = useState<boolean>();
   const toggleFollow = useAction(async () => {
     const result = await users.follow(userId);
-    setFollowing(result?.following ?? !isFollowing);
+    setFollowing(result?.followed ?? !isFollowing);
   });
-  const isFollowing = following ?? followStatus.data?.isFollowing ?? false;
+  const isFollowing = following ?? followStatus.data?.following ?? false;
 
   const person = profile.data;
 
@@ -109,13 +109,13 @@ export function ProfileView({ userId }: { userId: string }) {
         />
         <div className="min-w-0 flex-1 sm:pb-1.5">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-xl font-black tracking-tight text-ink sm:text-2xl">
+            <h1 className="text-xl font-semibold text-ink sm:text-2xl">
               {displayName(person)}
             </h1>
             {person.sellerVerified ? <Badge tone="success">Verified</Badge> : null}
             {person.isCelebrity ? <Badge tone="violet">Featured</Badge> : null}
           </div>
-          <p className="pt-1 text-xs font-bold text-ink-dim">
+          <p className="pt-1 text-xs font-medium text-ink-dim">
             {formatCount(person.followersCount)} followers ·{" "}
             {formatCount(person.followingCount)} following
             {person.createdAt ? ` · joined ${timeAgo(person.createdAt)}` : ""}
@@ -159,7 +159,7 @@ export function ProfileView({ userId }: { userId: string }) {
             aria-selected={tab === item.value}
             onClick={() => setTab(item.value)}
             className={cn(
-              "shrink-0 rounded-pill border px-4 py-2 text-[13px] font-bold transition-colors",
+              "shrink-0 rounded-lg border px-4 py-2 text-[13px] font-medium transition-colors",
               "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
               tab === item.value
                 ? "border-accent/40 bg-accent/15 text-accent"
@@ -233,7 +233,7 @@ export function ProfileView({ userId }: { userId: string }) {
                         className={index < review.rating ? "fill-current" : "opacity-25"}
                       />
                     ))}
-                    <span className="pl-2 text-xs font-bold text-ink-dim">
+                    <span className="pl-2 text-xs font-medium text-ink-dim">
                       {timeAgo(review.createdAt)}
                     </span>
                   </div>

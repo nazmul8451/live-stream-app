@@ -10,7 +10,7 @@ export function Container({
   className?: string;
 }) {
   return (
-    <div className={cn("mx-auto w-full max-w-[1600px] px-4 sm:px-6 lg:px-10", className)}>
+    <div className={cn("mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-10", className)}>
       {children}
     </div>
   );
@@ -35,7 +35,7 @@ export function PageHeader({
       )}
     >
       <div className="min-w-0 space-y-1.5">
-        <h1 className="text-2xl font-black tracking-tight text-ink sm:text-[1.75rem]">
+        <h1 className="text-2xl font-semibold text-ink sm:text-[1.75rem]">
           {title}
         </h1>
         {description ? (

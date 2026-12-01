@@ -82,11 +82,11 @@ export function VoteDeck({
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-[11px] font-bold text-ink-dim">
+        <p className="text-[11px] font-medium text-ink-dim">
           <span className="tabular-nums">{index + 1}</span> of {votes.length}
         </p>
         {votes.length > 1 ? (
-          <p className="hidden items-center gap-1.5 text-[11px] font-bold text-accent sm:flex">
+          <p className="hidden items-center gap-1.5 text-[11px] font-medium text-accent sm:flex">
             <SwipeGlyph />
             Drag the card to move through them
           </p>
@@ -141,12 +141,12 @@ export function VoteDeck({
 
           {/* The direction labels the app flashes while you drag. */}
           {dragX < -12 && votes[index + 1] ? (
-            <span className="pointer-events-none absolute right-4 top-4 rounded-pill bg-accent/90 px-3 py-1.5 text-[11px] font-black text-[#0F0B1E] shadow-lg shadow-accent/50">
+            <span className="pointer-events-none absolute right-4 top-4 rounded-lg bg-accent/90 px-3 py-1.5 text-[11px] font-semibold text-[#0F0B1E] shadow-lg shadow-accent/50">
               NEXT →
             </span>
           ) : null}
           {dragX > 12 && index > 0 ? (
-            <span className="pointer-events-none absolute left-4 top-4 rounded-pill bg-[#FF6584]/90 px-3 py-1.5 text-[11px] font-black text-white shadow-lg shadow-[#FF6584]/50">
+            <span className="pointer-events-none absolute left-4 top-4 rounded-lg bg-[#FF6584]/90 px-3 py-1.5 text-[11px] font-semibold text-white shadow-lg shadow-[#FF6584]/50">
               ← PREV
             </span>
           ) : null}
@@ -182,7 +182,7 @@ function DeckButton({
       disabled={disabled}
       onClick={onClick}
       className={cn(
-        "rounded-pill border border-hairline bg-surface px-4 py-2 text-[12px] font-bold text-ink-muted",
+        "rounded-lg border border-hairline bg-surface px-4 py-2 text-[12px] font-medium text-ink-muted",
         "transition-colors hover:border-hairline-strong hover:text-ink",
         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
         "disabled:opacity-30 disabled:hover:border-hairline disabled:hover:text-ink-muted",

@@ -73,7 +73,7 @@ function Settings() {
 
       <div className="space-y-5">
         <Card className="space-y-5">
-          <h2 className="text-[13px] font-black uppercase tracking-[0.12em] text-ink">
+          <h2 className="text-[15px] font-medium text-ink">
             Profile
           </h2>
 
@@ -128,7 +128,7 @@ function Settings() {
             <div className="flex flex-col gap-2">
               <label
                 htmlFor="bio"
-                className="text-[11px] font-black uppercase tracking-[0.12em] text-ink-dim"
+                className="text-xs font-semibold text-ink-dim"
               >
                 About you
               </label>
@@ -143,7 +143,7 @@ function Settings() {
             </div>
 
             <div className="rounded-card border border-hairline bg-white/[0.02] px-4 py-3">
-              <p className="text-[11px] font-black uppercase tracking-[0.12em] text-ink-dim">
+              <p className="text-xs font-semibold text-ink-dim">
                 Email
               </p>
               <p className="pt-1 text-sm font-semibold text-ink">{user?.email}</p>
@@ -162,7 +162,7 @@ function Settings() {
         </Card>
 
         <Card className="space-y-3">
-          <h2 className="text-[13px] font-black uppercase tracking-[0.12em] text-ink">
+          <h2 className="text-[15px] font-medium text-ink">
             Account type
           </h2>
           <p className="text-sm leading-relaxed text-ink-muted">
@@ -184,7 +184,7 @@ function Settings() {
         <ChangePasswordCard />
 
         <Card className="space-y-3">
-          <h2 className="text-[13px] font-black uppercase tracking-[0.12em] text-ink">
+          <h2 className="text-[15px] font-medium text-ink">
             Session
           </h2>
           <Button
@@ -245,7 +245,7 @@ function ChangePasswordCard() {
 
   return (
     <Card className="space-y-5">
-      <h2 className="text-[13px] font-black uppercase tracking-[0.12em] text-ink">
+      <h2 className="text-[15px] font-medium text-ink">
         Password
       </h2>
       <form onSubmit={submit} className="space-y-5">
@@ -304,7 +304,7 @@ function DeleteAccountCard({ onDeleted }: { onDeleted: () => void }) {
   return (
     <>
       <Card className="space-y-3 border-danger/25">
-        <h2 className="text-[13px] font-black uppercase tracking-[0.12em] text-danger">
+        <h2 className="text-[13px] font-semibold text-danger">
           Delete account
         </h2>
         <p className="text-sm leading-relaxed text-ink-muted">

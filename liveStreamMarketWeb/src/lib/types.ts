@@ -104,7 +104,8 @@ export interface LiveStream {
   isCelebrity?: boolean;
   viewersCount?: number;
   likesCount?: number;
-  inventoryIds?: string[];
+  inventoryIds?: Ref<Product>[];
+  pinnedProductId?: Ref<Product> | null;
   createdAt?: string;
 }
 
@@ -117,8 +118,10 @@ export interface AuctionItem {
   image?: string;
   startingBid?: number;
   currentBid?: number;
-  highestBidderId?: Ref<UserSummary>;
+  highestBidderId?: Ref<UserSummary> | null;
   bidCount?: number;
+  bidIncrement?: number;
+  timerDuration?: number;
   durationSeconds?: number;
   endsAt?: string;
   status?: "queued" | "active" | "sold" | "unsold" | string;

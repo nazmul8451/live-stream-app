@@ -99,7 +99,7 @@ function LoginForm() {
           <div className="flex justify-end">
             <Link
               href="/forgot-password"
-              className="rounded-md text-[13px] font-bold text-accent transition-colors hover:text-accent/80 focus-visible:outline-2 focus-visible:outline-accent"
+              className="rounded-md text-[13px] font-medium text-accent transition-colors hover:text-accent/80 focus-visible:outline-2 focus-visible:outline-accent"
             >
               Forgot password?
             </Link>
@@ -130,7 +130,7 @@ function LoginForm() {
         New to ARIES?{" "}
         <Link
           href="/signup"
-          className="rounded-md font-bold text-accent transition-colors hover:text-accent/80 focus-visible:outline-2 focus-visible:outline-accent"
+          className="rounded-md font-medium text-accent transition-colors hover:text-accent/80 focus-visible:outline-2 focus-visible:outline-accent"
         >
           Create an account
         </Link>
@@ -139,7 +139,7 @@ function LoginForm() {
       <p className="mt-4 text-center text-sm text-ink-dim">
         <Link
           href="/marketplace"
-          className="rounded-md font-bold transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
+          className="rounded-md font-medium transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
         >
           Browse without signing in →
         </Link>
@@ -156,7 +156,7 @@ function FormSkeleton() {
       <div className="h-5 w-64 animate-pulse rounded-lg bg-white/[0.04]" />
       <div className="h-[70px] animate-pulse rounded-card bg-white/[0.04]" />
       <div className="h-[70px] animate-pulse rounded-card bg-white/[0.04]" />
-      <div className="h-14 animate-pulse rounded-pill bg-white/[0.06]" />
+      <div className="h-14 animate-pulse rounded-lg bg-white/[0.06]" />
     </div>
   );
 }
@@ -165,7 +165,7 @@ function Divider({ children }: { children: string }) {
   return (
     <div className="my-6 flex items-center gap-4">
       <span className="h-px flex-1 bg-hairline" />
-      <span className="text-[11px] font-black uppercase tracking-[0.15em] text-ink-faint">
+      <span className="text-xs font-semibold text-ink-faint">
         {children}
       </span>
       <span className="h-px flex-1 bg-hairline" />

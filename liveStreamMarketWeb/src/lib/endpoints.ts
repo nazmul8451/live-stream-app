@@ -62,8 +62,9 @@ export const endpoints = {
 
   trades: {
     offers: "/trades/offers",
-    accept: "/trades/accept",
-    decline: "/trades/decline",
+    offer: "/trades/offer",
+    accept: (id: string) => `/trades/accept/${id}`,
+    decline: (id: string) => `/trades/decline/${id}`,
     votesFeed: "/trades/votes/feed",
     castVote: (id: string) => `/trades/votes/${id}/cast`,
     settlement: (offerId: string) => `/trades/settlement/${offerId}`,

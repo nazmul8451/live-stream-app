@@ -71,10 +71,10 @@ function SoldItems() {
                     ) : null}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-black text-ink">
+                    <p className="truncate text-sm font-semibold text-ink">
                       {product?.title ?? "Item"}
                     </p>
-                    <p className="truncate text-xs font-bold text-ink-dim">
+                    <p className="truncate text-xs font-medium text-ink-dim">
                       {displayName(buyer)} · {timeAgo(order.createdAt)}
                     </p>
                     <div className="flex flex-wrap gap-2 pt-2">
@@ -89,7 +89,7 @@ function SoldItems() {
                     </div>
                   </div>
                   <div className="text-right">
-                    <p className="text-lg font-black text-ink">
+                    <p className="text-lg font-semibold text-ink">
                       {formatMoney(order.amountDetails?.totalPaid)}
                     </p>
                     {order.shippingLabelUrl ? (
@@ -97,7 +97,7 @@ function SoldItems() {
                         href={order.shippingLabelUrl}
                         target="_blank"
                         rel="noreferrer noopener"
-                        className="text-xs font-bold text-accent hover:underline"
+                        className="text-xs font-medium text-accent hover:underline"
                       >
                         Print label
                       </a>

@@ -148,7 +148,7 @@ function OwnProfile() {
             aria-selected={tab === item.value}
             onClick={() => setTab(item.value)}
             className={cn(
-              "shrink-0 rounded-pill border px-4 py-2 text-[13px] font-bold transition-colors",
+              "shrink-0 rounded-lg border px-4 py-2 text-[13px] font-medium transition-colors",
               "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
               tab === item.value
                 ? "border-accent/40 bg-accent/15 text-accent"
@@ -223,7 +223,7 @@ function ProfileHeader({ onUpdated }: { onUpdated: () => Promise<void> }) {
           type="button"
           onClick={() => coverInput.current?.click()}
           disabled={changeImage.pending}
-          className="absolute right-3 top-3 rounded-pill border border-hairline-strong bg-black/60 px-3 py-1.5 text-[11px] font-black text-ink backdrop-blur-sm transition-colors hover:bg-black/80 focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50"
+          className="absolute right-3 top-3 rounded-lg border border-hairline-strong bg-black/60 px-3 py-1.5 text-[11px] font-semibold text-ink backdrop-blur-sm transition-colors hover:bg-black/80 focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50"
         >
           {user?.coverPhoto ? "Edit cover" : "Add cover photo"}
         </button>
@@ -269,14 +269,14 @@ function ProfileHeader({ onUpdated }: { onUpdated: () => Promise<void> }) {
 
         <div className="min-w-0 flex-1 sm:pb-1.5">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-xl font-black tracking-tight text-ink sm:text-2xl">
+            <h1 className="text-xl font-semibold text-ink sm:text-2xl">
               {displayName(user)}
             </h1>
             {user?.sellerVerified ? <Badge tone="success">Verified</Badge> : null}
             {user?.isCelebrity ? <Badge tone="violet">Featured</Badge> : null}
           </div>
 
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1.5 text-xs font-bold text-ink-dim">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 pt-1.5 text-xs font-medium text-ink-dim">
             {list.length > 0 ? (
               <span className="flex items-center gap-1 text-gold">
                 <IconStar size={13} className="fill-current" />
@@ -347,11 +347,11 @@ function StatTile({
       {loading ? (
         <Skeleton className="h-6 w-8" />
       ) : (
-        <span className="text-xl font-black tabular-nums text-ink sm:text-2xl">
+        <span className="text-xl font-semibold tabular-nums text-ink sm:text-2xl">
           {value}
         </span>
       )}
-      <span className="text-[10px] font-black uppercase tracking-[0.12em] text-ink-dim">
+      <span className="text-xs font-semibold text-ink-dim">
         {label}
       </span>
     </Link>
@@ -432,12 +432,12 @@ function ActivityTab({
                 {entry.icon}
               </span>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-black text-ink">{entry.title}</p>
+                <p className="truncate text-sm font-semibold text-ink">{entry.title}</p>
                 {entry.subtitle ? (
                   <p className="truncate text-xs text-ink-muted">{entry.subtitle}</p>
                 ) : null}
               </div>
-              <span className="shrink-0 text-[11px] font-bold text-ink-faint">
+              <span className="shrink-0 text-[11px] font-medium text-ink-faint">
                 {timeAgo(entry.at)}
               </span>
             </Card>
@@ -464,7 +464,7 @@ function SettingsTab() {
           {isSeller ? <IconGavel size={20} /> : <IconUser size={20} />}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-black text-ink">
+          <p className="text-sm font-semibold text-ink">
             Acting as a {isSeller ? "seller" : "buyer"}
           </p>
           <p className="text-xs leading-relaxed text-ink-muted">
@@ -561,7 +561,7 @@ function SettingsTab() {
           signOut();
           router.replace("/marketplace");
         }}
-        className="flex h-14 w-full items-center justify-center gap-2.5 rounded-[18px] border-[1.1px] border-danger/30 bg-danger/10 text-sm font-black text-danger transition-colors hover:bg-danger/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        className="flex h-14 w-full items-center justify-center gap-2.5 rounded-[18px] border-[1.1px] border-danger/30 bg-danger/10 text-sm font-semibold text-danger transition-colors hover:bg-danger/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       >
         <IconLogOut size={19} />
         Sign out
@@ -579,7 +579,7 @@ function SettingsSection({
 }) {
   return (
     <section className="space-y-2.5">
-      <h2 className="text-[11px] font-black uppercase tracking-[0.14em] text-ink-dim">
+      <h2 className="text-xs font-semibold text-ink-dim">
         {title}
       </h2>
       <div className="overflow-hidden rounded-card border border-hairline bg-surface">
@@ -608,7 +608,7 @@ function SettingsTile({
         {icon}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-black text-ink">{title}</span>
+        <span className="block truncate text-sm font-semibold text-ink">{title}</span>
         <span className="block truncate text-xs text-ink-muted">{subtitle}</span>
       </span>
       <IconChevronRight size={18} className="shrink-0 text-ink-faint" />

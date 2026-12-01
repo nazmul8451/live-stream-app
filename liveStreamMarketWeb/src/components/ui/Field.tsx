@@ -41,7 +41,7 @@ export function Field({
     <div className="flex flex-col gap-2">
       <label
         htmlFor={fieldId}
-        className="text-[11px] font-black uppercase tracking-[0.12em] text-ink-dim"
+        className="text-xs font-semibold text-ink-dim"
       >
         {label}
       </label>

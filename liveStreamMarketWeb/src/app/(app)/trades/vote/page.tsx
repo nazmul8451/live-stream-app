@@ -56,7 +56,7 @@ export default function TradeVotingPage() {
           />
 
           {votedCount > 0 ? (
-            <p className="text-center text-xs font-bold text-ink-faint">
+            <p className="text-center text-xs font-medium text-ink-faint">
               {votedCount} {votedCount === 1 ? "vote" : "votes"} cast this session.
             </p>
           ) : null}

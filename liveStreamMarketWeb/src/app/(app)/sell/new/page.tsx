@@ -177,7 +177,7 @@ function NewListing() {
     <Container className="pb-28">
       <header className="space-y-5 pb-7 pt-7 sm:pt-9">
         <div className="space-y-1.5">
-          <h1 className="text-2xl font-black tracking-tight text-ink sm:text-[1.75rem]">
+          <h1 className="text-2xl font-semibold text-ink sm:text-[1.75rem]">
             List an item
           </h1>
           <p className="max-w-2xl text-sm leading-relaxed text-ink-muted">
@@ -216,10 +216,10 @@ function NewListing() {
           <div className="lg:sticky lg:top-24 lg:h-fit">
             <Card className="space-y-4">
               <div className="flex items-center justify-between">
-                <h2 className="text-[13px] font-black uppercase tracking-[0.12em] text-ink">
+                <h2 className="text-[15px] font-medium text-ink">
                   Photos
                 </h2>
-                <span className="text-xs font-bold text-ink-dim">
+                <span className="text-xs font-medium text-ink-dim">
                   {images.length} of {MAX_IMAGES}
                 </span>
               </div>
@@ -228,7 +228,7 @@ function NewListing() {
                 <div className="relative aspect-square overflow-hidden rounded-card border border-hairline bg-surface-high">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={images[0]} alt="" className="size-full object-cover" />
-                  <span className="absolute bottom-2 left-2 rounded-pill bg-black/70 px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.1em] text-ink backdrop-blur-sm">
+                  <span className="absolute bottom-2 left-2 rounded-lg bg-black/70 px-2.5 py-1 text-xs font-semibold text-ink backdrop-blur-sm">
                     Cover
                   </span>
                 </div>
@@ -250,7 +250,7 @@ function NewListing() {
                   ) : (
                     <IconPlus size={28} />
                   )}
-                  <span className="text-[13px] font-bold">
+                  <span className="text-[13px] font-medium">
                     {uploading ? "Uploading…" : "Add photos"}
                   </span>
                   <span className="max-w-[18rem] text-center text-xs text-ink-faint">
@@ -320,7 +320,7 @@ function NewListing() {
             {formError ? <Alert>{formError}</Alert> : null}
 
             <Card className="space-y-5">
-              <h2 className="text-[13px] font-black uppercase tracking-[0.12em] text-ink">
+              <h2 className="text-[15px] font-medium text-ink">
                 The item
               </h2>
 
@@ -375,7 +375,7 @@ function NewListing() {
             </Card>
 
             <Card className="space-y-5">
-              <h2 className="text-[13px] font-black uppercase tracking-[0.12em] text-ink">
+              <h2 className="text-[15px] font-medium text-ink">
                 Value and price
               </h2>
 
@@ -434,7 +434,7 @@ function NewListing() {
             </Card>
 
             <Card className="space-y-5">
-              <h2 className="text-[13px] font-black uppercase tracking-[0.12em] text-ink">
+              <h2 className="text-[15px] font-medium text-ink">
                 Shipping
               </h2>
 
@@ -465,7 +465,7 @@ function NewListing() {
             {isTrade ? (
               <Card className="space-y-5">
                 <div>
-                  <h2 className="text-[13px] font-black uppercase tracking-[0.12em] text-ink">
+                  <h2 className="text-[15px] font-medium text-ink">
                     What you want back
                   </h2>
                   <p className="pt-1.5 text-[13px] leading-relaxed text-ink-muted">
@@ -574,7 +574,7 @@ function ModeOption({
         {icon}
       </span>
       <span className="min-w-0">
-        <span className="block text-sm font-black text-ink">{title}</span>
+        <span className="block text-sm font-semibold text-ink">{title}</span>
         <span className="block pt-0.5 text-[13px] leading-relaxed text-ink-muted">
           {description}
         </span>
@@ -594,7 +594,7 @@ function Labelled({
 }) {
   return (
     <div className="flex flex-col gap-2">
-      <span className="text-[11px] font-black uppercase tracking-[0.12em] text-ink-dim">
+      <span className="text-xs font-semibold text-ink-dim">
         {label}
       </span>
       {children}
@@ -659,7 +659,7 @@ function Toggle({
           className="mt-0.5 size-5 shrink-0 cursor-pointer appearance-none rounded-md border border-hairline-strong bg-white/[0.04] checked:border-accent checked:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         />
         <span className="min-w-0">
-          <span className="block text-sm font-black text-ink">{title}</span>
+          <span className="block text-sm font-semibold text-ink">{title}</span>
           <span className="block pt-0.5 text-[13px] leading-relaxed text-ink-muted">
             {description}
           </span>

@@ -71,10 +71,10 @@ export function TradeOfferCard({
       <div className="flex items-center gap-3">
         <Avatar user={other} size="sm" />
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-black text-ink">
+          <p className="truncate text-sm font-semibold text-ink">
             {perspective === "sender" ? "To" : "From"} {displayName(other)}
           </p>
-          <p className="text-xs font-bold text-ink-dim">{timeAgo(offer.createdAt)}</p>
+          <p className="text-xs font-medium text-ink-dim">{timeAgo(offer.createdAt)}</p>
         </div>
         <Badge tone={STATUS_TONE[offer.status] ?? "neutral"}>{offer.status}</Badge>
       </div>
@@ -94,7 +94,7 @@ export function TradeOfferCard({
       </div>
 
       {cash > 0 ? (
-        <p className="rounded-card bg-white/[0.04] px-4 py-2.5 text-center text-[13px] font-bold text-ink">
+        <p className="rounded-card bg-white/[0.04] px-4 py-2.5 text-center text-[13px] font-medium text-ink">
           {iAddCash ? "You add" : "They add"} {formatMoney(cash)}
         </p>
       ) : null}
@@ -157,15 +157,15 @@ function ItemThumb({
           // eslint-disable-next-line @next/next/no-img-element -- remote media host
           <img src={image} alt="" className="size-full object-cover" />
         ) : (
-          <span className="flex size-full items-center justify-center text-[11px] font-bold text-ink-faint">
+          <span className="flex size-full items-center justify-center text-[11px] font-medium text-ink-faint">
             Cash only
           </span>
         )}
       </span>
-      <span className="mt-1.5 block truncate text-[11px] font-bold text-ink">
+      <span className="mt-1.5 block truncate text-[11px] font-medium text-ink">
         {product?.title ?? "—"}
       </span>
-      <span className="block text-[11px] font-black text-ink-dim">
+      <span className="block text-[11px] font-semibold text-ink-dim">
         {formatMoney(product?.buyNowPrice ?? product?.estValue)}
       </span>
     </>
@@ -173,7 +173,7 @@ function ItemThumb({
 
   return (
     <div className="min-w-0 space-y-1.5 text-center">
-      <p className="text-[10px] font-black uppercase tracking-[0.12em] text-ink-dim">
+      <p className="text-xs font-semibold text-ink-dim">
         {label}
       </p>
       {product?._id ? (

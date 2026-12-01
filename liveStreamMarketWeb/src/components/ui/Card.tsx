@@ -41,7 +41,7 @@ export function SectionLabel({
 }) {
   return (
     <div className={cn("flex items-center justify-between gap-4", className)}>
-      <h2 className="text-[13px] font-black uppercase tracking-[0.12em] text-ink">
+      <h2 className="text-[15px] font-medium text-ink">
         {children}
       </h2>
       {action}
@@ -70,13 +70,13 @@ export function Badge({
     success: "bg-success/15 text-success border-success/25",
     warning: "bg-gold/15 text-gold border-gold/25",
     danger: "bg-danger/15 text-danger border-danger/25",
-    violet: "bg-violet/15 text-pink border-violet/25",
+    violet: "bg-accent/10 text-accent border-accent/20",
   };
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-pill border px-3 py-1",
-        "text-[10px] font-black uppercase tracking-[0.1em] whitespace-nowrap",
+        "inline-flex items-center gap-1 rounded-md border px-2 py-0.5",
+        "text-xs font-medium whitespace-nowrap",
         tones[tone],
         className,
       )}
@@ -109,7 +109,7 @@ export function EmptyState({
     <div
       className={cn(
         "flex flex-col items-center justify-center gap-3 rounded-card-lg",
-        "border border-hairline bg-surface/60 px-6 py-14 text-center",
+        "border border-hairline bg-surface px-6 py-16 text-center",
         className,
       )}
     >
@@ -118,7 +118,7 @@ export function EmptyState({
           {icon}
         </div>
       ) : null}
-      <p className="text-lg font-black text-ink">{title}</p>
+      <p className="text-base font-medium text-ink">{title}</p>
       {description ? (
         <p className="max-w-sm text-sm leading-relaxed text-ink-muted">{description}</p>
       ) : null}

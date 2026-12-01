@@ -2,144 +2,295 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { AgoraPlayer } from "@/components/live/AgoraPlayer";
+import { StripePayment, type PaymentIntentInfo } from "@/components/payment/StripePayment";
 import { Container } from "@/components/layout/Page";
 import { useAuthGuard } from "@/components/providers/AuthPrompt";
 import { useSession } from "@/components/providers/SessionProvider";
 import { Alert } from "@/components/ui/Alert";
 import { Avatar } from "@/components/ui/Avatar";
-import { Button } from "@/components/ui/Button";
-import { Badge, Card, EmptyState, Skeleton } from "@/components/ui/Card";
+import { Button, ButtonLink } from "@/components/ui/Button";
+import { Dialog } from "@/components/ui/Dialog";
+import { EmptyState, Skeleton } from "@/components/ui/Card";
 import { IconGavel, IconHeart, IconLive } from "@/components/ui/icons";
 import { useAction } from "@/hooks/useAction";
 import { useApi } from "@/hooks/useApi";
 import { mediaUrl } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { formatClock, formatCount, formatMoney } from "@/lib/format";
-import { streams } from "@/lib/resources";
+import { streams, users } from "@/lib/resources";
 import { getSocket, joinStream, leaveStream, onAny, STREAM_EVENTS } from "@/lib/socket";
-import { displayName, refObject, type AuctionItem } from "@/lib/types";
+import {
+  displayName,
+  refId,
+  refObject,
+  type AuctionItem,
+  type Product,
+  type UserSummary,
+} from "@/lib/types";
 
-/** The three quick raises the app offers over the standing bid. */
-const QUICK_RAISES = [1, 5, 10];
+/* ------------------------------------------------------------------------ */
+/* State shapes                                                              */
+/* ------------------------------------------------------------------------ */
+
+/** The lot on the block, normalised from REST and the three socket shapes. */
+interface Lot {
+  id: string;
+  product?: Product;
+  currentBid: number;
+  bidIncrement: number;
+  endsAt?: string;
+  /** Id of the leading bidder, or "" before the first bid. */
+  leaderId: string;
+  leaderName?: string;
+  status?: string;
+}
 
 interface ChatLine {
   id: string;
+  clientId?: string;
+  user?: UserSummary;
   name: string;
   text: string;
-  mine?: boolean;
+  likes: number;
+  likedByMe: boolean;
+  kind: "chat" | "tip" | "system";
 }
+
+interface Win {
+  title: string;
+  amount: number;
+  checkoutUrl?: string;
+  autoPaid?: boolean;
+}
+
+/* ------------------------------------------------------------------------ */
+/* Room                                                                      */
+/* ------------------------------------------------------------------------ */
 
 export function LiveRoom({ streamId }: { streamId: string }) {
   const router = useRouter();
   const { user, signedIn } = useSession();
   const { requireAccount } = useAuthGuard();
+  const myId = user?._id ?? "";
 
   const show = useApi((signal) => streams.get(streamId, signal), `stream-${streamId}`);
-  const lots = useApi(
-    (signal) => streams.items(streamId, signal),
-    `stream-items-${streamId}`,
-  );
+  const lots = useApi((signal) => streams.items(streamId, signal), `stream-items-${streamId}-${signedIn}`, {
+    enabled: signedIn,
+  });
 
-  const [liveItem, setLiveItem] = useState<AuctionItem>();
+  const [socketLot, setSocketLot] = useState<Lot>();
   const [viewers, setViewers] = useState<number>();
+  const [likes, setLikes] = useState<number>();
+  const [liked, setLiked] = useState(false);
   const [chat, setChat] = useState<ChatLine[]>([]);
   const [hearts, setHearts] = useState<number[]>([]);
   const [bidError, setBidError] = useState<string>();
+  const [outbid, setOutbid] = useState(false);
+  const [win, setWin] = useState<Win>();
+  const [banner, setBanner] = useState<string>();
   const [ended, setEnded] = useState(false);
+  const [extraProducts, setExtraProducts] = useState<Product[]>([]);
 
   const stream = show.data;
   const host = refObject(stream?.sellerId);
+  const hostId = refId(stream?.sellerId);
+  const isHost = Boolean(myId) && myId === hostId;
 
-  // The lot on the block: whatever the socket last said, falling back to the
-  // one the REST list marks active.
-  const current = useMemo(
-    () => liveItem ?? (lots.data ?? []).find((item) => item.status === "active"),
-    [liveItem, lots.data],
-  );
+  // REST fallback for the lot on the block; the socket overrides it.
+  const restLot = useMemo(() => {
+    const active = (lots.data ?? []).find((item) => item.status === "active");
+    return active ? lotFromItem(active) : undefined;
+  }, [lots.data]);
+  const lot = socketLot ?? restLot;
+
+  // The bid handler needs the REST lot when the socket has not sent one yet.
+  const restLotRef = useRef<Lot | undefined>(undefined);
+  useEffect(() => {
+    restLotRef.current = restLot;
+  }, [restLot]);
+
+  const leaderRef = useRef("");
+  useEffect(() => {
+    leaderRef.current = lot?.leaderId ?? "";
+  }, [lot?.leaderId]);
+
+  useEffect(() => {
+    setViewers((v) => v ?? stream?.viewersCount);
+    setLikes((v) => v ?? stream?.likesCount);
+  }, [stream?.viewersCount, stream?.likesCount]);
+
+  /* Socket ----------------------------------------------------------------- */
 
   useEffect(() => {
     if (!streamId) return;
     joinStream(streamId);
 
-    const unsubscribers = [
-      onAny(STREAM_EVENTS.itemStarted, (payload) => {
-        const item = unwrapItem(payload);
-        if (item) {
-          setLiveItem(item);
-          setBidError(undefined);
+    const push = (line: ChatLine) =>
+      setChat((previous) => {
+        if (line.clientId && previous.some((l) => l.clientId === line.clientId)) {
+          // Our own line coming back from the server: swap in the real id.
+          return previous.map((l) => (l.clientId === line.clientId ? { ...l, id: line.id } : l));
         }
+        if (previous.some((l) => l.id === line.id)) return previous;
+        return [...previous, line].slice(-150);
+      });
+
+    const off = [
+      onAny(STREAM_EVENTS.itemStarted, (payload) => {
+        const next = lotFromSocket(payload);
+        if (!next) return;
+        setSocketLot(next);
+        setBidError(undefined);
+        setOutbid(false);
       }),
       onAny(STREAM_EVENTS.bid, (payload) => {
-        const item = unwrapItem(payload);
-        if (!item) return;
+        const p = payload as {
+          auctionItemId?: string;
+          currentBid?: number;
+          endsAt?: string;
+          highestBidder?: UserSummary & { _id: string };
+        } | null;
+        if (!p?.auctionItemId) return;
+        const leaderId = p.highestBidder?._id ?? "";
+        // I was leading and someone else just took it.
+        if (myId && leaderRef.current === myId && leaderId && leaderId !== myId) setOutbid(true);
+        if (leaderId === myId) setOutbid(false);
         setBidError(undefined);
-        setLiveItem((previous) =>
-          previous && previous._id && item._id && previous._id !== item._id
-            ? previous
-            : { ...previous, ...item },
-        );
+        setSocketLot((previous) => {
+          const base = previous && previous.id === p.auctionItemId ? previous : restLotRef.current;
+          return {
+            ...(base ?? { id: p.auctionItemId!, bidIncrement: 1, currentBid: 0, leaderId: "" }),
+            id: p.auctionItemId!,
+            currentBid: p.currentBid ?? base?.currentBid ?? 0,
+            endsAt: p.endsAt ?? base?.endsAt,
+            leaderId,
+            leaderName: p.highestBidder ? displayName(p.highestBidder) : undefined,
+          };
+        });
       }),
-      onAny(STREAM_EVENTS.bidError, (payload) => {
-        setBidError(messageOf(payload) ?? "That bid did not go through.");
-      }),
+      onAny(STREAM_EVENTS.bidError, (payload) => setBidError(messageOf(payload) ?? "That bid did not go through.")),
       onAny(STREAM_EVENTS.viewers, (payload) => {
-        const count = (payload as { count?: number; viewersCount?: number } | null);
-        const next = count?.count ?? count?.viewersCount;
+        const p = payload as { viewersCount?: number; count?: number } | null;
+        const next = p?.viewersCount ?? p?.count;
         if (typeof next === "number") setViewers(next);
       }),
+      onAny(STREAM_EVENTS.chatHistory, (payload) => {
+        const p = payload as { messages?: RawChat[] } | null;
+        const lines = (p?.messages ?? []).map(chatFromRaw).filter(Boolean) as ChatLine[];
+        setChat((previous) => {
+          const known = new Set(lines.map((l) => l.id));
+          return [...lines, ...previous.filter((l) => !known.has(l.id))].slice(-150);
+        });
+      }),
       onAny(STREAM_EVENTS.chat, (payload) => {
-        const line = payload as {
-          message?: string;
-          text?: string;
-          userName?: string;
-          user?: { name?: string; fullName?: string };
-          _id?: string;
-        } | null;
-        const text = line?.message ?? line?.text;
-        if (!text) return;
+        const line = chatFromRaw(payload as RawChat);
+        if (line) push(line);
+      }),
+      onAny(STREAM_EVENTS.chatLiked, (payload) => {
+        const p = payload as { messageId?: string; likes?: number; userId?: string; liked?: boolean } | null;
+        if (!p?.messageId) return;
         setChat((previous) =>
-          [
-            ...previous,
-            {
-              id: line?._id ?? `${Date.now()}-${Math.random()}`,
-              name:
-                line?.userName ??
-                line?.user?.fullName ??
-                line?.user?.name ??
-                "Viewer",
-              text,
-            },
-          ].slice(-80),
+          previous.map((l) =>
+            l.id === p.messageId
+              ? { ...l, likes: p.likes ?? l.likes, likedByMe: p.userId === myId ? Boolean(p.liked) : l.likedByMe }
+              : l,
+          ),
         );
       }),
-      onAny(STREAM_EVENTS.reaction, () => {
-        setHearts((previous) => [...previous, Date.now()].slice(-12));
+      onAny(STREAM_EVENTS.chatError, (payload) => setBanner(messageOf(payload) ?? "Message not sent.")),
+      onAny(STREAM_EVENTS.reaction, (payload) => {
+        const p = payload as { likesCount?: number } | null;
+        if (typeof p?.likesCount === "number") setLikes(p.likesCount);
+        setHearts((previous) => [...previous, Date.now() + Math.random()].slice(-12));
+      }),
+      onAny(STREAM_EVENTS.likeState, (payload) => {
+        const p = payload as { liked?: boolean; likesCount?: number } | null;
+        if (typeof p?.liked === "boolean") setLiked(p.liked);
+        if (typeof p?.likesCount === "number") setLikes(p.likesCount);
+      }),
+      onAny(STREAM_EVENTS.tip, (payload) => {
+        const p = payload as { tipId?: string; amount?: number; sender?: UserSummary & { image?: string }; message?: string } | null;
+        if (!p?.amount) return;
+        push({
+          id: `tip-${p.tipId ?? Date.now()}`,
+          name: p.sender?.name ?? "Someone",
+          user: p.sender ? { ...p.sender, profile: p.sender.image } : undefined,
+          text: `Tipped ${formatMoney(p.amount)}${p.message ? ` · ${p.message}` : ""}`,
+          likes: 0,
+          likedByMe: false,
+          kind: "tip",
+        });
+      }),
+      onAny(STREAM_EVENTS.inventory, (payload) => {
+        const p = payload as { product?: Product } | null;
+        if (p?.product?._id) {
+          setExtraProducts((previous) =>
+            previous.some((x) => x._id === p.product!._id) ? previous : [p.product!, ...previous],
+          );
+        }
+      }),
+      onAny(STREAM_EVENTS.giveawayWinner, (payload) => {
+        const p = payload as { prizeName?: string; winnerName?: string; buyerId?: string } | null;
+        if (!p?.prizeName) return;
+        const mine = p.buyerId && p.buyerId === myId;
+        push({
+          id: `give-${Date.now()}`,
+          name: "Giveaway",
+          text: `${mine ? "You" : p.winnerName ?? "A viewer"} won ${p.prizeName}`,
+          likes: 0,
+          likedByMe: false,
+          kind: "system",
+        });
+        if (mine) setBanner(`You won the giveaway: ${p.prizeName}. Check Purchases for shipping.`);
+      }),
+      onAny(STREAM_EVENTS.spinResult, (payload) => {
+        const p = payload as { prize?: string; itemName?: string; winnerName?: string; result?: string } | null;
+        const prize = p?.prize ?? p?.itemName ?? p?.result;
+        if (!prize) return;
+        push({
+          id: `spin-${Date.now()}`,
+          name: "Spin wheel",
+          text: `${p?.winnerName ? `${p.winnerName} landed on ` : "Landed on "}${prize}`,
+          likes: 0,
+          likedByMe: false,
+          kind: "system",
+        });
+      }),
+      onAny(STREAM_EVENTS.won, (payload) => {
+        const p = payload as { productTitle?: string; winningBid?: number; checkoutUrl?: string; isAutoPaid?: boolean } | null;
+        setOutbid(false);
+        setWin({
+          title: p?.productTitle ?? "this lot",
+          amount: p?.winningBid ?? 0,
+          checkoutUrl: p?.checkoutUrl,
+          autoPaid: p?.isAutoPaid,
+        });
       }),
       onAny(STREAM_EVENTS.ended, () => setEnded(true)),
     ];
 
     return () => {
-      for (const off of unsubscribers) off();
+      for (const unsubscribe of off) unsubscribe();
       leaveStream(streamId);
     };
-  }, [streamId]);
+    // myId changes reopen the socket with the new identity.
+  }, [streamId, myId]);
 
-  // Hearts are decoration; they clear themselves so the list cannot grow
-  // without bound during a long show.
   useEffect(() => {
     if (hearts.length === 0) return;
-    const timer = setTimeout(
-      () => setHearts((previous) => previous.slice(1)),
-      1600,
-    );
+    const timer = setTimeout(() => setHearts((previous) => previous.slice(1)), 1600);
     return () => clearTimeout(timer);
   }, [hearts]);
 
-  const onViewerCount = useCallback((count: number) => {
-    setViewers((previous) => previous ?? count);
-  }, []);
+  useEffect(() => {
+    if (!banner) return;
+    const timer = setTimeout(() => setBanner(undefined), 6000);
+    return () => clearTimeout(timer);
+  }, [banner]);
+
+  /* Render ----------------------------------------------------------------- */
 
   if (show.loading) return <LiveRoomSkeleton />;
 
@@ -147,9 +298,9 @@ export function LiveRoom({ streamId }: { streamId: string }) {
     return (
       <Container className="py-16">
         <EmptyState
-          icon={<IconLive size={26} />}
+          icon={<IconLive size={24} />}
           title="This show is not available"
-          description={show.error?.message ?? "It may have been taken down."}
+          description={show.error?.message ?? "It may have ended or been taken down."}
           action={
             <Button variant="secondary" onClick={() => router.push("/live")}>
               Back to live shows
@@ -161,173 +312,452 @@ export function LiveRoom({ streamId }: { streamId: string }) {
   }
 
   const isLive = stream.status === "live" && !ended;
+  const products = dedupe([
+    ...extraProducts,
+    ...((stream.inventoryIds ?? []).map((ref) => refObject(ref)).filter(Boolean) as Product[]),
+  ]);
+
+  function like() {
+    requireAccount(
+      () => {
+        if (liked) return;
+        setLiked(true);
+        getSocket().emit("stream-reaction", { streamId, reactionType: "heart" });
+      },
+      { title: "Sign in to like this show" },
+    );
+  }
 
   return (
-    <Container className="pb-16 pt-5">
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-7">
-        <div className="space-y-5">
-          <div className="relative">
-            {isLive && stream.agoraChannelName ? (
+    <div className="mx-auto w-full max-w-[1600px] px-4 pb-16 pt-4 sm:px-6 lg:px-8">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_380px] xl:grid-cols-[300px_minmax(0,1fr)_380px] xl:gap-5">
+        {/* Left: host and shop (below the video on smaller screens) */}
+        <aside className="order-3 space-y-4 lg:col-span-2 xl:order-1 xl:col-span-1">
+          <HostCard host={host} hostId={hostId} isHost={isHost} title={stream.title} description={stream.description} />
+          <ShopPanel products={products} lots={lots.data ?? []} currentLotId={lot?.id} signedIn={signedIn} />
+        </aside>
+
+        {/* Centre: the stage */}
+        <section className="order-1 xl:order-2">
+          <div className="relative mx-auto aspect-[9/16] w-full max-w-[520px] overflow-hidden rounded-2xl border border-hairline bg-black lg:h-[calc(100dvh-140px)] lg:max-h-[860px] lg:w-auto lg:max-w-none">
+            {!isLive ? (
+              <OfflineStage
+                cover={stream.coverImage}
+                ended={ended || stream.status === "ended"}
+              />
+            ) : !signedIn ? (
+              <SignInStage cover={stream.coverImage} />
+            ) : stream.agoraChannelName ? (
               <AgoraPlayer
                 channelName={stream.agoraChannelName}
-                onViewerCount={onViewerCount}
+                className="absolute inset-0"
+                overlay={null}
               />
             ) : (
-              <div className="relative aspect-video w-full overflow-hidden rounded-card-lg bg-surface">
-                {stream.coverImage ? (
-                  // eslint-disable-next-line @next/next/no-img-element -- remote media host
-                  <img
-                    src={mediaUrl(stream.coverImage)}
-                    alt=""
-                    className="size-full object-cover opacity-40"
-                  />
-                ) : null}
-                <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-center">
-                  <p className="text-lg font-black text-ink">
-                    {ended || stream.status === "ended"
-                      ? "This show has ended"
-                      : "Not started yet"}
-                  </p>
-                  <p className="max-w-sm text-sm text-ink-muted">
-                    {ended || stream.status === "ended"
-                      ? "Follow the host to hear about the next one."
-                      : "Come back when the host goes live, or follow them for a reminder."}
-                  </p>
-                </div>
-              </div>
+              <OfflineStage cover={stream.coverImage} ended={false} />
             )}
 
-            {/* Floating hearts, the reaction the app shows during a show. */}
-            <div className="pointer-events-none absolute bottom-4 right-4 flex flex-col items-center">
-              {hearts.map((id) => (
-                <span
-                  key={id}
-                  className="animate-[float_1.6s_ease-out_forwards] text-pink"
-                  style={{ animationName: "float" }}
-                >
-                  <IconHeart size={22} className="fill-current" />
+            {/* Top overlay: status and counts */}
+            <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center gap-2 bg-gradient-to-b from-black/60 to-transparent p-4">
+              {isLive ? (
+                <span className="inline-flex items-center gap-1.5 rounded-md bg-danger px-2 py-1 text-xs font-medium text-white">
+                  <span className="size-1.5 rounded-full bg-white" />
+                  Live
                 </span>
-              ))}
+              ) : null}
+              {typeof viewers === "number" ? (
+                <span className="rounded-md bg-black/50 px-2 py-1 text-xs font-medium text-white tabular-nums">
+                  {formatCount(viewers)} watching
+                </span>
+              ) : null}
+            </div>
+
+            {/* Right rail: like, tip, share */}
+            <div className="absolute bottom-4 right-4 flex flex-col items-center gap-3">
+              <div className="pointer-events-none absolute bottom-full right-1 flex flex-col items-center">
+                {hearts.map((id) => (
+                  <span key={id} className="text-[#ff5d7a]" style={{ animation: "float 1.6s ease-out forwards" }}>
+                    <IconHeart size={22} className="fill-current" />
+                  </span>
+                ))}
+              </div>
+              <StageButton label={liked ? "Liked" : "Like"} count={likes} onClick={like} disabled={!isLive} active={liked}>
+                <IconHeart size={20} className={liked ? "fill-current" : ""} />
+              </StageButton>
+              {!isHost ? (
+                <TipButton streamId={streamId} hostName={displayName(host)} disabled={!isLive} />
+              ) : null}
+              <ShareButton />
             </div>
           </div>
+        </section>
 
-          <header className="flex flex-wrap items-start gap-4">
-            <Avatar user={host} size="lg" ring={isLive} />
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-2 pb-1">
-                {isLive ? (
-                  <Badge tone="danger">
-                    <span className="size-1.5 animate-pulse rounded-full bg-current" />
-                    Live
-                  </Badge>
-                ) : null}
-                {typeof viewers === "number" ? (
-                  <span className="text-xs font-bold text-ink-dim">
-                    {formatCount(viewers)} watching
-                  </span>
-                ) : null}
-              </div>
-              <h1 className="text-xl font-black tracking-tight text-ink sm:text-2xl">
-                {stream.title}
-              </h1>
-              <Link
-                href={`/u/${host?._id ?? ""}`}
-                className="text-sm font-bold text-ink-muted hover:text-ink"
-              >
-                {displayName(host)}
-              </Link>
-            </div>
-            <ReactionButton streamId={streamId} disabled={!isLive} />
-          </header>
-
-          {stream.description ? (
-            <p className="text-sm leading-relaxed text-ink-muted">
-              {stream.description}
-            </p>
-          ) : null}
-
-          <LotList items={lots.data ?? []} currentId={current?._id} loading={lots.loading} />
-        </div>
-
-        <div className="space-y-5 lg:sticky lg:top-24 lg:h-fit">
+        {/* Right: bidding and chat */}
+        <aside className="order-2 flex flex-col gap-4 xl:order-3 lg:sticky lg:top-24 lg:h-[calc(100dvh-140px)] lg:max-h-[860px]">
+          {banner ? <Alert tone="info">{banner}</Alert> : null}
+          {win ? <WinCard win={win} onClose={() => setWin(undefined)} /> : null}
           <BidPanel
-            item={current}
+            lot={lot}
             live={isLive}
-            signedIn={signedIn}
+            myId={myId}
+            isHost={isHost}
+            outbid={outbid}
             error={bidError}
             onNeedsAccount={() =>
               requireAccount(() => {}, {
                 title: "Sign in to bid",
-                description:
-                  "Bids are binding, so they need an account behind them. Watching stays open either way.",
+                description: "Bids are binding, so they need an account behind them. Watching stays open either way.",
               })
             }
-            onBidPlaced={(item) => setLiveItem((previous) => ({ ...previous, ...item }))}
+            onBidPlaced={(amount) => {
+              setOutbid(false);
+              setSocketLot((previous) => {
+                const base = previous ?? restLot;
+                return base ? { ...base, currentBid: Math.max(base.currentBid, amount), leaderId: myId, leaderName: "You" } : previous;
+              });
+            }}
           />
           <ChatPanel
             streamId={streamId}
             lines={chat}
             signedIn={signedIn}
-            myName={displayName(user)}
-            onLocalLine={(line) => setChat((previous) => [...previous, line].slice(-80))}
+            me={user}
+            live={isLive}
+            onLocalLine={(line) => setChat((previous) => [...previous, line].slice(-150))}
           />
-        </div>
+        </aside>
       </div>
-    </Container>
+    </div>
   );
 }
 
-function BidPanel({
-  item,
-  live,
+/* ------------------------------------------------------------------------ */
+/* Stage pieces                                                              */
+/* ------------------------------------------------------------------------ */
+
+function OfflineStage({ cover, ended }: { cover?: string; ended: boolean }) {
+  return (
+    <div className="absolute inset-0">
+      {cover ? (
+        // eslint-disable-next-line @next/next/no-img-element -- remote media host
+        <img src={mediaUrl(cover)} alt="" className="size-full object-cover opacity-30" />
+      ) : null}
+      <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-8 text-center">
+        <p className="text-lg font-medium text-ink">{ended ? "This show has ended" : "Not started yet"}</p>
+        <p className="max-w-xs text-sm text-ink-muted">
+          {ended ? "Follow the host to hear about the next one" : "Come back when the host goes live"}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+function SignInStage({ cover }: { cover?: string }) {
+  return (
+    <div className="absolute inset-0">
+      {cover ? (
+        // eslint-disable-next-line @next/next/no-img-element -- remote media host
+        <img src={mediaUrl(cover)} alt="" className="size-full object-cover opacity-30" />
+      ) : null}
+      <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-8 text-center">
+        <p className="text-lg font-medium text-ink">Sign in to watch</p>
+        <p className="max-w-xs text-sm text-ink-muted">Live video, bidding and chat need a free account</p>
+        <div className="flex gap-2 pt-1">
+          <ButtonLink href="/login" size="sm">Sign in</ButtonLink>
+          <ButtonLink href="/signup" size="sm" variant="secondary">Create account</ButtonLink>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function StageButton({
+  label,
+  count,
+  onClick,
+  disabled,
+  active,
+  children,
+}: {
+  label: string;
+  count?: number;
+  onClick: () => void;
+  disabled?: boolean;
+  active?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      aria-label={label}
+      className="flex flex-col items-center gap-1 text-white disabled:opacity-40"
+    >
+      <span
+        className={cn(
+          "flex size-11 items-center justify-center rounded-full bg-black/55 transition-colors hover:bg-black/75",
+          active && "text-[#ff5d7a]",
+        )}
+      >
+        {children}
+      </span>
+      <span className="text-[11px] font-medium tabular-nums text-white/80">
+        {typeof count === "number" ? formatCount(count) : label}
+      </span>
+    </button>
+  );
+}
+
+function ShareButton() {
+  const [copied, setCopied] = useState(false);
+  return (
+    <StageButton
+      label={copied ? "Copied" : "Share"}
+      onClick={async () => {
+        try {
+          if (navigator.share) await navigator.share({ url: window.location.href });
+          else await navigator.clipboard.writeText(window.location.href);
+          setCopied(true);
+          setTimeout(() => setCopied(false), 1800);
+        } catch {
+          // Cancelled share sheet.
+        }
+      }}
+    >
+      <svg width={20} height={20} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+        <path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7M16 6l-4-4-4 4M12 2v13" />
+      </svg>
+    </StageButton>
+  );
+}
+
+/* ------------------------------------------------------------------------ */
+/* Host and shop                                                             */
+/* ------------------------------------------------------------------------ */
+
+function HostCard({
+  host,
+  hostId,
+  isHost,
+  title,
+  description,
+}: {
+  host?: UserSummary;
+  hostId: string;
+  isHost: boolean;
+  title: string;
+  description?: string;
+}) {
+  const { signedIn } = useSession();
+  const { requireAccount } = useAuthGuard();
+  const status = useApi((signal) => users.followStatus(hostId, signal), `follow-${hostId}-${signedIn}`, {
+    enabled: signedIn && Boolean(hostId) && !isHost,
+  });
+  const [following, setFollowing] = useState<boolean>();
+  const isFollowing = following ?? status.data?.following ?? false;
+  const toggle = useAction(async () => {
+    const result = await users.follow(hostId);
+    setFollowing(result?.followed ?? !isFollowing);
+  });
+
+  return (
+    <div className="rounded-2xl border border-hairline bg-surface p-4">
+      <div className="flex items-center gap-3">
+        <Link href={`/u/${hostId}`} className="shrink-0">
+          <Avatar user={host} size="md" />
+        </Link>
+        <div className="min-w-0 flex-1">
+          <Link href={`/u/${hostId}`} className="block truncate text-sm font-medium text-ink hover:underline">
+            {displayName(host)}
+          </Link>
+          <p className="text-xs text-ink-dim">Host</p>
+        </div>
+        {!isHost ? (
+          <Button
+            size="sm"
+            variant={isFollowing ? "secondary" : "primary"}
+            loading={toggle.pending}
+            onClick={() => requireAccount(() => void toggle.run(), { title: "Sign in to follow" })}
+          >
+            {isFollowing ? "Following" : "Follow"}
+          </Button>
+        ) : null}
+      </div>
+      <h1 className="pt-4 text-lg font-medium leading-snug text-ink">{title}</h1>
+      {description ? <p className="pt-1 text-sm leading-relaxed text-ink-muted">{description}</p> : null}
+      {toggle.error ? <p className="pt-2 text-xs text-danger">{toggle.error}</p> : null}
+    </div>
+  );
+}
+
+function ShopPanel({
+  products,
+  lots,
+  currentLotId,
   signedIn,
+}: {
+  products: Product[];
+  lots: AuctionItem[];
+  currentLotId?: string;
+  signedIn: boolean;
+}) {
+  const [tab, setTab] = useState<"shop" | "lots">("shop");
+  const lotList = lots.filter((item) => item.status !== "pending" || item._id === currentLotId);
+
+  return (
+    <div className="overflow-hidden rounded-2xl border border-hairline bg-surface">
+      <div className="flex border-b border-hairline px-2">
+        {(
+          [
+            ["shop", `Shop${products.length ? ` · ${products.length}` : ""}`],
+            ["lots", `Auctions${lotList.length ? ` · ${lotList.length}` : ""}`],
+          ] as const
+        ).map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            onClick={() => setTab(key)}
+            className={cn(
+              "-mb-px border-b-2 px-3 py-3 text-sm transition-colors",
+              tab === key ? "border-accent font-medium text-ink" : "border-transparent text-ink-muted hover:text-ink",
+            )}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      <div className="max-h-[420px] overflow-y-auto p-2 xl:max-h-[calc(100dvh-420px)]">
+        {tab === "shop" ? (
+          products.length === 0 ? (
+            <p className="px-3 py-8 text-center text-sm text-ink-dim">The host has not added items to this show</p>
+          ) : (
+            <ul className="space-y-1">
+              {products.map((product) => (
+                <li key={product._id}>
+                  <Link
+                    href={`/product/${product._id}`}
+                    className="flex items-center gap-3 rounded-xl p-2 transition-colors hover:bg-white/[0.04]"
+                  >
+                    <Thumb src={product.images?.[0]} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm text-ink">{product.title}</span>
+                      <span className="block text-xs text-ink-dim">
+                        {product.isGiveaway ? "Giveaway" : product.buyNowPrice ? `Buy now ${formatMoney(product.buyNowPrice)}` : "Auction"}
+                      </span>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )
+        ) : !signedIn ? (
+          <p className="px-3 py-8 text-center text-sm text-ink-dim">Sign in to see the auctions in this show</p>
+        ) : lotList.length === 0 ? (
+          <p className="px-3 py-8 text-center text-sm text-ink-dim">No auctions have run yet</p>
+        ) : (
+          <ul className="space-y-1">
+            {lotList.map((item) => {
+              const product = refObject(item.productId);
+              return (
+                <li
+                  key={item._id}
+                  className={cn("flex items-center gap-3 rounded-xl p-2", item._id === currentLotId && "bg-white/[0.05]")}
+                >
+                  <Thumb src={item.image ?? product?.images?.[0]} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm text-ink">{item.title ?? product?.title ?? "Lot"}</span>
+                    <span className="block text-xs text-ink-dim">
+                      {item._id === currentLotId ? "On the block" : statusLabel(item.status)} · {formatMoney(item.currentBid)}
+                    </span>
+                  </span>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Thumb({ src }: { src?: string }) {
+  const url = mediaUrl(src);
+  return (
+    <span className="size-12 shrink-0 overflow-hidden rounded-lg bg-surface-high">
+      {url ? (
+        // eslint-disable-next-line @next/next/no-img-element -- remote media host
+        <img src={url} alt="" className="size-full object-cover" />
+      ) : null}
+    </span>
+  );
+}
+
+/* ------------------------------------------------------------------------ */
+/* Bidding                                                                   */
+/* ------------------------------------------------------------------------ */
+
+function BidPanel({
+  lot,
+  live,
+  myId,
+  isHost,
+  outbid,
   error,
   onNeedsAccount,
   onBidPlaced,
 }: {
-  item: AuctionItem | undefined;
+  lot: Lot | undefined;
   live: boolean;
-  signedIn: boolean;
+  myId: string;
+  isHost: boolean;
+  outbid: boolean;
   error?: string;
   onNeedsAccount: () => void;
-  onBidPlaced: (item: AuctionItem) => void;
+  onBidPlaced: (amount: number) => void;
 }) {
-  const secondsLeft = useCountdown(item?.endsAt);
+  const { signedIn } = useSession();
+  const secondsLeft = useCountdown(lot?.endsAt);
   const [custom, setCustom] = useState("");
+  const [confirm, setConfirm] = useState<number>();
 
-  const standing = item?.currentBid ?? item?.startingBid ?? 0;
-  const closed = Boolean(item?.endsAt) && secondsLeft <= 0;
+  const hasBids = Boolean(lot?.leaderId);
+  const increment = lot?.bidIncrement && lot.bidIncrement > 0 ? lot.bidIncrement : 1;
+  const nextBid = lot ? (hasBids ? lot.currentBid + increment : Math.max(lot.currentBid, 1)) : 0;
+  const closed = Boolean(lot?.endsAt) && secondsLeft <= 0;
+  const leading = hasBids && lot?.leaderId === myId;
 
   const bid = useAction(async (amount: number) => {
-    if (!item?._id) throw new Error("No lot is on the block right now.");
-    const updated = await streams.placeBid(item._id, amount);
-    if (updated) onBidPlaced(updated);
-    // The socket broadcast is the source of truth for everyone else; this is
-    // just so the bidder sees their own raise without waiting for the round
-    // trip back through the server.
-    else onBidPlaced({ ...item, currentBid: amount });
+    if (!lot?.id) throw new Error("No lot is on the block right now.");
+    await streams.placeBid(lot.id, amount);
+    onBidPlaced(amount);
     setCustom("");
+    setConfirm(undefined);
   });
 
-  if (!item) {
+  function ask(amount: number) {
+    if (!signedIn) return onNeedsAccount();
+    setConfirm(amount);
+  }
+
+  if (!lot) {
     return (
-      <Card className="space-y-2 text-center">
-        <IconGavel size={26} className="mx-auto text-ink-dim" />
-        <p className="text-sm font-black text-ink">No lot on the block</p>
-        <p className="text-xs leading-relaxed text-ink-muted">
-          {live
-            ? "The host is between items. The next one will appear here."
-            : "Bidding opens when the show starts."}
+      <div className="rounded-2xl border border-hairline bg-surface p-5 text-center">
+        <IconGavel size={22} className="mx-auto text-ink-dim" />
+        <p className="pt-2 text-sm font-medium text-ink">No auction running</p>
+        <p className="pt-1 text-xs leading-relaxed text-ink-muted">
+          {live ? "The next lot appears here the moment the host starts it" : "Bidding opens when the show starts"}
         </p>
-      </Card>
+      </div>
     );
   }
 
-  const image = mediaUrl(item.image ?? refObject(item.productId)?.images?.[0]);
-  const title = item.title ?? refObject(item.productId)?.title ?? "Lot";
+  const product = lot.product;
+  const image = mediaUrl(product?.images?.[0]);
 
   return (
-    <Card className="space-y-4">
+    <div className="space-y-4 rounded-2xl border border-hairline bg-surface p-4">
       <div className="flex items-start gap-3">
         <span className="size-16 shrink-0 overflow-hidden rounded-xl bg-surface-high">
           {image ? (
@@ -336,260 +766,485 @@ function BidPanel({
           ) : null}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="line-clamp-2 text-sm font-black leading-snug text-ink">{title}</p>
-          <p className="text-xs font-bold text-ink-dim">
-            {item.bidCount ?? 0} {item.bidCount === 1 ? "bid" : "bids"}
-          </p>
+          <p className="line-clamp-2 text-sm font-medium leading-snug text-ink">{product?.title ?? "Current lot"}</p>
+          {product?.condition ? <p className="pt-0.5 text-xs text-ink-dim">{product.condition}</p> : null}
         </div>
-        {item.endsAt && !closed ? (
+        {lot.endsAt ? (
           <span
             className={cn(
-              "shrink-0 rounded-pill px-2.5 py-1 text-xs font-black tabular-nums",
-              secondsLeft <= 10 ? "bg-danger/20 text-danger" : "bg-white/[0.08] text-ink",
+              "shrink-0 rounded-md px-2 py-1 font-mono text-sm tabular-nums",
+              closed ? "bg-white/[0.06] text-ink-dim" : secondsLeft <= 10 ? "bg-danger/20 text-danger" : "bg-white/[0.08] text-ink",
             )}
             aria-live="polite"
           >
-            {formatClock(secondsLeft)}
+            {closed ? "Closed" : formatClock(secondsLeft)}
           </span>
         ) : null}
       </div>
 
-      <div className="rounded-card bg-white/[0.04] px-4 py-3">
-        <p className="text-[11px] font-black uppercase tracking-[0.12em] text-ink-dim">
-          Current bid
-        </p>
-        <p className="text-3xl font-black tracking-tight text-ink tabular-nums">
-          {formatMoney(standing)}
+      <div className="flex items-end justify-between gap-3 rounded-xl bg-white/[0.04] px-4 py-3">
+        <div>
+          <p className="text-xs text-ink-dim">{hasBids ? "Current bid" : "Starting bid"}</p>
+          <p className="text-3xl font-medium text-ink tabular-nums">{formatMoney(lot.currentBid)}</p>
+        </div>
+        <p className="pb-1 text-right text-xs text-ink-muted">
+          {leading ? <span className="text-success">You are winning</span> : hasBids ? `Leading: ${lot.leaderName ?? "another bidder"}` : "No bids yet"}
         </p>
       </div>
 
+      {outbid && !leading ? <Alert>You have been outbid</Alert> : null}
       {error ? <Alert>{error}</Alert> : null}
       {bid.error ? <Alert>{bid.error}</Alert> : null}
 
-      {closed ? (
-        <p className="text-center text-sm font-bold text-ink-dim">
-          Bidding is closed on this lot.
-        </p>
+      {isHost ? (
+        <p className="text-center text-sm text-ink-dim">You are hosting this show</p>
+      ) : closed ? (
+        <p className="text-center text-sm text-ink-dim">Bidding is closed on this lot</p>
       ) : !live ? (
-        <p className="text-center text-sm font-bold text-ink-dim">
-          Bidding opens when the host goes live.
-        </p>
+        <p className="text-center text-sm text-ink-dim">Bidding opens when the host goes live</p>
       ) : (
         <>
+          <Button size="lg" block loading={bid.pending} onClick={() => ask(nextBid)} disabled={leading}>
+            {leading ? "You are the top bidder" : `Bid ${formatMoney(nextBid)}`}
+          </Button>
           <div className="grid grid-cols-3 gap-2">
-            {QUICK_RAISES.map((raise) => (
-              <Button
-                key={raise}
-                variant="secondary"
-                loading={bid.pending}
-                onClick={() =>
-                  signedIn ? void bid.run(standing + raise) : onNeedsAccount()
-                }
-              >
-                +${raise}
-              </Button>
-            ))}
+            {[1, 5, 10].map((raise) => {
+              const amount = (hasBids ? lot.currentBid : nextBid - increment) + Math.max(raise, increment);
+              return (
+                <Button key={raise} variant="secondary" size="sm" onClick={() => ask(Math.max(amount, nextBid))}>
+                  {formatMoney(Math.max(amount, nextBid))}
+                </Button>
+              );
+            })}
           </div>
-
           <form
             className="flex gap-2"
             onSubmit={(event) => {
               event.preventDefault();
               const amount = Number.parseFloat(custom);
-              if (!Number.isFinite(amount) || amount <= standing) return;
-              if (signedIn) void bid.run(amount);
-              else onNeedsAccount();
+              if (!Number.isFinite(amount) || amount < nextBid) return;
+              ask(amount);
             }}
           >
-            <label className="flex flex-1 items-center gap-2 rounded-pill border border-hairline bg-surface px-4">
-              <span className="font-black text-ink-dim">$</span>
+            <label className="flex flex-1 items-center gap-2 rounded-lg border border-hairline bg-canvas px-3 focus-within:border-accent/50">
+              <span className="text-ink-dim">$</span>
               <input
                 type="number"
-                min={standing + 1}
+                min={nextBid}
                 step="1"
                 inputMode="decimal"
                 value={custom}
                 onChange={(event) => setCustom(event.target.value)}
-                placeholder={String(standing + 1)}
-                aria-label="Your bid"
-                className="h-11 w-full min-w-0 bg-transparent text-sm font-bold text-ink placeholder:text-ink-faint focus:outline-none"
+                placeholder={`${nextBid} or more`}
+                aria-label="Custom bid"
+                className="h-10 w-full min-w-0 bg-transparent text-sm text-ink placeholder:text-ink-faint focus:outline-none"
               />
             </label>
-            <Button type="submit" loading={bid.pending}>
-              Bid
+            <Button type="submit" variant="secondary" size="sm" className="h-auto">
+              Custom bid
             </Button>
           </form>
         </>
       )}
-    </Card>
+
+      <Dialog
+        open={confirm !== undefined}
+        onClose={() => setConfirm(undefined)}
+        title={`Bid ${formatMoney(confirm)}?`}
+        description="Bids are binding. If you win, the amount is charged to your saved card or you pay at checkout."
+        footer={
+          <div className="flex justify-end gap-2">
+            <Button variant="ghost" onClick={() => setConfirm(undefined)}>
+              Cancel
+            </Button>
+            <Button loading={bid.pending} onClick={() => confirm !== undefined && void bid.run(confirm)}>
+              Confirm bid
+            </Button>
+          </div>
+        }
+      >
+        <p className="text-sm text-ink-muted">{product?.title ?? "Current lot"}</p>
+      </Dialog>
+    </div>
   );
 }
+
+function WinCard({ win, onClose }: { win: Win; onClose: () => void }) {
+  return (
+    <div className="space-y-3 rounded-2xl border border-success/40 bg-success/[0.08] p-4">
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <p className="text-sm font-medium text-ink">You won {win.title}</p>
+          <p className="pt-0.5 text-xs text-ink-muted">
+            {win.autoPaid
+              ? `${formatMoney(win.amount)} was charged to your saved card. The order is in Purchases.`
+              : `Winning bid ${formatMoney(win.amount)}. Complete payment to secure it.`}
+          </p>
+        </div>
+        <button type="button" onClick={onClose} className="text-xs text-ink-dim hover:text-ink">
+          Dismiss
+        </button>
+      </div>
+      <div className="flex gap-2">
+        {win.checkoutUrl && !win.autoPaid ? (
+          <a
+            href={win.checkoutUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex h-9 items-center rounded-lg bg-accent px-4 text-[13px] font-medium text-[#0f1220] hover:bg-accent/90"
+          >
+            Pay {formatMoney(win.amount)}
+          </a>
+        ) : null}
+        <ButtonLink href="/orders" size="sm" variant="secondary">
+          Purchases
+        </ButtonLink>
+      </div>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------------ */
+/* Tips                                                                      */
+/* ------------------------------------------------------------------------ */
+
+const TIP_AMOUNTS = [2, 5, 10, 20];
+
+function TipButton({ streamId, hostName, disabled }: { streamId: string; hostName: string; disabled?: boolean }) {
+  const { requireAccount } = useAuthGuard();
+  const [open, setOpen] = useState(false);
+  const [amount, setAmount] = useState(5);
+  const [message, setMessage] = useState("");
+  const [intent, setIntent] = useState<(PaymentIntentInfo & { totalCharged?: number }) | undefined>();
+  const [done, setDone] = useState(false);
+
+  const start = useAction(async () => {
+    const result = await streams.createTip({ streamId, amount, message: message.trim() || undefined });
+    if (result?.status === "succeeded") {
+      setDone(true);
+      return;
+    }
+    if (!result?.clientSecret) throw new Error("The tip could not be started.");
+    setIntent({
+      clientSecret: result.clientSecret,
+      paymentIntentId: result.paymentIntentId,
+      stripeAccountId: result.stripeAccountId,
+      publishableKey: result.publishableKey,
+      totalCharged: result.totalCharged,
+    });
+  });
+
+  function close() {
+    setOpen(false);
+    setIntent(undefined);
+    setDone(false);
+    setMessage("");
+  }
+
+  return (
+    <>
+      <StageButton
+        label="Tip"
+        disabled={disabled}
+        onClick={() => requireAccount(() => setOpen(true), { title: "Sign in to tip the host" })}
+      >
+        <span className="text-base font-medium">$</span>
+      </StageButton>
+
+      <Dialog open={open} onClose={close} title={`Tip ${hostName}`} description="Tips go to the host. A card processing fee is added at checkout.">
+        {done ? (
+          <div className="space-y-4 text-center">
+            <p className="text-sm text-ink">Thanks. Your {formatMoney(amount)} tip was sent.</p>
+            <Button block onClick={close}>Done</Button>
+          </div>
+        ) : intent ? (
+          <StripePayment
+            intent={intent}
+            total={intent.totalCharged ?? amount}
+            label="Send tip"
+            onPaid={async (paymentIntentId) => {
+              await streams.confirmTip({
+                streamId,
+                paymentIntentId: paymentIntentId ?? intent.paymentIntentId ?? "",
+                amount,
+                message: message.trim() || undefined,
+              });
+              setDone(true);
+            }}
+          />
+        ) : (
+          <div className="space-y-4">
+            <div className="grid grid-cols-4 gap-2">
+              {TIP_AMOUNTS.map((value) => (
+                <button
+                  key={value}
+                  type="button"
+                  onClick={() => setAmount(value)}
+                  className={cn(
+                    "h-11 rounded-lg border text-sm tabular-nums transition-colors",
+                    amount === value ? "border-accent bg-accent/10 text-ink" : "border-hairline text-ink-muted hover:text-ink",
+                  )}
+                >
+                  {formatMoney(value)}
+                </button>
+              ))}
+            </div>
+            <label className="block space-y-1.5">
+              <span className="text-xs text-ink-muted">Other amount</span>
+              <input
+                type="number"
+                min={1}
+                value={amount}
+                onChange={(event) => setAmount(Math.max(1, Number(event.target.value) || 1))}
+                className="h-11 w-full rounded-lg border border-hairline bg-canvas px-3 text-sm text-ink focus:border-accent/50 focus:outline-none"
+              />
+            </label>
+            <label className="block space-y-1.5">
+              <span className="text-xs text-ink-muted">Message (optional)</span>
+              <input
+                value={message}
+                maxLength={120}
+                onChange={(event) => setMessage(event.target.value)}
+                className="h-11 w-full rounded-lg border border-hairline bg-canvas px-3 text-sm text-ink focus:border-accent/50 focus:outline-none"
+              />
+            </label>
+            {start.error ? <Alert>{start.error}</Alert> : null}
+            <Button block size="lg" loading={start.pending} onClick={() => void start.run()}>
+              Continue to payment
+            </Button>
+          </div>
+        )}
+      </Dialog>
+    </>
+  );
+}
+
+/* ------------------------------------------------------------------------ */
+/* Chat                                                                      */
+/* ------------------------------------------------------------------------ */
 
 function ChatPanel({
   streamId,
   lines,
   signedIn,
-  myName,
+  me,
+  live,
   onLocalLine,
 }: {
   streamId: string;
   lines: ChatLine[];
   signedIn: boolean;
-  myName: string;
+  me?: UserSummary | null;
+  live: boolean;
   onLocalLine: (line: ChatLine) => void;
 }) {
+  const { requireAccount } = useAuthGuard();
   const [text, setText] = useState("");
   const listRef = useRef<HTMLDivElement>(null);
+  const stick = useRef(true);
 
-  // A chat that does not follow the newest line is a chat nobody reads.
   useEffect(() => {
     const list = listRef.current;
-    if (list) list.scrollTop = list.scrollHeight;
+    if (list && stick.current) list.scrollTop = list.scrollHeight;
   }, [lines]);
 
-  function send(event: React.FormEvent) {
+  function send(event: FormEvent) {
     event.preventDefault();
     const message = text.trim();
     if (!message) return;
-    const clientId = `${Date.now()}-${Math.random()}`;
+    const clientId = `c-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
     getSocket().emit("stream-chat", { streamId, message, clientId });
-    onLocalLine({ id: clientId, name: myName, text: message, mine: true });
+    onLocalLine({
+      id: clientId,
+      clientId,
+      user: me ?? undefined,
+      name: displayName(me ?? undefined),
+      text: message,
+      likes: 0,
+      likedByMe: false,
+      kind: "chat",
+    });
+    stick.current = true;
     setText("");
   }
 
-  return (
-    <Card padded={false} className="flex h-[360px] flex-col overflow-hidden">
-      <p className="border-b border-hairline px-4 py-3 text-[11px] font-black uppercase tracking-[0.12em] text-ink-dim">
-        Live chat
-      </p>
+  function like(line: ChatLine) {
+    if (!line.id || line.id.startsWith("c-")) return;
+    requireAccount(() => getSocket().emit("stream-chat-like", { streamId, messageId: line.id }), {
+      title: "Sign in to like comments",
+    });
+  }
 
-      <div ref={listRef} className="flex-1 space-y-2.5 overflow-y-auto px-4 py-3">
+  return (
+    <div className="flex min-h-[360px] flex-1 flex-col overflow-hidden rounded-2xl border border-hairline bg-surface">
+      <p className="border-b border-hairline px-4 py-3 text-sm font-medium text-ink">Chat</p>
+
+      <div
+        ref={listRef}
+        onScroll={(event) => {
+          const el = event.currentTarget;
+          stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
+        }}
+        className="flex-1 space-y-3 overflow-y-auto px-4 py-3"
+      >
         {lines.length === 0 ? (
-          <p className="pt-10 text-center text-xs text-ink-faint">
-            No messages yet. Say something to the room.
-          </p>
+          <p className="pt-10 text-center text-xs text-ink-dim">No messages yet</p>
         ) : (
-          lines.map((line) => (
-            <p key={line.id} className="text-[13px] leading-snug">
-              <span
-                className={cn(
-                  "font-black",
-                  line.mine ? "text-accent" : "text-ink-muted",
-                )}
-              >
-                {line.name}
-              </span>{" "}
-              <span className="text-ink">{line.text}</span>
-            </p>
-          ))
+          lines.map((line) =>
+            line.kind === "system" ? (
+              <p key={line.id} className="rounded-lg bg-white/[0.04] px-3 py-2 text-xs text-ink-muted">
+                <span className="font-medium text-ink">{line.name}</span> · {line.text}
+              </p>
+            ) : (
+              <div key={line.id} className="group flex items-start gap-2.5">
+                <Avatar user={line.user ?? { _id: line.id, name: line.name }} size="xs" />
+                <div className="min-w-0 flex-1 text-[13px] leading-snug">
+                  <span className={cn("font-medium", line.kind === "tip" ? "text-gold" : "text-ink-muted")}>{line.name}</span>{" "}
+                  <span className={line.kind === "tip" ? "text-gold" : "text-ink"}>{line.text}</span>
+                </div>
+                {line.kind === "chat" ? (
+                  <button
+                    type="button"
+                    onClick={() => like(line)}
+                    aria-label={line.likedByMe ? "Unlike comment" : "Like comment"}
+                    className={cn(
+                      "flex shrink-0 items-center gap-1 text-[11px] tabular-nums transition-colors",
+                      line.likedByMe ? "text-[#ff5d7a]" : "text-ink-faint hover:text-ink-muted",
+                      !line.likes && !line.likedByMe && "opacity-0 group-hover:opacity-100 focus-visible:opacity-100",
+                    )}
+                  >
+                    <IconHeart size={13} className={line.likedByMe ? "fill-current" : ""} />
+                    {line.likes > 0 ? line.likes : null}
+                  </button>
+                ) : null}
+              </div>
+            ),
+          )
         )}
       </div>
 
       <form onSubmit={send} className="flex gap-2 border-t border-hairline p-3">
         <input
           value={text}
+          maxLength={300}
           onChange={(event) => setText(event.target.value)}
-          disabled={!signedIn}
-          placeholder={signedIn ? "Say something…" : "Sign in to chat"}
+          onFocus={() => {
+            if (!signedIn) requireAccount(() => {}, { title: "Sign in to chat" });
+          }}
+          disabled={!live}
+          placeholder={!live ? "Chat is closed" : signedIn ? "Say something" : "Sign in to chat"}
           aria-label="Chat message"
-          className="h-10 min-w-0 flex-1 rounded-pill border border-hairline bg-surface px-4 text-[13px] font-medium text-ink placeholder:text-ink-faint focus:border-accent/50 focus:outline-none disabled:opacity-60"
+          className="h-10 min-w-0 flex-1 rounded-lg border border-hairline bg-canvas px-3 text-[13px] text-ink placeholder:text-ink-faint focus:border-accent/50 focus:outline-none disabled:opacity-60"
         />
-        <Button type="submit" size="sm" disabled={!signedIn || !text.trim()}>
+        <Button type="submit" size="sm" className="h-10" disabled={!signedIn || !live || !text.trim()}>
           Send
         </Button>
       </form>
-    </Card>
+    </div>
   );
 }
 
-function ReactionButton({
-  streamId,
-  disabled,
-}: {
-  streamId: string;
-  disabled: boolean;
-}) {
-  return (
-    <button
-      type="button"
-      disabled={disabled}
-      aria-label="Send a heart"
-      onClick={() =>
-        getSocket().emit("stream-reaction", { streamId, reactionType: "heart" })
-      }
-      className="shrink-0 rounded-full border border-hairline bg-surface p-3 text-pink transition-colors hover:border-pink/40 hover:bg-pink/10 focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-40"
-    >
-      <IconHeart size={20} />
-    </button>
-  );
+/* ------------------------------------------------------------------------ */
+/* Helpers                                                                   */
+/* ------------------------------------------------------------------------ */
+
+interface RawChat {
+  messageId?: string;
+  _id?: string;
+  clientId?: string;
+  user?: { _id?: string; name?: string; image?: string } | string;
+  userName?: string;
+  message?: string;
+  text?: string;
+  likes?: number;
+  likedByMe?: boolean;
 }
 
-function LotList({
-  items,
-  currentId,
-  loading,
-}: {
-  items: AuctionItem[];
-  currentId?: string;
-  loading: boolean;
-}) {
-  if (loading) return <Skeleton className="h-24 w-full rounded-card" />;
-  if (items.length === 0) return null;
-
-  return (
-    <section className="space-y-3">
-      <h2 className="text-[13px] font-black uppercase tracking-[0.12em] text-ink">
-        Lots in this show
-      </h2>
-      <ul className="no-scrollbar flex gap-3 overflow-x-auto pb-1">
-        {items.map((item) => {
-          const image = mediaUrl(item.image ?? refObject(item.productId)?.images?.[0]);
-          return (
-            <li
-              key={item._id}
-              className={cn(
-                "w-32 shrink-0 overflow-hidden rounded-xl border",
-                item._id === currentId
-                  ? "border-accent"
-                  : "border-hairline opacity-80",
-              )}
-            >
-              <span className="block aspect-square bg-surface-high">
-                {image ? (
-                  // eslint-disable-next-line @next/next/no-img-element -- remote media host
-                  <img src={image} alt="" className="size-full object-cover" />
-                ) : null}
-              </span>
-              <span className="block px-2 py-1.5">
-                <span className="block truncate text-[11px] font-bold text-ink">
-                  {item.title ?? refObject(item.productId)?.title ?? "Lot"}
-                </span>
-                <span className="block text-[11px] font-black text-ink-dim">
-                  {formatMoney(item.currentBid ?? item.startingBid)}
-                </span>
-              </span>
-            </li>
-          );
-        })}
-      </ul>
-    </section>
-  );
+function chatFromRaw(raw: RawChat | null | undefined): ChatLine | undefined {
+  const text = raw?.message ?? raw?.text;
+  if (!raw || !text) return undefined;
+  const user = typeof raw.user === "object" ? raw.user : undefined;
+  const name = user?.name ?? (typeof raw.user === "string" ? raw.user : raw.userName) ?? "Viewer";
+  const isTip = /^💛 Sent a \$/.test(text);
+  return {
+    id: raw.messageId ?? raw._id ?? `${Date.now()}-${Math.random()}`,
+    clientId: raw.clientId,
+    user: user?._id ? { _id: user._id, name, profile: user.image } : undefined,
+    name,
+    text: isTip ? text.replace(/^💛 /, "") : text,
+    likes: raw.likes ?? 0,
+    likedByMe: Boolean(raw.likedByMe),
+    kind: isTip ? "tip" : "chat",
+  };
 }
 
-/** Seconds remaining until `endsAt`, ticking once a second. */
+function lotFromItem(item: AuctionItem): Lot {
+  return {
+    id: item._id,
+    product: refObject(item.productId),
+    currentBid: item.currentBid ?? item.startingBid ?? 0,
+    bidIncrement: item.bidIncrement ?? 1,
+    endsAt: item.endsAt,
+    leaderId: refId(item.highestBidderId ?? undefined),
+    status: item.status,
+  };
+}
+
+/** `new-auction-item` sends `{ auctionItem }`; `auction-item-started` sends flat fields. */
+function lotFromSocket(payload: unknown): Lot | undefined {
+  if (!payload || typeof payload !== "object") return undefined;
+  const p = payload as {
+    auctionItem?: AuctionItem;
+    auctionItemId?: string;
+    currentBid?: number;
+    bidIncrement?: number;
+    endsAt?: string;
+    product?: Product;
+  };
+  if (p.auctionItem?._id) return lotFromItem(p.auctionItem);
+  if (!p.auctionItemId) return undefined;
+  return {
+    id: String(p.auctionItemId),
+    product: p.product && typeof p.product === "object" ? p.product : undefined,
+    currentBid: p.currentBid ?? 0,
+    bidIncrement: p.bidIncrement ?? 1,
+    endsAt: p.endsAt,
+    leaderId: "",
+    status: "active",
+  };
+}
+
+function statusLabel(status?: string): string {
+  switch (status) {
+    case "completed":
+      return "Sold";
+    case "failed":
+      return "No sale";
+    case "active":
+      return "Live";
+    default:
+      return "Queued";
+  }
+}
+
+function dedupe(products: Product[]): Product[] {
+  const seen = new Set<string>();
+  return products.filter((product) => {
+    if (!product?._id || seen.has(product._id)) return false;
+    seen.add(product._id);
+    return true;
+  });
+}
+
 function useCountdown(endsAt: string | undefined): number {
   const [left, setLeft] = useState(() => secondsUntil(endsAt));
-
   useEffect(() => {
-    // A new lot restarts the clock; the value comes from wall time, which
-    // render cannot read.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setLeft(secondsUntil(endsAt));
     if (!endsAt) return;
-    const timer = setInterval(() => setLeft(secondsUntil(endsAt)), 1000);
+    const timer = setInterval(() => setLeft(secondsUntil(endsAt)), 500);
     return () => clearInterval(timer);
   }, [endsAt]);
-
   return left;
 }
 
@@ -600,22 +1255,6 @@ function secondsUntil(endsAt: string | undefined): number {
   return Math.max(0, Math.round((end - Date.now()) / 1000));
 }
 
-/**
- * Socket payloads arrive in several shapes depending on which server emitted
- * them — the item itself, `{ item }`, or `{ data: { item } }`.
- */
-function unwrapItem(payload: unknown): AuctionItem | undefined {
-  if (!payload || typeof payload !== "object") return undefined;
-  const source = payload as Record<string, unknown>;
-  const nested = source.data as Record<string, unknown> | undefined;
-  const candidate =
-    source.item ?? source.auctionItem ?? nested?.item ?? source.data ?? source;
-  if (!candidate || typeof candidate !== "object") return undefined;
-  // The server is the only thing that mints lot ids, so anything without one
-  // is a payload shape this client does not understand.
-  return "_id" in candidate ? (candidate as AuctionItem) : undefined;
-}
-
 function messageOf(payload: unknown): string | undefined {
   if (!payload || typeof payload !== "object") return undefined;
   const source = payload as { message?: string; error?: string };
@@ -624,10 +1263,10 @@ function messageOf(payload: unknown): string | undefined {
 
 function LiveRoomSkeleton() {
   return (
-    <Container className="pt-5">
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_380px]">
-        <Skeleton className="aspect-video w-full rounded-card-lg" />
-        <Skeleton className="h-64 w-full rounded-card" />
+    <Container className="pt-4">
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
+        <Skeleton className="mx-auto aspect-[9/16] w-full max-w-[480px] rounded-2xl" />
+        <Skeleton className="h-64 w-full rounded-2xl" />
       </div>
     </Container>
   );

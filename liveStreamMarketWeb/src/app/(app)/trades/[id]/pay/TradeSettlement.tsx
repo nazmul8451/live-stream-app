@@ -132,10 +132,10 @@ function Settlement({ offerId }: { offerId: string }) {
 
       <div className="space-y-5">
         <Card className="space-y-2">
-          <p className="text-[11px] font-black uppercase tracking-[0.12em] text-ink-dim">
+          <p className="text-xs font-semibold text-ink-dim">
             You owe
           </p>
-          <p className="text-3xl font-black tracking-tight text-ink">
+          <p className="text-3xl font-semibold text-ink">
             {formatMoney(amount)}
           </p>
           <p className="text-[13px] leading-relaxed text-ink-muted">

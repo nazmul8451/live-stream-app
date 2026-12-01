@@ -39,7 +39,7 @@ export function CommunityVoting() {
         action={
           <Link
             href="/trades/vote"
-            className="inline-flex items-center gap-1 rounded-md text-[13px] font-bold text-accent hover:text-accent/80 focus-visible:outline-2 focus-visible:outline-accent"
+            className="inline-flex items-center gap-1 rounded-md text-[13px] font-medium text-accent hover:text-accent/80 focus-visible:outline-2 focus-visible:outline-accent"
           >
             See all
             <IconChevronRight size={15} />
@@ -49,7 +49,7 @@ export function CommunityVoting() {
         Community voting
       </SectionLabel>
 
-      <p className="pb-3 text-sm font-black text-ink">Who won this trade?</p>
+      <p className="pb-3 text-sm font-semibold text-ink">Who won this trade?</p>
 
       <div className="max-w-2xl">
         <VoteDeck votes={votes} index={index} onIndexChange={setIndex} />

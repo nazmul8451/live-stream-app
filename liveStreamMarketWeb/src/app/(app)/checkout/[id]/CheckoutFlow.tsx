@@ -205,7 +205,7 @@ function Checkout({ productId }: { productId: string }) {
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-10">
         <div className="space-y-6">
           <Card className="space-y-5">
-            <h2 className="text-[13px] font-black uppercase tracking-[0.12em] text-ink">
+            <h2 className="text-[15px] font-medium text-ink">
               Delivery address
             </h2>
 
@@ -282,7 +282,7 @@ function Checkout({ productId }: { productId: string }) {
 
           {intent ? (
             <Card className="space-y-5">
-              <h2 className="text-[13px] font-black uppercase tracking-[0.12em] text-ink">
+              <h2 className="text-[15px] font-medium text-ink">
                 Payment
               </h2>
               <StripePayment
@@ -338,11 +338,11 @@ function OrderSummary({
           ) : null}
         </span>
         <div className="min-w-0">
-          <p className="line-clamp-2 text-sm font-black leading-snug text-ink">
+          <p className="line-clamp-2 text-sm font-semibold leading-snug text-ink">
             {product.title}
           </p>
           {product.condition ? (
-            <p className="mt-1 text-xs font-bold text-ink-dim">{product.condition}</p>
+            <p className="mt-1 text-xs font-medium text-ink-dim">{product.condition}</p>
           ) : null}
         </div>
       </div>
@@ -352,8 +352,8 @@ function OrderSummary({
         <Row label="Shipping">{formatMoney(shipping)}</Row>
         <Row label="Estimated tax">{formatMoney(tax)}</Row>
         <div className="flex items-baseline justify-between border-t border-hairline pt-3">
-          <dt className="text-sm font-black text-ink">Total</dt>
-          <dd className="text-xl font-black tracking-tight text-ink">
+          <dt className="text-sm font-semibold text-ink">Total</dt>
+          <dd className="text-xl font-semibold text-ink">
             {formatMoney(total)}
           </dd>
         </div>
@@ -366,7 +366,7 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
   return (
     <div className="flex items-baseline justify-between gap-4">
       <dt className="text-ink-muted">{label}</dt>
-      <dd className="font-bold text-ink">{children}</dd>
+      <dd className="font-medium text-ink">{children}</dd>
     </div>
   );
 }

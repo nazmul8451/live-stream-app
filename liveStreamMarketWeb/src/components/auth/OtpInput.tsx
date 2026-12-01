@@ -93,7 +93,7 @@ export function OtpInput({
           aria-invalid={invalid || undefined}
           className={cn(
             "h-14 w-full min-w-0 rounded-card border bg-surface text-center",
-            "text-2xl font-black text-ink transition-colors",
+            "text-2xl font-semibold text-ink transition-colors",
             "focus:border-accent/60 focus:outline-none sm:h-16",
             invalid ? "border-danger/60" : "border-hairline",
             disabled && "opacity-50",

@@ -36,7 +36,7 @@ export default function ForgotPasswordPage() {
       <>
         <AuthHeader title="Check your email">
           If an account exists for{" "}
-          <span className="font-bold text-ink">{email.trim()}</span>, a reset
+          <span className="font-medium text-ink">{email.trim()}</span>, a reset
           code is on its way.
         </AuthHeader>
 

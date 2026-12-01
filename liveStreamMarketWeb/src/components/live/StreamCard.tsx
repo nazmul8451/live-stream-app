@@ -46,7 +46,7 @@ export function StreamCard({
             )}
           />
         ) : (
-          <div className="flex size-full items-center justify-center text-xs font-bold text-ink-faint">
+          <div className="flex size-full items-center justify-center text-xs font-medium text-ink-faint">
             No cover
           </div>
         )}
@@ -54,22 +54,22 @@ export function StreamCard({
         <div className="absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-black/80 to-transparent" />
 
         {live ? (
-          <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-pill bg-danger px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.1em] text-white">
+          <span className="absolute left-3 top-3 inline-flex items-center gap-1.5 rounded-lg bg-danger px-2.5 py-1 text-xs font-semibold text-white">
             <span className="size-1.5 animate-pulse rounded-full bg-white" />
             Live
           </span>
         ) : scheduled ? (
-          <span className="absolute left-3 top-3 rounded-pill bg-black/70 px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.1em] text-ink backdrop-blur-sm">
+          <span className="absolute left-3 top-3 rounded-lg bg-black/70 px-2.5 py-1 text-xs font-semibold text-ink backdrop-blur-sm">
             Upcoming
           </span>
         ) : (
-          <span className="absolute left-3 top-3 rounded-pill bg-black/70 px-2.5 py-1 text-[10px] font-black uppercase tracking-[0.1em] text-ink-dim backdrop-blur-sm">
+          <span className="absolute left-3 top-3 rounded-lg bg-black/70 px-2.5 py-1 text-xs font-semibold text-ink-dim backdrop-blur-sm">
             Ended
           </span>
         )}
 
         {live ? (
-          <span className="absolute right-3 top-3 rounded-pill bg-black/70 px-2.5 py-1 text-[11px] font-bold text-ink backdrop-blur-sm">
+          <span className="absolute right-3 top-3 rounded-lg bg-black/70 px-2.5 py-1 text-[11px] font-medium text-ink backdrop-blur-sm">
             {formatCount(stream.viewersCount)} watching
           </span>
         ) : null}
@@ -78,15 +78,15 @@ export function StreamCard({
       <div className="flex items-start gap-3 p-3.5">
         <Avatar user={host} size="sm" ring={live} />
         <div className="min-w-0 flex-1">
-          <p className="line-clamp-1 text-sm font-black tracking-tight text-ink">
+          <p className="line-clamp-1 text-sm font-semibold text-ink">
             {stream.title || "Untitled show"}
           </p>
-          <p className="truncate text-xs font-bold text-ink-dim">
+          <p className="truncate text-xs font-medium text-ink-dim">
             {displayName(host)}
             {host?.isCelebrity ? " · Verified" : ""}
           </p>
           {scheduled && stream.scheduledStartTime ? (
-            <p className="mt-1 text-[11px] font-bold text-accent">
+            <p className="mt-1 text-[11px] font-medium text-accent">
               {formatDateTime(stream.scheduledStartTime)}
             </p>
           ) : null}

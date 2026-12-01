@@ -102,7 +102,7 @@ function Marketplace() {
             action={
               <Link
                 href="/live"
-                className="inline-flex items-center gap-1 rounded-md text-[13px] font-bold text-accent hover:text-accent/80 focus-visible:outline-2 focus-visible:outline-accent"
+                className="inline-flex items-center gap-1 rounded-md text-[13px] font-medium text-accent hover:text-accent/80 focus-visible:outline-2 focus-visible:outline-accent"
               >
                 All shows
                 <IconChevronRight size={15} />
@@ -130,7 +130,7 @@ function Marketplace() {
             action={
               <Link
                 href="/live"
-                className="inline-flex items-center gap-1 rounded-md text-[13px] font-bold text-accent hover:text-accent/80 focus-visible:outline-2 focus-visible:outline-accent"
+                className="inline-flex items-center gap-1 rounded-md text-[13px] font-medium text-accent hover:text-accent/80 focus-visible:outline-2 focus-visible:outline-accent"
               >
                 All shows
                 <IconChevronRight size={15} />
@@ -186,12 +186,12 @@ function Marketplace() {
           Open to trades
         </FilterPill>
 
-        <label className="ml-auto flex items-center gap-2 text-xs font-bold text-ink-dim">
+        <label className="ml-auto flex items-center gap-2 text-xs font-medium text-ink-dim">
           Sort
           <select
             value={sort}
             onChange={(event) => setParam("sort", event.target.value)}
-            className="rounded-pill border border-hairline bg-surface px-3 py-2 text-[13px] font-bold text-ink focus:border-accent/60 focus:outline-none"
+            className="rounded-lg border border-hairline bg-surface px-3 py-2 text-[13px] font-medium text-ink focus:border-accent/60 focus:outline-none"
           >
             {SORTS.map((option) => (
               <option key={option.value} value={option.value} className="bg-surface">
@@ -208,7 +208,7 @@ function Marketplace() {
           <button
             type="button"
             onClick={listing.reload}
-            className="font-black underline underline-offset-2"
+            className="font-semibold underline underline-offset-2"
           >
             Try again
           </button>
@@ -262,7 +262,7 @@ function Marketplace() {
               </Button>
             </div>
           ) : (
-            <p className="py-10 text-center text-xs font-bold text-ink-faint">
+            <p className="py-10 text-center text-xs font-medium text-ink-faint">
               That is everything — {total} {total === 1 ? "listing" : "listings"}.
             </p>
           )}
@@ -295,7 +295,7 @@ function FilterPill({
       onClick={onClick}
       aria-pressed={active}
       className={cn(
-        "shrink-0 whitespace-nowrap rounded-pill border px-4 py-2 text-[13px] font-bold transition-colors",
+        "shrink-0 whitespace-nowrap rounded-lg border px-4 py-2 text-[13px] font-medium transition-colors",
         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
         active
           ? "border-accent/40 bg-accent/15 text-accent"

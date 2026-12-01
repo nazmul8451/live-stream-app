@@ -18,9 +18,11 @@ import { formatMoney } from "@/lib/format";
  */
 const stripeCache = new Map<string, Promise<Stripe | null>>();
 
-export function stripeFor(account?: string): Promise<Stripe | null> {
-  const key = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY ?? "";
-  const cacheKey = account ?? "platform";
+export function stripeFor(account?: string, publishableKey?: string): Promise<Stripe | null> {
+  // The server hands back its own publishable key with some intents; it has to
+  // match the secret key that created the intent, so it wins over the build's.
+  const key = publishableKey || process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY || "";
+  const cacheKey = `${key.slice(0, 12)}:${account ?? "platform"}`;
   if (!stripeCache.has(cacheKey)) {
     stripeCache.set(
       cacheKey,
@@ -34,6 +36,7 @@ export interface PaymentIntentInfo {
   clientSecret: string;
   paymentIntentId?: string;
   stripeAccountId?: string;
+  publishableKey?: string;
 }
 
 /**
@@ -57,7 +60,7 @@ export function StripePayment({
 }) {
   return (
     <Elements
-      stripe={stripeFor(intent.stripeAccountId)}
+      stripe={stripeFor(intent.stripeAccountId, intent.publishableKey)}
       options={{
         clientSecret: intent.clientSecret,
         appearance: {

@@ -92,7 +92,7 @@ function Detail({ offerId }: { offerId: string }) {
         <div className="space-y-5">
           <Card className="space-y-5">
             <div className="flex items-center justify-between gap-3">
-              <h2 className="text-[13px] font-black uppercase tracking-[0.12em] text-ink">
+              <h2 className="text-[15px] font-medium text-ink">
                 The swap
               </h2>
               <Badge tone={offer.status === "completed" ? "success" : "warning"}>
@@ -113,7 +113,7 @@ function Detail({ offerId }: { offerId: string }) {
             </div>
 
             {cash > 0 ? (
-              <p className="rounded-card bg-white/[0.04] px-4 py-3 text-center text-sm font-bold text-ink">
+              <p className="rounded-card bg-white/[0.04] px-4 py-3 text-center text-sm font-medium text-ink">
                 {iOweCash ? "You add" : `${displayName(other)} adds`}{" "}
                 {formatMoney(cash)}
               </p>
@@ -121,7 +121,7 @@ function Detail({ offerId }: { offerId: string }) {
           </Card>
 
           <Card className="space-y-3">
-            <h2 className="text-[13px] font-black uppercase tracking-[0.12em] text-ink">
+            <h2 className="text-[15px] font-medium text-ink">
               What happens next
             </h2>
             <Step icon={<IconShield size={18} />} done={offer.status !== "pending"}>
@@ -144,10 +144,10 @@ function Detail({ offerId }: { offerId: string }) {
             <div className="flex items-center gap-3">
               <Avatar user={other} size="md" />
               <div className="min-w-0">
-                <p className="truncate text-sm font-black text-ink">
+                <p className="truncate text-sm font-semibold text-ink">
                   {displayName(other)}
                 </p>
-                <p className="text-xs font-bold text-ink-dim">Trading partner</p>
+                <p className="text-xs font-medium text-ink-dim">Trading partner</p>
               </div>
             </div>
 
@@ -160,7 +160,7 @@ function Detail({ offerId }: { offerId: string }) {
                 Pay {formatMoney(amountDue)}
               </Button>
             ) : offer.status === "accepted" && cash > 0 ? (
-              <p className="rounded-card bg-white/[0.04] px-4 py-3 text-center text-[13px] font-bold text-ink-muted">
+              <p className="rounded-card bg-white/[0.04] px-4 py-3 text-center text-[13px] font-medium text-ink-muted">
                 Waiting for {displayName(other)} to pay {formatMoney(amountDue)}.
               </p>
             ) : null}
@@ -196,7 +196,7 @@ function Item({ label, product }: { label: string; product: Product | undefined 
   const image = mediaUrl(product?.images?.[0]);
   return (
     <div className="space-y-2 text-center">
-      <p className="text-[10px] font-black uppercase tracking-[0.12em] text-ink-dim">
+      <p className="text-xs font-semibold text-ink-dim">
         {label}
       </p>
       <span className="block aspect-square overflow-hidden rounded-xl bg-surface-high">
@@ -209,8 +209,8 @@ function Item({ label, product }: { label: string; product: Product | undefined 
           </span>
         )}
       </span>
-      <p className="line-clamp-2 text-xs font-bold text-ink">{product?.title ?? "—"}</p>
-      <p className="text-sm font-black text-ink-muted">
+      <p className="line-clamp-2 text-xs font-medium text-ink">{product?.title ?? "—"}</p>
+      <p className="text-sm font-semibold text-ink-muted">
         {formatMoney(product?.buyNowPrice ?? product?.estValue)}
       </p>
     </div>

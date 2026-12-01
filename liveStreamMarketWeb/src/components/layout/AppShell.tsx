@@ -11,6 +11,7 @@ import {
   type ReactNode,
 } from "react";
 import { Avatar } from "@/components/ui/Avatar";
+import { Logo, SiteFooter } from "@/components/layout/Brand";
 import {
   IconBell,
   IconBox,
@@ -62,10 +63,11 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className="relative flex min-h-dvh flex-col">
       {/* The bar reads the query string for the search box, so it streams in
           separately from the page under it. */}
-      <Suspense fallback={<div className="h-16 border-b border-hairline lg:h-[72px]" />}>
+      <Suspense fallback={<div className="h-16 border-b border-hairline" />}>
         <AppTopBar />
       </Suspense>
-      <main className="flex-1 pb-24 md:pb-16">{children}</main>
+      <main className="flex-1 pb-12">{children}</main>
+      <SiteFooter className="pb-24 md:pb-0" />
       {/* Reads the path for its selected tab, so it streams in like the top
           bar rather than blocking the whole route from prerendering. */}
       <Suspense fallback={null}>
@@ -81,19 +83,9 @@ function AppTopBar() {
   const mounted = useMounted();
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-hairline bg-canvas/80 backdrop-blur-xl">
-      <div className="mx-auto flex h-16 max-w-[1600px] items-center gap-4 px-4 sm:gap-6 sm:px-6 lg:h-[72px] lg:px-10">
-        <Link
-          href="/marketplace"
-          className="flex shrink-0 items-center gap-2.5 rounded-md focus-visible:outline-2 focus-visible:outline-accent"
-        >
-          <span className="flex size-8 items-center justify-center rounded-[10px] bg-accent text-sm font-black text-[#0F172A]">
-            A
-          </span>
-          <span className="hidden text-base font-black tracking-[0.22em] text-ink sm:block">
-            ARIES
-          </span>
-        </Link>
+    <header className="sticky top-0 z-40 w-full border-b border-hairline bg-canvas/95 backdrop-blur-md">
+      <div className="mx-auto flex h-16 max-w-[1440px] items-center gap-4 px-4 sm:gap-8 sm:px-6 lg:px-10">
+        <Logo />
 
         <nav className="hidden items-center gap-1 md:flex">
           {PRIMARY_NAV.map((item) => {
@@ -105,10 +97,10 @@ function AppTopBar() {
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "rounded-pill px-3.5 py-2 text-sm font-bold transition-colors",
+                  "rounded-lg px-3 py-2 text-sm transition-colors",
                   "focus-visible:outline-2 focus-visible:outline-accent",
                   active
-                    ? "bg-white/[0.08] text-ink"
+                    ? "bg-white/[0.07] font-medium text-ink"
                     : "text-ink-muted hover:bg-white/[0.05] hover:text-ink",
                 )}
               >
@@ -139,13 +131,13 @@ function AppTopBar() {
             <div className="flex items-center gap-2 pl-1">
               <Link
                 href="/login"
-                className="hidden rounded-pill px-3 py-2 text-sm font-bold text-ink-muted transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-accent sm:inline-flex"
+                className="hidden rounded-lg px-3 py-2 text-sm font-medium text-ink-muted transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-accent sm:inline-flex"
               >
                 Sign in
               </Link>
               <Link
                 href="/signup"
-                className="inline-flex h-9 items-center rounded-pill bg-accent px-4 text-[13px] font-extrabold text-[#0F172A] transition-colors hover:bg-accent/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                className="inline-flex h-9 items-center rounded-lg bg-accent px-4 text-[13px] font-semibold text-[#0F172A] transition-colors hover:bg-accent/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
                 Join
               </Link>
@@ -161,7 +153,7 @@ function AppTopBar() {
       </div>
 
       {user?.status === "restricted" ? (
-        <p className="bg-danger/15 px-4 py-2 text-center text-xs font-bold text-danger">
+        <p className="bg-danger/15 px-4 py-2 text-center text-xs font-medium text-danger">
           Your account is restricted. Buying, selling and trading are paused.
         </p>
       ) : null}
@@ -189,7 +181,7 @@ function SearchBox({ className }: { className?: string }) {
 
   return (
     <form onSubmit={handleSubmit} role="search" className={cn("flex w-full", className)}>
-      <label className="flex w-full items-center gap-2.5 rounded-pill border border-hairline bg-surface px-4 transition-colors focus-within:border-accent/50">
+      <label className="flex w-full items-center gap-2.5 rounded-lg border border-hairline bg-surface px-4 transition-colors focus-within:border-accent/50">
         <IconSearch size={18} className="shrink-0 text-ink-dim" />
         <input
           type="search"
@@ -222,7 +214,7 @@ function NotificationBell() {
     >
       <IconBell size={21} />
       {unread > 0 ? (
-        <span className="absolute right-1.5 top-1.5 flex size-[18px] items-center justify-center rounded-full bg-danger text-[10px] font-black text-white">
+        <span className="absolute right-1.5 top-1.5 flex size-[18px] items-center justify-center rounded-full bg-danger text-[10px] font-semibold text-white">
           {unread > 9 ? "9+" : unread}
         </span>
       ) : null}
@@ -286,7 +278,7 @@ function AccountMenu() {
           <div className="flex items-center gap-3 border-b border-hairline px-4 py-3.5">
             <Avatar user={user} size="md" />
             <div className="min-w-0">
-              <p className="truncate text-sm font-black text-ink">
+              <p className="truncate text-sm font-semibold text-ink">
                 {displayName(user)}
               </p>
               <p className="truncate text-xs text-ink-dim">{user?.email}</p>
@@ -299,7 +291,7 @@ function AccountMenu() {
                 key={item.href}
                 href={item.href}
                 role="menuitem"
-                className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-bold text-ink-muted transition-colors hover:bg-white/[0.06] hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
+                className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-ink-muted transition-colors hover:bg-white/[0.06] hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
               >
                 <item.icon size={19} className="text-ink-dim" />
                 {item.label}
@@ -312,7 +304,7 @@ function AccountMenu() {
               type="button"
               role="menuitem"
               onClick={signOut}
-              className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-bold text-danger transition-colors hover:bg-danger/10 focus-visible:outline-2 focus-visible:outline-accent"
+              className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-danger transition-colors hover:bg-danger/10 focus-visible:outline-2 focus-visible:outline-accent"
             >
               <IconLogOut size={19} />
               Sign out
@@ -386,9 +378,8 @@ function MobileTabBar() {
       <nav
         aria-label="Primary"
         className={cn(
-          "fixed inset-x-0 bottom-0 z-40 rounded-t-[28px] border-t-[1.2px] border-nav-edge",
-          "bg-canvas-raised pb-[env(safe-area-inset-bottom)] md:hidden",
-          "shadow-[0_-8px_30px_rgba(0,0,0,0.7),0_-2px_20px_rgba(139,155,255,0.05)]",
+          "fixed inset-x-0 bottom-0 z-40 border-t border-hairline",
+          "bg-canvas-raised/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden",
         )}
       >
         <ul className="mx-auto flex max-w-lg items-stretch px-2 pt-2.5 pb-2.5">
@@ -445,14 +436,14 @@ function TabButton({
         <span
           className={cn(
             "flex items-center justify-center rounded-2xl px-2.5 py-1 transition-colors duration-250",
-            active ? "bg-accent/15 text-accent" : "text-white/55",
+            active ? "bg-accent/15 text-accent" : "text-ink-dim",
           )}
         >
           <Icon size={21} />
         </span>
 
         {badge > 0 ? (
-          <span className="absolute -top-0.5 right-0.5 inline-flex min-h-4 min-w-4 items-center justify-center rounded-[10px] border-[1.5px] border-canvas-raised bg-nav-badge px-1 text-[9px] font-black leading-none text-white shadow-[0_2px_6px_rgba(255,75,103,0.6)]">
+          <span className="absolute -top-0.5 right-0.5 inline-flex min-h-4 min-w-4 items-center justify-center rounded-[10px] border-[1.5px] border-canvas-raised bg-nav-badge px-1 text-[9px] font-semibold leading-none text-white ">
             {badge > 99 ? "99+" : badge}
           </span>
         ) : null}
@@ -460,8 +451,8 @@ function TabButton({
 
       <span
         className={cn(
-          "text-[10.5px] tracking-[0.2px]",
-          active ? "font-bold text-accent" : "font-medium text-white/55",
+          "text-[11px]",
+          active ? "font-medium text-accent" : "text-ink-dim",
         )}
       >
         {label}
@@ -495,18 +486,12 @@ function SellButton({ onOpen }: { onOpen: () => void }) {
       className="flex w-full flex-col items-center justify-center gap-[3px] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
       aria-label="Sell"
     >
-      {/* Written as a literal gradient rather than `from-*`/`to-*` utilities:
-          the two stops are one-off brand values, and this way the button
-          cannot quietly lose its fill if the token names change. */}
       <span
-        className="flex size-[38px] items-center justify-center rounded-full text-canvas-raised shadow-[0_4px_12px_rgba(139,155,255,0.45)]"
-        style={{
-          backgroundImage: "linear-gradient(135deg, #A5B4FF 0%, #6E80FF 100%)",
-        }}
+        className="flex size-[38px] items-center justify-center rounded-full bg-accent text-[#0f1220]"
       >
         <IconPlus size={24} />
       </span>
-      <span className="text-[10.5px] font-extrabold tracking-[0.2px] text-accent">
+      <span className="text-[11px] font-medium text-accent">
         Sell
       </span>
       <span aria-hidden className="h-[3px] w-0" />
@@ -593,7 +578,7 @@ function SellOption({
         {icon}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-[15px] font-black tracking-wide text-ink">
+        <span className="block text-[15px] font-semibold tracking-wide text-ink">
           {title}
         </span>
         <span className="block pt-1 text-xs leading-relaxed text-ink-muted">

@@ -83,7 +83,7 @@ export default function VerifyPage() {
         back={{ href: "/signup", label: "Back" }}
       >
         We sent a 6-digit code to{" "}
-        <span className="font-bold text-ink">{email || "your email"}</span>. It
+        <span className="font-medium text-ink">{email || "your email"}</span>. It
         expires in 10 minutes.
       </AuthHeader>
 
@@ -115,7 +115,7 @@ export default function VerifyPage() {
         {secondsLeft > 0 ? (
           <p className="text-ink-dim">
             Didn&apos;t get it? You can ask for a new code in{" "}
-            <span className="font-bold text-ink-muted tabular-nums">
+            <span className="font-medium text-ink-muted tabular-nums">
               {secondsLeft}s
             </span>
           </p>
@@ -124,7 +124,7 @@ export default function VerifyPage() {
             type="button"
             onClick={handleResend}
             disabled={resending}
-            className="rounded-md font-bold text-accent transition-colors hover:text-accent/80 focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50"
+            className="rounded-md font-medium text-accent transition-colors hover:text-accent/80 focus-visible:outline-2 focus-visible:outline-accent disabled:opacity-50"
           >
             {resending ? "Sending…" : "Send a new code"}
           </button>

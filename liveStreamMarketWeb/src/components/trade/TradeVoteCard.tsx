@@ -67,12 +67,12 @@ export function TradeVoteCard({
       )}
     >
       <header className="flex items-center gap-2">
-        <span className="rounded-md border border-pink/35 bg-pink/15 px-2 py-[3px] text-[10px] font-black uppercase tracking-[0.1em] text-pink">
+        <span className="rounded-md border border-pink/35 bg-pink/15 px-2 py-[3px] text-xs font-semibold text-pink">
           {vote.category || "Trade"}
         </span>
-        <span className="text-[11px] font-bold text-ink-dim">{vote.timeAgo}</span>
+        <span className="text-[11px] font-medium text-ink-dim">{vote.timeAgo}</span>
         {tally.totalVotes > 0 ? (
-          <span className="ml-auto text-[11px] font-bold text-ink-faint">
+          <span className="ml-auto text-[11px] font-medium text-ink-faint">
             {tally.totalVotes} {tally.totalVotes === 1 ? "vote" : "votes"}
           </span>
         ) : null}
@@ -90,7 +90,7 @@ export function TradeVoteCard({
         />
 
         <div className="flex flex-col items-center justify-center gap-1">
-          <span className="flex size-9 items-center justify-center rounded-full border border-hairline-strong bg-surface-high text-[11px] font-black text-ink-dim">
+          <span className="flex size-9 items-center justify-center rounded-full border border-hairline-strong bg-surface-high text-[11px] font-semibold text-ink-dim">
             VS
           </span>
         </div>
@@ -109,7 +109,7 @@ export function TradeVoteCard({
       {cast.error ? <Alert>{cast.error}</Alert> : null}
 
       {!compact ? (
-        <p className="text-center text-[11px] font-bold text-ink-faint">
+        <p className="text-center text-[11px] font-medium text-ink-faint">
           {tally.hasVoted
             ? `You picked ${tally.votedOption === "A" ? vote.itemA.traderName : vote.itemB.traderName}.`
             : "Tap the side you think won."}
@@ -168,14 +168,14 @@ function Side({
       </span>
 
       <span className="min-w-0">
-        <span className="block truncate text-[12px] font-black text-ink">
+        <span className="block truncate text-[12px] font-semibold text-ink">
           {item.name || "Item"}
         </span>
-        <span className="block truncate text-[11px] font-bold text-ink-dim">
+        <span className="block truncate text-[11px] font-medium text-ink-dim">
           {item.traderName}
         </span>
         {item.value ? (
-          <span className="block text-[11px] font-black text-ink-muted">
+          <span className="block text-[11px] font-semibold text-ink-muted">
             {item.value}
           </span>
         ) : null}
@@ -194,7 +194,7 @@ function Side({
           </span>
           <span
             className={cn(
-              "block text-[11px] font-black tabular-nums",
+              "block text-[11px] font-semibold tabular-nums",
               picked ? "text-accent" : "text-ink-dim",
             )}
           >
@@ -202,7 +202,7 @@ function Side({
           </span>
         </span>
       ) : (
-        <span className="block rounded-pill border border-hairline-strong py-1 text-center text-[10px] font-black uppercase tracking-[0.1em] text-ink-muted">
+        <span className="block rounded-lg border border-hairline-strong py-1 text-center text-xs font-semibold text-ink-muted">
           Pick {option}
         </span>
       )}

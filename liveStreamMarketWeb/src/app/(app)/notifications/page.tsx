@@ -111,13 +111,13 @@ function NotificationRow({
         )}
       />
       <div className="min-w-0 flex-1">
-        <p className="text-sm font-black text-ink">{notification.title}</p>
+        <p className="text-sm font-semibold text-ink">{notification.title}</p>
         {notification.content ? (
           <p className="pt-0.5 text-[13px] leading-relaxed text-ink-muted">
             {notification.content}
           </p>
         ) : null}
-        <p className="pt-1.5 text-[11px] font-bold text-ink-faint">
+        <p className="pt-1.5 text-[11px] font-medium text-ink-faint">
           {timeAgo(notification.createdAt)}
         </p>
       </div>
@@ -128,7 +128,7 @@ function NotificationRow({
             event.preventDefault();
             void read.run();
           }}
-          className="shrink-0 rounded-md text-[11px] font-black uppercase tracking-[0.08em] text-ink-dim hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
+          className="shrink-0 rounded-md text-xs font-semibold text-ink-dim hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
         >
           Mark read
         </button>

@@ -137,7 +137,7 @@ function SignUpForm() {
         Already have an account?{" "}
         <Link
           href="/login"
-          className="rounded-md font-bold text-accent transition-colors hover:text-accent/80 focus-visible:outline-2 focus-visible:outline-accent"
+          className="rounded-md font-medium text-accent transition-colors hover:text-accent/80 focus-visible:outline-2 focus-visible:outline-accent"
         >
           Sign in
         </Link>
@@ -155,7 +155,7 @@ function FormSkeleton() {
       <div className="h-[70px] animate-pulse rounded-card bg-white/[0.04]" />
       <div className="h-[70px] animate-pulse rounded-card bg-white/[0.04]" />
       <div className="h-[70px] animate-pulse rounded-card bg-white/[0.04]" />
-      <div className="h-14 animate-pulse rounded-pill bg-white/[0.06]" />
+      <div className="h-14 animate-pulse rounded-lg bg-white/[0.06]" />
     </div>
   );
 }
@@ -172,7 +172,7 @@ function LegalLink({
       href={`${MEDIA_BASE_URL}${legalPageUrls[doc]}`}
       target="_blank"
       rel="noreferrer noopener"
-      className="rounded-md font-bold text-accent underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-accent"
+      className="rounded-md font-medium text-accent underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-accent"
     >
       {children}
     </a>
@@ -212,7 +212,7 @@ function StrengthMeter({ score, label }: { score: 0 | 1 | 2 | 3; label: string }
           />
         ))}
       </div>
-      <span className="text-xs font-bold text-ink-dim">{label}</span>
+      <span className="text-xs font-medium text-ink-dim">{label}</span>
     </div>
   );
 }

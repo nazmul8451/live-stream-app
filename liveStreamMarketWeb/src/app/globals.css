@@ -7,51 +7,58 @@
  * `CustomBackground`, and the card/accent palette every screen draws from.
  */
 @theme {
-  /* Base canvas */
-  --color-canvas: #02010a;
-  --color-canvas-raised: #0f0b1e;
+  /*
+   * ARIES on the web: graphite surfaces (the same ramp as the admin
+   * dashboard) and one periwinkle accent, #8B9BFF, from the app. Colour is
+   * kept for the things that mean something: the accent for the next action,
+   * red for live, green for money in.
+   */
+  --color-canvas: #121213;
+  --color-canvas-raised: #161617;
 
-  /* Background blooms (CustomBackground) */
-  --color-bloom-magenta: #4a1e4d;
-  --color-bloom-blue: #0a1435;
-  --color-bloom-violet: #1e0b36;
+  /* Kept as names for older references; all neutral now. */
+  --color-bloom-magenta: #1c1c1e;
+  --color-bloom-blue: #1c1c1e;
+  --color-bloom-violet: #1c1c1e;
 
   /* Surfaces, darkest to lightest */
-  --color-surface: #11111a;
-  --color-surface-raised: #161622;
-  --color-surface-high: #1c1c28;
+  --color-surface: #1a1a1c;
+  --color-surface-raised: #202022;
+  --color-surface-high: #29292c;
 
-  /* Accents */
+  /* Accent and meaning */
   --color-accent: #8b9bff;
-  --color-accent-deep: #2e1e5d;
-  --color-success: #22c55e;
-  --color-gold: #ffb800;
-  --color-pink: #e879f9;
-  --color-violet: #9155ff;
-  --color-danger: #ef4444;
+  --color-accent-deep: #2a2f52;
+  --color-success: #3ccf7e;
+  --color-gold: #e8b64c;
+  --color-pink: #c9b3ff;
+  --color-violet: #8b9bff;
+  --color-danger: #f04f4f;
 
-  /* Text, matching the app's white-opacity ladder */
-  --color-ink: #ffffff;
-  --color-ink-muted: rgb(255 255 255 / 0.6);
-  --color-ink-dim: rgb(255 255 255 / 0.38);
-  --color-ink-faint: rgb(255 255 255 / 0.24);
+  /* Text: primary, secondary, muted (plus a faint for placeholders) */
+  --color-ink: #ededee;
+  --color-ink-muted: #a3a3a8;
+  --color-ink-dim: #7c7c82;
+  --color-ink-faint: #5a5a60;
 
-  /* The app's bottom bar: its own surface, edge and button gradient. */
-  --color-nav-edge: #261e42;
-  --color-nav-accent-from: #a5b4ff;
-  --color-nav-accent-to: #6e80ff;
-  --color-nav-badge: #ff4b67;
+  /* Phone tab bar */
+  --color-nav-edge: rgb(255 255 255 / 0.08);
+  --color-nav-accent-from: #8b9bff;
+  --color-nav-accent-to: #8b9bff;
+  --color-nav-badge: #f04f4f;
 
   /* Hairlines */
-  --color-hairline: rgb(255 255 255 / 0.06);
+  --color-hairline: rgb(255 255 255 / 0.07);
   --color-hairline-strong: rgb(255 255 255 / 0.12);
 
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-mono-face), ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  /* The app rounds cards hard; these are its two common radii. */
-  --radius-card: 1.25rem;
-  --radius-card-lg: 1.75rem;
+  --radius-card: 1rem;
+  --radius-card-lg: 1.25rem;
   --radius-pill: 9999px;
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 html,
@@ -63,6 +70,16 @@ body {
 body {
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+  font-feature-settings: "cv11", "ss01";
+  color-scheme: dark;
+}
+
+::selection {
+  background: rgb(139 155 255 / 0.35);
+}
+
+:focus-visible {
+  outline-color: var(--color-accent);
 }
 
 /* The app's scroll areas have no visible track; keep that on desktop without

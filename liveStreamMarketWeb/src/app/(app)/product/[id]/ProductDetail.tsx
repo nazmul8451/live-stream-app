@@ -23,7 +23,7 @@ import { useApi } from "@/hooks/useApi";
 import { mediaUrl } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { formatMoney, timeAgo } from "@/lib/format";
-import { favourites, products, users } from "@/lib/resources";
+import { products, users } from "@/lib/resources";
 import { displayName, refId, refObject, type Product } from "@/lib/types";
 import { ProductCard } from "@/components/market/ProductCard";
 import { TradeProposalDialog } from "@/components/trade/TradeProposalDialog";
@@ -77,7 +77,7 @@ export function ProductDetail({ id }: { id: string }) {
 
   return (
     <Container className="pb-16">
-      <nav className="flex items-center gap-2 py-5 text-xs font-bold text-ink-dim">
+      <nav className="flex items-center gap-2 py-5 text-xs font-medium text-ink-dim">
         <Link href="/marketplace" className="hover:text-ink">
           Marketplace
         </Link>
@@ -99,24 +99,24 @@ export function ProductDetail({ id }: { id: string }) {
               {product.isGiveaway ? <Badge tone="warning">Giveaway</Badge> : null}
             </div>
 
-            <h1 className="text-[1.75rem] font-black leading-tight tracking-tight text-ink sm:text-4xl">
+            <h1 className="text-[1.75rem] font-semibold leading-tight text-ink sm:text-4xl">
               {product.title}
             </h1>
 
             <div className="flex items-baseline gap-3">
-              <p className="text-3xl font-black tracking-tight text-ink">
+              <p className="text-3xl font-semibold text-ink">
                 {formatMoney(price)}
               </p>
               {product.estValue && product.buyNowPrice &&
               product.estValue !== product.buyNowPrice ? (
-                <p className="text-sm font-bold text-ink-dim">
+                <p className="text-sm font-medium text-ink-dim">
                   Est. value {formatMoney(product.estValue)}
                 </p>
               ) : null}
             </div>
 
             {product.createdAt ? (
-              <p className="text-xs font-bold text-ink-faint">
+              <p className="text-xs font-medium text-ink-faint">
                 Listed {timeAgo(product.createdAt)}
               </p>
             ) : null}
@@ -125,7 +125,7 @@ export function ProductDetail({ id }: { id: string }) {
           {isMine ? (
             <Alert tone="info">
               This is your listing.{" "}
-              <Link href="/inventory" className="font-black underline underline-offset-2">
+              <Link href="/inventory" className="font-semibold underline underline-offset-2">
                 Manage it in your inventory
               </Link>
               .
@@ -153,6 +153,7 @@ export function ProductDetail({ id }: { id: string }) {
               <div className="grid grid-cols-2 gap-2.5">
                 {product.allowTrade ? (
                   <Button
+                    className="col-span-2"
                     variant="secondary"
                     size="lg"
                     leading={<IconSwap size={18} />}
@@ -167,18 +168,6 @@ export function ProductDetail({ id }: { id: string }) {
                     Offer a swap
                   </Button>
                 ) : null}
-                <FavouriteButton
-                  productId={product._id}
-                  className={product.allowTrade ? "" : "col-span-2"}
-                  onNeedsAccount={() =>
-                    requireAccount(() => {}, {
-                      title: "Sign in to save this",
-                      description:
-                        "Saved items follow your account, so they are there on your phone too.",
-                    })
-                  }
-                  signedIn={signedIn}
-                />
               </div>
             </div>
           )}
@@ -187,7 +176,7 @@ export function ProductDetail({ id }: { id: string }) {
 
           {product.description ? (
             <section className="space-y-2">
-              <h2 className="text-[13px] font-black uppercase tracking-[0.12em] text-ink">
+              <h2 className="text-[15px] font-medium text-ink">
                 Description
               </h2>
               <p className="whitespace-pre-line text-sm leading-relaxed text-ink-muted">
@@ -198,7 +187,7 @@ export function ProductDetail({ id }: { id: string }) {
 
           {product.allowTrade && product.lookingFor ? (
             <Card className="space-y-1.5">
-              <p className="text-[11px] font-black uppercase tracking-[0.12em] text-ink-dim">
+              <p className="text-xs font-semibold text-ink-dim">
                 Looking for
               </p>
               <p className="text-sm font-semibold text-ink">{product.lookingFor}</p>
@@ -227,7 +216,7 @@ export function ProductDetail({ id }: { id: string }) {
 
       {(more.data?.items.length ?? 0) > 1 ? (
         <section className="pt-14">
-          <h2 className="pb-4 text-[13px] font-black uppercase tracking-[0.12em] text-ink">
+          <h2 className="pb-4 text-[15px] font-medium text-ink">
             More from {displayName(seller)}
           </h2>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-6">
@@ -267,7 +256,7 @@ function Gallery({ product }: { product: Product }) {
           // eslint-disable-next-line @next/next/no-img-element -- remote media host
           <img src={current} alt={product.title} className="size-full object-contain" />
         ) : (
-          <div className="flex size-full items-center justify-center text-sm font-bold text-ink-faint">
+          <div className="flex size-full items-center justify-center text-sm font-medium text-ink-faint">
             No photo
           </div>
         )}
@@ -313,10 +302,10 @@ function SellerPanel({ sellerId }: { sellerId: string }) {
   const [following, setFollowing] = useState<boolean>();
   const follow = useAction(async () => {
     const result = await users.follow(sellerId);
-    setFollowing(result?.following ?? !isFollowing);
+    setFollowing(result?.followed ?? !isFollowing);
   });
 
-  const isFollowing = following ?? status.data?.isFollowing ?? false;
+  const isFollowing = following ?? status.data?.following ?? false;
   const seller = profile.data;
   const isMe = Boolean(user?._id && user._id === sellerId);
 
@@ -330,11 +319,11 @@ function SellerPanel({ sellerId }: { sellerId: string }) {
       <div className="min-w-0 flex-1">
         <Link
           href={`/u/${sellerId}`}
-          className="block truncate text-base font-black tracking-tight text-ink hover:text-accent"
+          className="block truncate text-base font-semibold text-ink hover:text-accent"
         >
           {displayName(seller)}
         </Link>
-        <p className="truncate text-xs font-bold text-ink-dim">
+        <p className="truncate text-xs font-medium text-ink-dim">
           {seller?.sellerVerified ? "Verified seller · " : ""}
           {seller?.followersCount ?? 0} followers
         </p>
@@ -350,37 +339,6 @@ function SellerPanel({ sellerId }: { sellerId: string }) {
         </Button>
       ) : null}
     </Card>
-  );
-}
-
-function FavouriteButton({
-  productId,
-  className,
-  signedIn,
-  onNeedsAccount,
-}: {
-  productId: string;
-  className?: string;
-  signedIn: boolean;
-  onNeedsAccount: () => void;
-}) {
-  const [saved, setSaved] = useState(false);
-  const toggle = useAction(async () => {
-    const result = await favourites.toggle(productId);
-    setSaved(result?.favourited ?? !saved);
-  });
-
-  return (
-    <Button
-      variant="secondary"
-      size="lg"
-      className={className}
-      loading={toggle.pending}
-      leading={<IconHeart size={18} className={saved ? "fill-current" : ""} />}
-      onClick={() => (signedIn ? void toggle.run() : onNeedsAccount())}
-    >
-      {saved ? "Saved" : "Save"}
-    </Button>
   );
 }
 
@@ -409,7 +367,7 @@ function ProductDetailSkeleton() {
           <Skeleton className="h-6 w-28" />
           <Skeleton className="h-10 w-3/4" />
           <Skeleton className="h-9 w-32" />
-          <Skeleton className="h-14 w-full rounded-pill" />
+          <Skeleton className="h-14 w-full rounded-lg" />
           <Skeleton className="h-24 w-full rounded-card" />
         </div>
       </div>

@@ -50,7 +50,7 @@ export function ProductCard({
             )}
           />
         ) : (
-          <div className="flex size-full items-center justify-center text-xs font-bold text-ink-faint">
+          <div className="flex size-full items-center justify-center text-xs font-medium text-ink-faint">
             No photo
           </div>
         )}
@@ -63,7 +63,7 @@ export function ProductCard({
       </div>
 
       <div className="flex flex-1 flex-col gap-2 p-3.5">
-        <p className="text-lg font-black leading-none tracking-tight text-ink">
+        <p className="text-lg font-semibold leading-none text-ink">
           {formatMoney(price)}
         </p>
         <p className="line-clamp-2 text-[13px] font-semibold leading-snug text-ink-muted">
@@ -72,11 +72,11 @@ export function ProductCard({
 
         <div className="mt-auto flex items-center gap-2 pt-1.5">
           <Avatar user={seller} size="xs" />
-          <span className="truncate text-xs font-bold text-ink-dim">
+          <span className="truncate text-xs font-medium text-ink-dim">
             {displayName(seller)}
           </span>
           {product.condition ? (
-            <span className="ml-auto shrink-0 text-[10px] font-black uppercase tracking-[0.1em] text-ink-faint">
+            <span className="ml-auto shrink-0 text-xs font-semibold text-ink-faint">
               {product.condition}
             </span>
           ) : null}

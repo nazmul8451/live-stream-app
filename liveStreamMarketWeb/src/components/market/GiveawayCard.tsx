@@ -77,12 +77,12 @@ export function GiveawayCard() {
         />
 
         <div className="relative flex min-w-0 flex-1 flex-col gap-2">
-          <span className="inline-flex w-fit items-center gap-1 rounded-md border border-gold/30 bg-gold/15 px-2 py-[3px] text-[10px] font-black uppercase tracking-[0.1em] text-gold">
+          <span className="inline-flex w-fit items-center gap-1 rounded-md border border-gold/30 bg-gold/15 px-2 py-[3px] text-xs font-semibold text-gold">
             <IconStar size={11} className="fill-current" />
             Exclusive giveaway
           </span>
 
-          <h2 className="line-clamp-2 text-[15px] font-black leading-[1.15] tracking-tight text-ink sm:text-lg">
+          <h2 className="line-clamp-2 text-[15px] font-semibold leading-[1.15] text-ink sm:text-lg">
             {title}
           </h2>
 
@@ -95,7 +95,7 @@ export function GiveawayCard() {
 
           <div className="pt-1">
             {alreadyIn ? (
-              <span className="inline-flex items-center gap-1.5 rounded-pill border border-success/40 bg-success/15 px-3 py-1.5 text-[11px] font-black text-success">
+              <span className="inline-flex items-center gap-1.5 rounded-lg border border-success/40 bg-success/15 px-3 py-1.5 text-[11px] font-semibold text-success">
                 <IconCheck size={13} />
                 You are entered
               </span>
@@ -110,7 +110,7 @@ export function GiveawayCard() {
                       "Entry is free, but it needs an account so there is someone to hand the prize to.",
                   })
                 }
-                className="inline-flex items-center gap-1.5 rounded-pill border-[1.2px] border-accent/60 bg-accent/15 px-3 py-1.5 text-[11px] font-black text-accent transition-colors hover:bg-accent/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50"
+                className="inline-flex items-center gap-1.5 rounded-lg border-[1.2px] border-accent/60 bg-accent/15 px-3 py-1.5 text-[11px] font-semibold text-accent transition-colors hover:bg-accent/25 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:opacity-50"
               >
                 {enter.pending ? "Entering…" : "Enter for free"}
               </button>

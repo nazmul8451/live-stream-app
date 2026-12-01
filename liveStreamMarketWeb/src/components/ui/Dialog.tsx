@@ -56,7 +56,7 @@ export function Dialog({
     >
       <div className="flex items-start gap-4 border-b border-hairline px-5 py-4">
         <div className="min-w-0 flex-1">
-          <h2 className="text-lg font-black tracking-tight text-ink">{title}</h2>
+          <h2 className="text-lg font-semibold text-ink">{title}</h2>
           {description ? (
             <p className="mt-1 text-[13px] leading-relaxed text-ink-muted">
               {description}

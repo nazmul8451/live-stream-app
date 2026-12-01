@@ -55,14 +55,14 @@ export function GoogleReturn() {
 
   return (
     <div className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-canvas px-6 text-center">
-      <h1 className="text-xl font-black text-ink">That sign-in did not complete</h1>
+      <h1 className="text-xl font-semibold text-ink">That sign-in did not complete</h1>
       <p className="max-w-sm text-sm leading-relaxed text-ink-muted">
         Google sent us back without a token. Nothing has changed on your
         account — try again, or sign in with your email and password.
       </p>
       <Link
         href="/login"
-        className="rounded-pill bg-accent px-6 py-3 text-sm font-extrabold text-[#0F172A] transition-colors hover:bg-accent/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        className="rounded-lg bg-accent px-6 py-3 text-sm font-semibold text-[#0F172A] transition-colors hover:bg-accent/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       >
         Back to sign in
       </Link>

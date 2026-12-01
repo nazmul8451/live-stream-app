@@ -14,16 +14,26 @@ import { session } from "./session";
  * one this deployment emits.
  */
 let socket: Socket | undefined;
+let socketToken = "";
 
 export function getSocket(): Socket {
+  // The server reads who you are once, from the handshake. A socket opened
+  // before sign-in (or with a token that has since been refreshed) would stay
+  // anonymous: no chat, no win notices. Reopen it whenever the token changes.
+  const token = session.accessToken;
+  if (socket && token !== socketToken) {
+    socket.disconnect();
+    socket = undefined;
+  }
   if (!socket) {
+    socketToken = token;
     socket = io(MEDIA_BASE_URL, {
       transports: ["websocket", "polling"],
       autoConnect: true,
       reconnection: true,
       reconnectionDelay: 1000,
       reconnectionDelayMax: 5000,
-      auth: { token: session.accessToken || undefined },
+      auth: token ? { token } : {},
     });
   }
   return socket;
@@ -76,7 +86,7 @@ export function leaveStream(streamId: string): void {
 }
 
 export const STREAM_EVENTS = {
-  bid: ["new-bid", "new_bid", "place-bid", "place_bid", "bid-updated", "bid_updated"],
+  bid: ["new-bid", "new_bid", "bid-updated", "bid_updated"],
   bidError: ["bid-error"],
   itemStarted: [
     "new-auction-item",
@@ -87,6 +97,14 @@ export const STREAM_EVENTS = {
   viewers: ["viewer-count-update"],
   reaction: ["new-reaction"],
   chat: ["new-chat-message"],
+  chatHistory: ["chat-history"],
+  chatLiked: ["chat-message-liked"],
+  chatError: ["stream-chat-error"],
+  likeState: ["stream-like-state"],
+  tip: ["stream-tip"],
+  giveawayWinner: ["giveaway-winner"],
+  giveawayWon: ["giveaway-won"],
+  spinResult: ["spin-wheel:result"],
   won: ["auction-won"],
   ended: ["stream-ended", "stream_ended"],
   inventory: ["stream-inventory-item-added", "live:inventory:updated"],

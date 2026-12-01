@@ -79,7 +79,7 @@ function SellerHub() {
 
       {!isSeller ? (
         <Card className="mb-6 space-y-3">
-          <h2 className="text-base font-black text-ink">Start selling</h2>
+          <h2 className="text-base font-semibold text-ink">Start selling</h2>
           <p className="text-sm leading-relaxed text-ink-muted">
             Switch your account to a seller to list items, run live auctions and
             take payments. You can switch back at any time.
@@ -93,7 +93,7 @@ function SellerHub() {
         <Card className="mb-6 space-y-3 border-gold/30 bg-gold/[0.06]">
           <div className="flex items-center gap-2">
             <IconWallet size={20} className="text-gold" />
-            <h2 className="text-base font-black text-ink">Connect payouts</h2>
+            <h2 className="text-base font-semibold text-ink">Connect payouts</h2>
           </div>
           <p className="text-sm leading-relaxed text-ink-muted">
             You can list and sell now, but nothing can be paid out until your
@@ -140,7 +140,7 @@ function SellerHub() {
       <div className="grid gap-6 pt-10 lg:grid-cols-2">
         <section className="space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="text-[13px] font-black uppercase tracking-[0.12em] text-ink">
+            <h2 className="text-[15px] font-medium text-ink">
               Needs shipping
             </h2>
             <ButtonLink href="/sell/sold" variant="ghost" size="sm">
@@ -176,10 +176,10 @@ function SellerHub() {
                         ) : null}
                       </span>
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-black text-ink">
+                        <p className="truncate text-sm font-semibold text-ink">
                           {product?.title ?? "Item"}
                         </p>
-                        <p className="truncate text-xs font-bold text-ink-dim">
+                        <p className="truncate text-xs font-medium text-ink-dim">
                           To {displayName(buyer)} · {timeAgo(order.createdAt)}
                         </p>
                       </div>
@@ -194,7 +194,7 @@ function SellerHub() {
 
         <section className="space-y-3">
           <div className="flex items-center justify-between">
-            <h2 className="text-[13px] font-black uppercase tracking-[0.12em] text-ink">
+            <h2 className="text-[15px] font-medium text-ink">
               Your listings
             </h2>
             <ButtonLink href="/inventory" variant="ghost" size="sm">
@@ -233,7 +233,7 @@ function SellerHub() {
                       />
                     ) : null}
                   </span>
-                  <span className="block truncate px-2 py-1.5 text-[11px] font-bold text-ink-muted">
+                  <span className="block truncate px-2 py-1.5 text-[11px] font-medium text-ink-muted">
                     {formatMoney(item.buyNowPrice ?? item.estValue)}
                   </span>
                 </li>
@@ -244,7 +244,7 @@ function SellerHub() {
       </div>
 
       <section className="space-y-3 pt-10">
-        <h2 className="text-[13px] font-black uppercase tracking-[0.12em] text-ink">
+        <h2 className="text-[15px] font-medium text-ink">
           Your shows
         </h2>
         {shows.loading ? (
@@ -262,8 +262,8 @@ function SellerHub() {
               <li key={show._id}>
                 <Card className="flex items-center gap-3">
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-black text-ink">{show.title}</p>
-                    <p className="text-xs font-bold text-ink-dim">
+                    <p className="truncate text-sm font-semibold text-ink">{show.title}</p>
+                    <p className="text-xs font-medium text-ink-dim">
                       {show.viewersCount ?? 0} viewers · {timeAgo(show.createdAt)}
                     </p>
                   </div>
@@ -291,13 +291,13 @@ function StatCard({
 }) {
   return (
     <Card className="space-y-1.5">
-      <p className="text-[11px] font-black uppercase tracking-[0.12em] text-ink-dim">
+      <p className="text-xs font-semibold text-ink-dim">
         {label}
       </p>
       {loading ? (
         <Skeleton className="h-8 w-24" />
       ) : (
-        <p className="text-2xl font-black tracking-tight text-ink">{value}</p>
+        <p className="text-2xl font-semibold text-ink">{value}</p>
       )}
     </Card>
   );

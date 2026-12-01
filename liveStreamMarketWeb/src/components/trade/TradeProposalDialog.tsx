@@ -120,7 +120,7 @@ export function TradeProposalDialog({
                     <img src={image} alt="" className="size-full object-cover" />
                   ) : null}
                 </span>
-                <span className="block truncate px-2 py-1.5 text-[11px] font-bold text-ink-muted">
+                <span className="block truncate px-2 py-1.5 text-[11px] font-medium text-ink-muted">
                   {formatMoney(item.buyNowPrice ?? item.estValue)}
                 </span>
               </button>
@@ -131,10 +131,10 @@ export function TradeProposalDialog({
 
       <div className="mt-6 space-y-3 border-t border-hairline pt-5">
         <div className="flex items-center justify-between gap-3">
-          <p className="text-[11px] font-black uppercase tracking-[0.12em] text-ink-dim">
+          <p className="text-xs font-semibold text-ink-dim">
             Add cash
           </p>
-          <div className="flex rounded-pill border border-hairline p-0.5">
+          <div className="flex rounded-lg border border-hairline p-0.5">
             {(["i-pay", "they-pay"] as const).map((option) => (
               <button
                 key={option}
@@ -142,7 +142,7 @@ export function TradeProposalDialog({
                 onClick={() => setDirection(option)}
                 aria-pressed={direction === option}
                 className={cn(
-                  "rounded-pill px-3 py-1.5 text-[11px] font-black transition-colors",
+                  "rounded-lg px-3 py-1.5 text-[11px] font-semibold transition-colors",
                   direction === option
                     ? "bg-accent text-[#0F172A]"
                     : "text-ink-dim hover:text-ink",
@@ -155,7 +155,7 @@ export function TradeProposalDialog({
         </div>
 
         <div className="flex items-center gap-3 rounded-card border border-hairline bg-surface px-4">
-          <span className="text-lg font-black text-ink-dim">$</span>
+          <span className="text-lg font-semibold text-ink-dim">$</span>
           <input
             type="number"
             min="0"
@@ -165,7 +165,7 @@ export function TradeProposalDialog({
             onChange={(event) => setCash(event.target.value)}
             placeholder="0"
             aria-label="Cash amount"
-            className="h-13 flex-1 bg-transparent py-3.5 text-[15px] font-bold text-ink placeholder:text-ink-faint focus:outline-none"
+            className="h-13 flex-1 bg-transparent py-3.5 text-[15px] font-medium text-ink placeholder:text-ink-faint focus:outline-none"
           />
         </div>
 

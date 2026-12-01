@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { cn } from "@/lib/cn";
+import { Logo } from "./Brand";
 
 const NAV = [
   { href: "/marketplace", label: "Marketplace" },
@@ -20,28 +21,18 @@ export function TopBar({ variant = "auth" }: { variant?: "auth" | "app" }) {
     <header
       className={cn(
         "sticky top-0 z-40 w-full border-b border-hairline",
-        "bg-canvas/70 backdrop-blur-xl",
+        "bg-canvas/95 backdrop-blur-md",
       )}
     >
-      <div className="mx-auto flex h-16 max-w-[1600px] items-center gap-8 px-5 sm:px-8 lg:h-[72px] lg:px-12">
-        <Link
-          href="/"
-          className="flex shrink-0 items-center gap-2.5 rounded-md focus-visible:outline-2 focus-visible:outline-accent"
-        >
-          <span className="flex size-8 items-center justify-center rounded-[10px] bg-accent text-sm font-black text-[#0F172A]">
-            A
-          </span>
-          <span className="text-base font-black tracking-[0.22em] text-ink">
-            ARIES
-          </span>
-        </Link>
+      <div className="mx-auto flex h-16 max-w-[1440px] items-center gap-8 px-4 sm:px-6 lg:px-10">
+        <Logo />
 
         <nav className="hidden flex-1 items-center gap-1 md:flex">
           {NAV.map((item) => (
             <Link
               key={item.href}
               href={item.href}
-              className="rounded-pill px-3.5 py-2 text-sm font-bold text-ink-muted transition-colors hover:bg-white/[0.06] hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
+              className="rounded-lg px-3 py-2 text-sm text-ink-muted transition-colors hover:bg-white/[0.06] hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
             >
               {item.label}
             </Link>
@@ -53,13 +44,13 @@ export function TopBar({ variant = "auth" }: { variant?: "auth" | "app" }) {
             <>
               <Link
                 href="/login"
-                className="hidden rounded-pill px-4 py-2 text-sm font-bold text-ink-muted transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-accent sm:inline-flex"
+                className="hidden rounded-lg px-4 py-2 text-sm font-medium text-ink-muted transition-colors hover:text-ink focus-visible:outline-2 focus-visible:outline-accent sm:inline-flex"
               >
                 Sign in
               </Link>
               <Link
                 href="/signup"
-                className="inline-flex h-10 items-center rounded-pill bg-accent px-5 text-sm font-extrabold text-[#0F172A] transition-colors hover:bg-accent/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                className="inline-flex h-9 items-center rounded-lg bg-accent px-4 text-sm font-medium text-[#0f1220] transition-colors hover:bg-accent/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
               >
                 Create account
               </Link>
