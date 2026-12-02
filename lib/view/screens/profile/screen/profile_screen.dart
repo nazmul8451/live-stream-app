@@ -1070,6 +1070,32 @@ class ProfileScreen extends GetView<ProfileController> {
               });
             },
           ),
+          _buildSettingsTile(
+            icon: Icons.storefront_outlined,
+            iconColor: const Color(0xFF8B9BFF),
+            title: "Seller Policy",
+            subtitle: "Rules for selling on AREIS",
+            showArrow: true,
+            onTap: () {
+              Get.toNamed(AppRoute.inAppWebView, arguments: {
+                "title": "Seller Policy",
+                "url": ApiUrl.sellerPolicyUrl,
+              });
+            },
+          ),
+          _buildSettingsTile(
+            icon: Icons.gavel_rounded,
+            iconColor: const Color(0xFFF5C46B),
+            title: "Marketplace Rules",
+            subtitle: "What is and isn't allowed",
+            showArrow: true,
+            onTap: () {
+              Get.toNamed(AppRoute.inAppWebView, arguments: {
+                "title": "Marketplace Rules",
+                "url": ApiUrl.marketplaceRulesUrl,
+              });
+            },
+          ),
         ]),
         SizedBox(height: 26.h),
 
@@ -2192,6 +2218,30 @@ class ProfileScreen extends GetView<ProfileController> {
                     Get.toNamed(AppRoute.inAppWebView, arguments: {
                       "title": "Privacy Policy",
                       "url": ApiUrl.privacyPolicyUrl,
+                    });
+                  },
+                ),
+                Divider(color: Colors.white.withOpacity(0.06), height: 1),
+                ListTile(
+                  leading: const Icon(Icons.storefront_outlined, color: Color(0xFF8B9BFF)),
+                  title: const Text("Seller Policy", style: TextStyle(color: Colors.white)),
+                  trailing: const Icon(Icons.arrow_forward_ios_rounded, color: Colors.white38, size: 14),
+                  onTap: () {
+                    Get.toNamed(AppRoute.inAppWebView, arguments: {
+                      "title": "Seller Policy",
+                      "url": ApiUrl.sellerPolicyUrl,
+                    });
+                  },
+                ),
+                Divider(color: Colors.white.withOpacity(0.06), height: 1),
+                ListTile(
+                  leading: const Icon(Icons.gavel_rounded, color: Color(0xFF8B9BFF)),
+                  title: const Text("Marketplace Rules", style: TextStyle(color: Colors.white)),
+                  trailing: const Icon(Icons.arrow_forward_ios_rounded, color: Colors.white38, size: 14),
+                  onTap: () {
+                    Get.toNamed(AppRoute.inAppWebView, arguments: {
+                      "title": "Marketplace Rules",
+                      "url": ApiUrl.marketplaceRulesUrl,
                     });
                   },
                 ),
