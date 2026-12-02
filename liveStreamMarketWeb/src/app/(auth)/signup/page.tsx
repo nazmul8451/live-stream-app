@@ -70,7 +70,7 @@ function SignUpForm() {
         to buy or trade.
       </AuthHeader>
 
-      <form onSubmit={handleSubmit} noValidate className="space-y-5">
+      <form method="post" onSubmit={handleSubmit} noValidate className="space-y-5">
         {formError ? <Alert>{formError}</Alert> : null}
 
         <Field

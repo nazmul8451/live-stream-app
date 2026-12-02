@@ -71,7 +71,7 @@ export default function ResetPasswordPage() {
         then choose a new password.
       </AuthHeader>
 
-      <form onSubmit={handleSubmit} noValidate className="space-y-6">
+      <form method="post" onSubmit={handleSubmit} noValidate className="space-y-6">
         {formError ? <Alert>{formError}</Alert> : null}
 
         <div className="space-y-2">

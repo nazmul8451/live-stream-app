@@ -69,7 +69,7 @@ export default function ForgotPasswordPage() {
         new password.
       </AuthHeader>
 
-      <form onSubmit={handleSubmit} noValidate className="space-y-5">
+      <form method="post" onSubmit={handleSubmit} noValidate className="space-y-5">
         {error && !email ? <Alert>{error}</Alert> : null}
 
         <Field

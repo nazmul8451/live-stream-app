@@ -325,7 +325,7 @@ function ChangePasswordCard() {
       <h2 className="text-[15px] font-medium text-ink">
         Password
       </h2>
-      <form onSubmit={submit} className="space-y-5">
+      <form method="post" onSubmit={submit} className="space-y-5">
         <Field
           label="Current password"
           type="password"

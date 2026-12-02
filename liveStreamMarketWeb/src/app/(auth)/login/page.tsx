@@ -65,7 +65,7 @@ function LoginForm() {
         Sign in to bid, trade and track your orders.
       </AuthHeader>
 
-      <form onSubmit={handleSubmit} noValidate className="space-y-5">
+      <form method="post" onSubmit={handleSubmit} noValidate className="space-y-5">
         {justReset ? (
           <Alert tone="success">
             Your password is set. Sign in with the new one.
