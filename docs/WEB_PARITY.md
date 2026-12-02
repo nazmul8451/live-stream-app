@@ -3,7 +3,7 @@
 Goal: every feature of the Flutter app also exists on the web (`liveStreamMarketWeb`),
 designed and wired to the real API (no demo data).
 
-Status: ✅ done · 🟡 partial · ❌ missing
+Status: ✅ done · 🟡 partial · ❌ missing · ➖ not needed
 
 ## Buying
 - ✅ Marketplace, product detail, saved, buy-now checkout (Stripe)
@@ -12,7 +12,7 @@ Status: ✅ done · 🟡 partial · ❌ missing
 - ✅ **Confirm delivery** (buyer "I received it" → `PATCH /orders/journey/:id` delivered)
 - ✅ **Refund request** (5 reasons + details → `/refunds/request`; status from `/refunds/my-requests`)
 - ✅ **Review the seller** after delivery (`POST /review`); profile reviews now read `/review/provider/:id` (they were on a wrong endpoint and field names)
-- ❌ Seller side of refunds (`/refunds/seller-requests`, `/refunds/seller-disputes`)
+- ✅ **Seller refunds and chargebacks** `/sell/refunds` (requests on the seller's sales, ARIES decision, Stripe disputes with deadline) (2026-12-02)
 
 ## Live shows
 - ✅ Live list, live room (Agora video, chat, bids, likes, reactions, tips, giveaway/spin events)
@@ -32,14 +32,18 @@ Status: ✅ done · 🟡 partial · ❌ missing
 
 ## Social / account
 - ✅ Messages, notifications (read and mark all), public profile (follow, reviews), settings
-- 🟡 Notifications: no archive or delete (`PATCH /notifications/:id/archive`, `DELETE /notifications/:id`)
-- ❌ Subscriptions (`/subscription` module)
-- ❓ Check: user preferences, terms page, onboarding screens, category/discover browse
+- ✅ **Notifications: remove and clear read** (archive, like the app; hard delete is admin-only on the backend) (2026-12-02)
+- ➖ Subscriptions: not an ARIES feature. The backend plans are template leftovers ("for photographers", "services", EUR) and the app has no subscription screen, so nothing to build. Worth removing from the backend.
+- ❓ Check: user preferences, onboarding screens, category/discover browse
 
 ## Turn off demo data
 `src/lib/demo.ts` `DEMO_DATA = true`. Fake data is shown for the marketplace, product, offers,
 votes, seller profile, follow, reviews and favourites (`src/lib/resources.ts`). Turn it off once
 the real data is checked.
+
+## Legal documents
+- ✅ Web pages `/legal/terms`, `/legal/privacy`, `/legal/marketplace-rules`, `/legal/seller-policy` (content from Admin → Terms & privacy). App links all four from the profile.
+- Drafts for the two unpublished ones: `docs/legal-drafts/` (review, then paste into the dashboard).
 
 ## Local setup notes
 - The web's `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` (account `51NJLdJF…`) does not match the local
