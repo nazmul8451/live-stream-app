@@ -2,7 +2,7 @@ import Link from "next/link";
 import { legalPaths } from "@/lib/endpoints";
 import { cn } from "@/lib/cn";
 
-/** The ARIES wordmark with its mark: a solid periwinkle peak. */
+/** The ARIES wordmark with the app's logo mark. */
 export function Logo({ className, href = "/" }: { className?: string; href?: string }) {
   return (
     <Link
@@ -13,15 +13,9 @@ export function Logo({ className, href = "/" }: { className?: string; href?: str
         className,
       )}
     >
-      <svg width="28" height="28" viewBox="0 0 24 24" aria-hidden>
-        <defs>
-          <linearGradient id="aries-mark" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#a8b4ff" />
-            <stop offset="1" stopColor="#8a5cff" />
-          </linearGradient>
-        </defs>
-        <path d="M12 2.5 22 21h-5.6L12 12.4 7.6 21H2L12 2.5Z" fill="url(#aries-mark)" />
-      </svg>
+      {/* The app's own logo (assets/images/app_img.png), cropped to its mark. */}
+      {/* eslint-disable-next-line @next/next/no-img-element -- small static asset */}
+      <img src="/brand/aries-mark.jpg" alt="" width={32} height={32} className="size-8 rounded-full ring-1 ring-white/10" />
       <span className="text-xl font-bold tracking-[0.02em] text-white">ARIES</span>
     </Link>
   );
