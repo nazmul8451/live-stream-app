@@ -29,8 +29,7 @@ import { useAction } from "@/hooks/useAction";
 import { useApi } from "@/hooks/useApi";
 import { cn } from "@/lib/cn";
 import { formatCount, timeAgo } from "@/lib/format";
-import { legalPageUrls } from "@/lib/endpoints";
-import { MEDIA_BASE_URL } from "@/lib/api";
+import { legalPaths } from "@/lib/endpoints";
 import { CoverPhoto } from "@/components/profile/CoverPhoto";
 import {
   notifications,
@@ -539,19 +538,25 @@ function SettingsTab() {
           icon={<IconShield size={19} />}
           title="Terms & conditions"
           subtitle="ARIES platform terms of service"
-          external={`${MEDIA_BASE_URL}${legalPageUrls["terms-and-condition"]}`}
+          href={legalPaths["terms-and-condition"]}
         />
         <SettingsTile
           icon={<IconShield size={19} />}
           title="Privacy policy"
           subtitle="How your data and account are protected"
-          external={`${MEDIA_BASE_URL}${legalPageUrls["privacy-policy"]}`}
+          href={legalPaths["privacy-policy"]}
         />
         <SettingsTile
           icon={<IconShield size={19} />}
           title="Marketplace rules"
           subtitle="What is allowed to be listed and traded"
-          external={`${MEDIA_BASE_URL}${legalPageUrls["marketplace-rules"]}`}
+          href={legalPaths["marketplace-rules"]}
+        />
+        <SettingsTile
+          icon={<IconShield size={19} />}
+          title="Seller policy"
+          subtitle="Rules for selling on ARIES"
+          href={legalPaths["seller-policy"]}
         />
       </SettingsSection>
 

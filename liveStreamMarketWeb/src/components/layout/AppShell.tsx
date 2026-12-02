@@ -18,6 +18,7 @@ import {
   IconChat,
   IconChevronRight,
   IconGavel,
+  IconHeart,
   IconHome,
   IconLive,
   IconLogOut,
@@ -226,6 +227,7 @@ function NotificationBell() {
 const ACCOUNT_LINKS = [
   { href: "/profile", label: "Your profile", icon: IconUser },
   { href: "/orders", label: "Purchases", icon: IconTruck },
+  { href: "/saved", label: "Saved items", icon: IconHeart },
   { href: "/inventory", label: "Your inventory", icon: IconBox },
   { href: "/sell", label: "Seller tools", icon: IconGavel },
   { href: "/settings", label: "Settings", icon: IconSettings },

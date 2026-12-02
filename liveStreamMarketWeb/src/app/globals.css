@@ -124,6 +124,17 @@ body {
   }
 }
 
+/* The graded cards that hang at the edges of the home hero bob gently. */
+@keyframes drift {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  50% {
+    translate: 0 -10px;
+  }
+}
+
 /* The heart that rises off the reaction button during a live show. */
 @keyframes float {
   0% {

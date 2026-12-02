@@ -14,6 +14,22 @@ import { useAction } from "@/hooks/useAction";
 import { api } from "@/lib/api";
 import { endpoints } from "@/lib/endpoints";
 import { uploads, users } from "@/lib/resources";
+import { cn } from "@/lib/cn";
+import { BlockedUsers, PaymentMethods, Preferences, PromoCode, ShipFrom } from "./sections";
+
+/** The page's sections in the app's order, for the side menu. */
+const NAV = [
+  ["profile", "Profile"],
+  ["security", "Password"],
+  ["payment", "Payment methods"],
+  ["ship-from", "Shipping address"],
+  ["promo", "Promo code"],
+  ["preferences", "Preferences"],
+  ["notifications", "Notifications"],
+  ["privacy", "Privacy"],
+  ["blocked", "Blocked users"],
+  ["account", "Account"],
+] as const;
 
 export default function SettingsPage() {
   return (
@@ -28,6 +44,11 @@ function Settings() {
   const router = useRouter();
 
   const [fullName, setFullName] = useState("");
+  const [username, setUsername] = useState("");
+  const [street, setStreet] = useState("");
+  const [city, setCity] = useState("");
+  const [postalCode, setPostalCode] = useState("");
+  const [country, setCountry] = useState("");
   const [description, setDescription] = useState("");
   const [phone, setPhone] = useState("");
   const [saved, setSaved] = useState(false);
@@ -41,6 +62,11 @@ function Settings() {
     // alone.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setFullName(user.fullName ?? user.name ?? "");
+    setUsername(user.username ?? "");
+    setStreet(user.address?.presentAddress ?? "");
+    setCity(user.address?.city ?? "");
+    setPostalCode(user.address?.postalCode ?? "");
+    setCountry(user.address?.country ?? "");
     setDescription(user.description ?? "");
     setPhone(user.phone ?? "");
   }, [user]);
@@ -50,7 +76,15 @@ function Settings() {
       name: fullName.trim(),
       fullName: fullName.trim(),
       description: description.trim(),
+      ...(username.trim() && username.trim() !== user?.username ? { username: username.trim() } : {}),
       ...(phone.trim() ? { phone: phone.trim() } : {}),
+      address: {
+        ...(user?.address ?? {}),
+        presentAddress: street.trim(),
+        city: city.trim(),
+        postalCode: postalCode.trim(),
+        country: country.trim(),
+      },
     });
     await refresh();
     setSaved(true);
@@ -68,12 +102,28 @@ function Settings() {
   });
 
   return (
-    <Container className="max-w-2xl pb-16">
-      <PageHeader title="Settings" description="Your profile, password and account." />
+    <Container className="max-w-5xl pb-16">
+      <PageHeader title="Settings" description="Your profile, payments, shipping, preferences and account." />
 
-      <div className="space-y-5">
-        <Card className="space-y-5">
-          <h2 className="text-[15px] font-medium text-ink">
+      <div className="grid gap-8 lg:grid-cols-[200px_minmax(0,1fr)]">
+        <nav aria-label="Settings sections" className="hidden lg:block">
+          <ul className="sticky top-24 space-y-0.5">
+            {NAV.map(([id, label]) => (
+              <li key={id}>
+                <a
+                  href={`#${id}`}
+                  className={cn("block rounded-lg px-3 py-2 text-[13px] font-medium text-ink-muted transition-colors hover:bg-white/[0.04] hover:text-ink")}
+                >
+                  {label}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </nav>
+
+      <div className="min-w-0 space-y-5">
+        <Card className="scroll-mt-24 space-y-5">
+          <h2 id="profile" className="scroll-mt-24 text-[15px] font-medium text-ink">
             Profile
           </h2>
 
@@ -118,12 +168,30 @@ function Settings() {
               onChange={(event) => setFullName(event.target.value)}
             />
             <Field
+              label="Username"
+              value={username}
+              onChange={(event) => setUsername(event.target.value.toLowerCase())}
+              hint="3–20 letters, numbers or underscores. This is your @handle."
+              leading={<span className="text-ink-dim">@</span>}
+            />
+            <Field
               label="Phone"
               type="tel"
               value={phone}
               onChange={(event) => setPhone(event.target.value)}
               hint="Used for shipping questions only."
             />
+
+            <fieldset className="space-y-3">
+              <legend className="pb-1 text-xs font-semibold text-ink-dim">Address</legend>
+              <Field label="Street address" value={street} onChange={(event) => setStreet(event.target.value)} autoComplete="street-address" />
+              <div className="grid gap-3 sm:grid-cols-3">
+                <Field label="City" value={city} onChange={(event) => setCity(event.target.value)} autoComplete="address-level2" />
+                <Field label="Postal code" value={postalCode} onChange={(event) => setPostalCode(event.target.value)} autoComplete="postal-code" />
+                <Field label="Country" value={country} onChange={(event) => setCountry(event.target.value)} autoComplete="country-name" />
+              </div>
+              <p className="text-xs text-ink-dim">Your own address. Packages you sell ship from the Shipping address below.</p>
+            </fieldset>
 
             <div className="flex flex-col gap-2">
               <label
@@ -161,8 +229,18 @@ function Settings() {
           </form>
         </Card>
 
+        <div id="security" className="scroll-mt-24">
+          <ChangePasswordCard />
+        </div>
+
+        <PaymentMethods />
+        <ShipFrom />
+        <PromoCode />
+        <Preferences />
+        <BlockedUsers />
+
         <Card className="space-y-3">
-          <h2 className="text-[15px] font-medium text-ink">
+          <h2 id="account" className="scroll-mt-24 text-[15px] font-medium text-ink">
             Account type
           </h2>
           <p className="text-sm leading-relaxed text-ink-muted">
@@ -180,8 +258,6 @@ function Settings() {
             Switch to {isSeller ? "buyer" : "seller"}
           </Button>
         </Card>
-
-        <ChangePasswordCard />
 
         <Card className="space-y-3">
           <h2 className="text-[15px] font-medium text-ink">
@@ -204,6 +280,7 @@ function Settings() {
             router.replace("/marketplace");
           }}
         />
+      </div>
       </div>
     </Container>
   );

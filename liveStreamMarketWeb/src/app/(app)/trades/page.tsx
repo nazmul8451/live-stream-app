@@ -30,7 +30,7 @@ function TradeMarket() {
   const listing = useApi(
     (signal) =>
       products.list(
-        { allowTrade: true, status: "available", limit, sortBy: "createdAt", sortOrder: "desc" },
+        { allowTrade: true, status: "active", limit, sortBy: "createdAt", sortOrder: "desc" },
         signal,
       ),
     `trade-market-${limit}`,

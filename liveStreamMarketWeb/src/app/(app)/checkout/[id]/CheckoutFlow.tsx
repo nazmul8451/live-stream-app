@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Container, PageHeader } from "@/components/layout/Page";
 import { RequireAuth, useSession } from "@/components/providers/SessionProvider";
 import { Alert, errorMessage } from "@/components/ui/Alert";
@@ -14,11 +14,15 @@ import { useApi } from "@/hooks/useApi";
 import { api, mediaUrl } from "@/lib/api";
 import { endpoints } from "@/lib/endpoints";
 import { formatMoney } from "@/lib/format";
-import { payments, products } from "@/lib/resources";
-import { refId, type Product } from "@/lib/types";
+import { cn } from "@/lib/cn";
+import { payments, products, shipping as shippingApi } from "@/lib/resources";
+import { refId, type Product, type ShippingRate } from "@/lib/types";
 
-/** Flat rate the app charges when a listing does not set its own. */
+/** Used only when live rates cannot be had (seller has no ship-from, carrier down). */
 const DEFAULT_SHIPPING = 15;
+
+/** "GroundAdvantage" → "Ground Advantage". */
+const serviceName = (service: string) => service.replace(/([a-z])([A-Z])/g, "$1 $2");
 const TAX_RATE = 0.05;
 
 interface Address {
@@ -67,9 +71,64 @@ function Checkout({ productId }: { productId: string }) {
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState<string>();
 
+  // Live carrier rates, fetched once the address is complete — the same
+  // request the app's checkout makes. The buyer picks one; it sets the
+  // shipping charge and is sent with the order so the seller's label matches.
+  const [rates, setRates] = useState<ShippingRate[]>([]);
+  const [rate, setRate] = useState<ShippingRate>();
+  const [ratesState, setRatesState] = useState<"idle" | "loading" | "ready" | "failed">("idle");
+  const [ratesMessage, setRatesMessage] = useState<string>();
+  const addressReady =
+    address.street.trim().length > 2 &&
+    address.city.trim().length > 0 &&
+    address.state.trim().length >= 2 &&
+    address.postalCode.trim().length >= 5;
+  const rateKey = addressReady
+    ? [address.street, address.city, address.state, address.postalCode].map((v) => v.trim().toLowerCase()).join("|")
+    : "";
+
+  useEffect(() => {
+    if (!rateKey || intent) return;
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      setRatesState("loading");
+      setRatesMessage(undefined);
+      try {
+        const result = await shippingApi.rates(
+          productId,
+          {
+            name: address.fullName.trim() || undefined,
+            street1: address.street.trim(),
+            city: address.city.trim(),
+            state: address.state.trim(),
+            zip: address.postalCode.trim(),
+          },
+          controller.signal,
+        );
+        const list = [...(result?.rates ?? [])].sort((a, b) => a.amount - b.amount);
+        setRates(list);
+        setRate((current) => list.find((r) => r.service === current?.service) ?? list[0]);
+        setRatesState(list.length ? "ready" : "failed");
+        if (!list.length) setRatesMessage("No carrier could quote this address.");
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        setRates([]);
+        setRate(undefined);
+        setRatesState("failed");
+        setRatesMessage(errorMessage(error));
+      }
+    }, 600);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+    // The name only labels the parcel; re-quoting on every keystroke of it is waste.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rateKey, productId, intent]);
+
   const product = listing.data;
   const subtotal = product?.buyNowPrice ?? product?.estValue ?? 0;
-  const shipping = DEFAULT_SHIPPING;
+  const shipping = rate?.amount ?? DEFAULT_SHIPPING;
   const tax = Math.round(subtotal * TAX_RATE * 100) / 100;
   const total = Math.round((subtotal + shipping + tax) * 100) / 100;
 
@@ -129,6 +188,7 @@ function Checkout({ productId }: { productId: string }) {
       buyerId: user?._id,
       purchaseType: "buy_now",
       totalPaid: total,
+      ...(rate ? { shippingService: rate.service } : {}),
       ...(paymentIntentId?.startsWith("pi_") ? { paymentIntentId } : {}),
       amountDetails: {
         itemSubtotal: subtotal,
@@ -278,6 +338,54 @@ function Checkout({ productId }: { productId: string }) {
             </div>
           </Card>
 
+          <Card className="space-y-4">
+            <h2 className="text-[15px] font-medium text-ink">Shipping</h2>
+            {!addressReady ? (
+              <p className="text-sm text-ink-dim">Enter your address to see shipping options.</p>
+            ) : ratesState === "loading" || ratesState === "idle" ? (
+              <div className="space-y-2">
+                <Skeleton className="h-14 w-full" />
+                <Skeleton className="h-14 w-full" />
+              </div>
+            ) : ratesState === "failed" ? (
+              <Alert tone="info">
+                Live rates are not available{ratesMessage ? `: ${ratesMessage}` : "."} The flat {formatMoney(DEFAULT_SHIPPING)} rate applies.
+              </Alert>
+            ) : (
+              <div role="radiogroup" aria-label="Shipping option" className="space-y-2">
+                {rates.map((option) => {
+                  const on = rate?.id === option.id;
+                  return (
+                    <button
+                      key={option.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={on}
+                      disabled={Boolean(intent)}
+                      onClick={() => setRate(option)}
+                      className={cn(
+                        "flex w-full items-center gap-3 rounded-xl border-2 px-4 py-3 text-left transition-colors disabled:opacity-70",
+                        "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+                        on ? "border-accent bg-accent/[0.07]" : "border-hairline hover:border-hairline-strong",
+                      )}
+                    >
+                      <span className={cn("size-4 shrink-0 rounded-full border-2", on ? "border-accent bg-accent" : "border-hairline-strong")} />
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-sm font-semibold text-ink">
+                          {option.carrier} {serviceName(option.service)}
+                        </span>
+                        <span className="block text-xs text-ink-dim">
+                          {option.deliveryDays ? `Arrives in about ${option.deliveryDays} ${option.deliveryDays === 1 ? "day" : "days"}` : "Tracked"}
+                        </span>
+                      </span>
+                      <span className="text-sm font-semibold text-ink">{formatMoney(option.amount)}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </Card>
+
           {startError ? <Alert>{startError}</Alert> : null}
 
           {intent ? (
@@ -295,7 +403,7 @@ function Checkout({ productId }: { productId: string }) {
               />
             </Card>
           ) : (
-            <Button size="lg" block loading={starting} onClick={startPayment}>
+            <Button size="lg" block loading={starting} disabled={addressReady && ratesState === "loading"} onClick={startPayment}>
               Continue to payment
             </Button>
           )}

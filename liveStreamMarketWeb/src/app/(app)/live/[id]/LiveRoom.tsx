@@ -4,6 +4,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { AgoraPlayer } from "@/components/live/AgoraPlayer";
+import { HostControls, ShowSummary } from "@/components/live/HostControls";
+import { HostStage } from "@/components/live/HostStage";
+import type { LastWinner } from "@/components/live/HostPrizeTools";
+import { SpinWheel } from "@/components/live/SpinWheel";
 import { StripePayment, type PaymentIntentInfo } from "@/components/payment/StripePayment";
 import { Container } from "@/components/layout/Page";
 import { useAuthGuard } from "@/components/providers/AuthPrompt";
@@ -62,6 +66,8 @@ interface Win {
   title: string;
   amount: number;
   checkoutUrl?: string;
+  /** Pending payment record; pays on /orders/pay/:id instead of Stripe's page. */
+  paymentId?: string;
   autoPaid?: boolean;
 }
 
@@ -92,6 +98,10 @@ export function LiveRoom({ streamId }: { streamId: string }) {
   const [banner, setBanner] = useState<string>();
   const [ended, setEnded] = useState(false);
   const [extraProducts, setExtraProducts] = useState<Product[]>([]);
+  /** Last lot's buyer, offered to the host's spin wheel as the prize winner. */
+  const [lastWinner, setLastWinner] = useState<LastWinner>();
+  /** A spin the host just ran, replayed on every viewer's screen. */
+  const [viewerSpin, setViewerSpin] = useState<{ key: string; items: string[]; index: number; prize: string; mine: boolean; landed: boolean }>();
 
   const stream = show.data;
   const host = refObject(stream?.sellerId);
@@ -246,25 +256,51 @@ export function LiveRoom({ streamId }: { streamId: string }) {
         if (mine) setBanner(`You won the giveaway: ${p.prizeName}. Check Purchases for shipping.`);
       }),
       onAny(STREAM_EVENTS.spinResult, (payload) => {
-        const p = payload as { prize?: string; itemName?: string; winnerName?: string; result?: string } | null;
-        const prize = p?.prize ?? p?.itemName ?? p?.result;
+        // The server sends `winningItem`, `items` and `winningIndex`; older builds sent `prize`.
+        const p = payload as {
+          winningItem?: string;
+          items?: string[];
+          winningIndex?: number;
+          buyerId?: string;
+          timestamp?: string;
+          prize?: string;
+        } | null;
+        const prize = p?.winningItem ?? p?.prize;
         if (!prize) return;
-        push({
-          id: `spin-${Date.now()}`,
-          name: "Spin wheel",
-          text: `${p?.winnerName ? `${p.winnerName} landed on ` : "Landed on "}${prize}`,
-          likes: 0,
-          likedByMe: false,
-          kind: "system",
+        const mine = Boolean(p?.buyerId) && p?.buyerId === myId;
+        const items = Array.isArray(p?.items) ? p.items.map(String) : [];
+        const index = typeof p?.winningIndex === "number" ? p.winningIndex : -1;
+        const key = `${p?.timestamp ?? Date.now()}-${index}`;
+        // The server emits to two rooms; the socket may be in both.
+        setViewerSpin((current) => {
+          if (current?.key === key) return current;
+          if (items.length >= 2 && index >= 0 && index < items.length) {
+            return { key, items, index, prize, mine, landed: false };
+          }
+          return current;
         });
+        // Posted once the wheel stops, so chat doesn't give the result away mid-spin.
+        setTimeout(
+          () =>
+            push({
+              id: `spin-${key}`,
+              name: "Spin wheel",
+              text: `${mine ? "You won " : "Landed on "}${prize}`,
+              likes: 0,
+              likedByMe: false,
+              kind: "system",
+            }),
+          items.length >= 2 ? 4300 : 0,
+        );
       }),
       onAny(STREAM_EVENTS.won, (payload) => {
-        const p = payload as { productTitle?: string; winningBid?: number; checkoutUrl?: string; isAutoPaid?: boolean } | null;
+        const p = payload as { productTitle?: string; winningBid?: number; checkoutUrl?: string; paymentId?: string; isAutoPaid?: boolean } | null;
         setOutbid(false);
         setWin({
           title: p?.productTitle ?? "this lot",
           amount: p?.winningBid ?? 0,
           checkoutUrl: p?.checkoutUrl,
+          paymentId: p?.paymentId,
           autoPaid: p?.isAutoPaid,
         });
       }),
@@ -289,6 +325,52 @@ export function LiveRoom({ streamId }: { streamId: string }) {
     const timer = setTimeout(() => setBanner(undefined), 6000);
     return () => clearTimeout(timer);
   }, [banner]);
+
+  /* Hosting ---------------------------------------------------------------- */
+
+  // When a lot's timer runs out the host closes it, as the app's host does;
+  // the server makes the winner's checkout. (It also closes lots itself a few
+  // seconds later if the host's tab has gone away.)
+  const hostLotSeconds = useCountdown(isHost ? lot?.endsAt : undefined);
+  const completedRef = useRef(new Set<string>());
+  const reloadLots = lots.reload;
+  useEffect(() => {
+    // Read the clock from the lot itself: the countdown's state still shows
+    // the previous lot's 0 for one render after a new lot starts.
+    if (!isHost || !lot?.id || !lot.endsAt || hostLotSeconds > 0 || secondsUntil(lot.endsAt) > 0) return;
+    if (completedRef.current.has(lot.id)) return;
+    completedRef.current.add(lot.id);
+    const sold = Boolean(lot.leaderId);
+    const winner = sold ? { id: lot.leaderId, name: lot.leaderName ?? "Top bidder", lotTitle: lot.product?.title } : undefined;
+    streams
+      .completeItem(lot.id)
+      .then(() => {
+        if (winner) setLastWinner(winner);
+      })
+      .then(() => setBanner(sold ? `Sold to ${lot.leaderName ?? "the top bidder"} for ${formatMoney(lot.currentBid)}` : "No bids, so that lot did not sell"))
+      .catch((failure: unknown) =>
+        setBanner(sold ? `The winner's checkout was not created: ${messageOf(failure) ?? String(failure)}` : "That lot closed without a sale"),
+      )
+      .finally(() => reloadLots());
+  }, [isHost, lot?.id, lot?.endsAt, lot?.leaderId, lot?.leaderName, lot?.currentBid, lot?.product?.title, hostLotSeconds, reloadLots]);
+
+  const [ending, setEnding] = useState<"confirm" | "working" | "done">();
+  const [endError, setEndError] = useState<string>();
+  const [summary, setSummary] = useState<Record<string, unknown>>();
+
+  async function endShow() {
+    setEnding("working");
+    setEndError(undefined);
+    try {
+      await streams.setStatus(streamId, "ended");
+      setEnded(true);
+      setSummary(await streams.summary(streamId).catch(() => undefined));
+      setEnding("done");
+    } catch (failure) {
+      setEndError(failure instanceof Error ? failure.message : "The show did not end. Try again.");
+      setEnding("confirm");
+    }
+  }
 
   /* Render ----------------------------------------------------------------- */
 
@@ -332,15 +414,33 @@ export function LiveRoom({ streamId }: { streamId: string }) {
     <div className="mx-auto w-full max-w-[1600px] px-4 pb-16 pt-4 sm:px-6 lg:px-8">
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_380px] xl:grid-cols-[300px_minmax(0,1fr)_380px] xl:gap-5">
         {/* Left: host and shop (below the video on smaller screens) */}
-        <aside className="order-3 space-y-4 lg:col-span-2 xl:order-1 xl:col-span-1">
+        <aside className="order-3 space-y-4 xl:order-1">
           <HostCard host={host} hostId={hostId} isHost={isHost} title={stream.title} description={stream.description} />
-          <ShopPanel products={products} lots={lots.data ?? []} currentLotId={lot?.id} signedIn={signedIn} />
+          {isHost && isLive ? (
+            <HostControls
+              streamId={streamId}
+              products={products}
+              lots={lots.data ?? []}
+              lotRunning={hostLotSeconds > 0}
+              lastWinner={lastWinner}
+              onStarted={(item, product) => {
+                setSocketLot({ ...lotFromItem(item), product });
+                setBidError(undefined);
+                reloadLots();
+              }}
+              onAdded={(added) => setExtraProducts((previous) => dedupe([...added, ...previous]))}
+            />
+          ) : (
+            <ShopPanel products={products} lots={lots.data ?? []} currentLotId={lot?.id} signedIn={signedIn} />
+          )}
         </aside>
 
         {/* Centre: the stage */}
         <section className="order-1 xl:order-2">
           <div className="relative mx-auto aspect-[9/16] w-full max-w-[520px] overflow-hidden rounded-2xl border border-hairline bg-black lg:h-[calc(100dvh-140px)] lg:max-h-[860px] lg:w-auto lg:max-w-none">
-            {!isLive ? (
+            {isHost && isLive && stream.agoraChannelName ? (
+              <HostStage channelName={stream.agoraChannelName} className="absolute inset-0" />
+            ) : !isLive ? (
               <OfflineStage
                 cover={stream.coverImage}
                 ended={ended || stream.status === "ended"}
@@ -370,7 +470,45 @@ export function LiveRoom({ streamId }: { streamId: string }) {
                   {formatCount(viewers)} watching
                 </span>
               ) : null}
+              {isHost && isLive ? (
+                <button
+                  type="button"
+                  onClick={() => setEnding("confirm")}
+                  className="pointer-events-auto ml-auto rounded-md bg-white/90 px-3 py-1.5 text-xs font-semibold text-[#0f1220] transition-colors hover:bg-white"
+                >
+                  End show
+                </button>
+              ) : null}
             </div>
+
+            {viewerSpin && !isHost ? (
+              <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-4 bg-black/60 p-4 backdrop-blur-sm">
+                <SpinWheel
+                  items={viewerSpin.items}
+                  landOn={viewerSpin.index}
+                  spinKey={viewerSpin.key}
+                  size={220}
+                  onLanded={() => setViewerSpin((v) => (v ? { ...v, landed: true } : v))}
+                />
+                {viewerSpin.landed ? (
+                  <div className="space-y-2 text-center">
+                    <p className="text-lg font-semibold text-white">
+                      {viewerSpin.mine ? `You won ${viewerSpin.prize}!` : `Landed on ${viewerSpin.prize}`}
+                    </p>
+                    {viewerSpin.mine ? <p className="text-xs text-white/80">It ships with your order from this show.</p> : null}
+                    <button
+                      type="button"
+                      onClick={() => setViewerSpin(undefined)}
+                      className="rounded-md bg-white/90 px-4 py-1.5 text-xs font-semibold text-[#0f1220] hover:bg-white"
+                    >
+                      Close
+                    </button>
+                  </div>
+                ) : (
+                  <p className="text-sm font-medium text-white/90">The host is spinning the prize wheel…</p>
+                )}
+              </div>
+            ) : null}
 
             {/* Right rail: like, tip, share */}
             <div className="absolute bottom-4 right-4 flex flex-col items-center gap-3">
@@ -393,7 +531,7 @@ export function LiveRoom({ streamId }: { streamId: string }) {
         </section>
 
         {/* Right: bidding and chat */}
-        <aside className="order-2 flex flex-col gap-4 xl:order-3 lg:sticky lg:top-24 lg:h-[calc(100dvh-140px)] lg:max-h-[860px]">
+        <aside className="order-2 flex flex-col gap-4 lg:row-span-2 xl:order-3 xl:row-span-1 lg:sticky lg:top-24 lg:h-[calc(100dvh-140px)] lg:max-h-[860px]">
           {banner ? <Alert tone="info">{banner}</Alert> : null}
           {win ? <WinCard win={win} onClose={() => setWin(undefined)} /> : null}
           <BidPanel
@@ -427,6 +565,46 @@ export function LiveRoom({ streamId }: { streamId: string }) {
           />
         </aside>
       </div>
+
+      {isHost ? (
+        <Dialog
+          open={ending === "confirm" || ending === "working"}
+          onClose={() => setEnding(undefined)}
+          title="End the show?"
+          description="Viewers are told the show is over and bidding stops. Lots already won still go to checkout."
+          footer={
+            <>
+              <Button variant="ghost" onClick={() => setEnding(undefined)}>
+                Keep going
+              </Button>
+              <Button variant="danger" loading={ending === "working"} onClick={() => void endShow()}>
+                End show
+              </Button>
+            </>
+          }
+        >
+          {endError ? <Alert>{endError}</Alert> : <p className="text-sm text-ink-muted">{stream.title}</p>}
+        </Dialog>
+      ) : null}
+
+      {isHost ? (
+        <Dialog
+          open={ending === "done"}
+          onClose={() => router.push("/sell")}
+          title="Show ended"
+          description="Thanks for hosting. Ship what sold from Sold items."
+          footer={
+            <>
+              <ButtonLink href="/sell" variant="ghost">
+                Back to Sell
+              </ButtonLink>
+              <ButtonLink href={`/sell/shows/${streamId}`}>Ship this show</ButtonLink>
+            </>
+          }
+        >
+          <ShowSummary data={summary} />
+        </Dialog>
+      ) : null}
     </div>
   );
 }
@@ -886,7 +1064,11 @@ function WinCard({ win, onClose }: { win: Win; onClose: () => void }) {
         </button>
       </div>
       <div className="flex gap-2">
-        {win.checkoutUrl && !win.autoPaid ? (
+        {win.paymentId && !win.autoPaid ? (
+          <ButtonLink href={`/orders/pay/${win.paymentId}`} size="sm">
+            Pay {formatMoney(win.amount)}
+          </ButtonLink>
+        ) : win.checkoutUrl && !win.autoPaid ? (
           <a
             href={win.checkoutUrl}
             target="_blank"

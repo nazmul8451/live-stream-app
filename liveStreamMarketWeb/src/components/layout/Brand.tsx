@@ -1,6 +1,5 @@
 import Link from "next/link";
-import { MEDIA_BASE_URL } from "@/lib/api";
-import { legalPageUrls } from "@/lib/endpoints";
+import { legalPaths } from "@/lib/endpoints";
 import { cn } from "@/lib/cn";
 
 /** The ARIES wordmark with its mark: a solid periwinkle peak. */
@@ -28,7 +27,7 @@ export function Logo({ className, href = "/" }: { className?: string; href?: str
   );
 }
 
-const legal = (doc: keyof typeof legalPageUrls) => `${MEDIA_BASE_URL}${legalPageUrls[doc]}`;
+const legal = (doc: keyof typeof legalPaths) => legalPaths[doc];
 
 const COLUMNS: { title: string; links: { label: string; href: string; external?: boolean }[] }[] = [
   {
@@ -46,7 +45,7 @@ const COLUMNS: { title: string; links: { label: string; href: string; external?:
       { label: "List an item", href: "/sell/new" },
       { label: "Seller tools", href: "/sell" },
       { label: "Your inventory", href: "/inventory" },
-      { label: "Seller policy", href: legal("seller-policy"), external: true },
+      { label: "Seller policy", href: legal("seller-policy") },
     ],
   },
   {
@@ -61,9 +60,9 @@ const COLUMNS: { title: string; links: { label: string; href: string; external?:
   {
     title: "Legal",
     links: [
-      { label: "Terms and conditions", href: legal("terms-and-condition"), external: true },
-      { label: "Privacy policy", href: legal("privacy-policy"), external: true },
-      { label: "Marketplace rules", href: legal("marketplace-rules"), external: true },
+      { label: "Terms and conditions", href: legal("terms-and-condition") },
+      { label: "Privacy policy", href: legal("privacy-policy") },
+      { label: "Marketplace rules", href: legal("marketplace-rules") },
     ],
   },
 ];

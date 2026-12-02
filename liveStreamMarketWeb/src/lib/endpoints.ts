@@ -45,6 +45,7 @@ export const endpoints = {
     list: "/products",
     mine: "/products/my",
     byId: (id: string) => `/products/${id}`,
+    share: (id: string) => `/products/${id}/share`,
   },
 
   categories: {
@@ -56,8 +57,17 @@ export const endpoints = {
   orders: {
     list: "/orders",
     forUser: "/orders/user",
-    journey: "/orders/journey",
+    journey: (id: string) => `/orders/journey/${id}`,
+    history: "/orders/history",
     byId: (id: string) => `/orders/${id}`,
+  },
+
+  shipping: {
+    presets: "/shipping/presets",
+    rates: "/shipping/rates",
+    shipFrom: "/shipping/ship-from",
+    label: (orderId: string) => `/shipping/orders/${orderId}/label`,
+    voidLabel: (orderId: string) => `/shipping/orders/${orderId}/label/void`,
   },
 
   trades: {
@@ -68,6 +78,11 @@ export const endpoints = {
     votesFeed: "/trades/votes/feed",
     castVote: (id: string) => `/trades/votes/${id}/cast`,
     settlement: (offerId: string) => `/trades/settlement/${offerId}`,
+    detail: (id: string) => `/trades/${id}`,
+    /** Pays this trader's side: trade fee, packing, shipping and any cash. */
+    complete: (id: string) => `/trades/complete/${id}`,
+    /** Pays a label that cost more than quoted, or return shipping. */
+    extraCharge: (id: string) => `/trades/${id}/extra-charge`,
   },
 
   payment: {
@@ -93,6 +108,16 @@ export const endpoints = {
     status: (streamId: string) => `/auctions/stream/${streamId}/status`,
     sales: (streamId: string) => `/auctions/stream/${streamId}/sales`,
     summary: (streamId: string) => `/auctions/stream/${streamId}/summary`,
+    startScheduled: (streamId: string) => `/auctions/stream/start-scheduled/${streamId}`,
+    completeItem: (itemId: string) => `/auctions/item/${itemId}/complete`,
+    addLiveItem: (streamId: string) => `/auctions/stream/${streamId}/inventory/add`,
+    spinWheel: (streamId: string) => `/auctions/stream/${streamId}/spin-wheel`,
+    giveawayItem: (streamId: string) => `/auctions/stream/${streamId}/giveaway-item`,
+    unpaidWins: "/auctions/wins/unpaid",
+    shippingShows: "/auctions/shipping/shows",
+    showShipments: (streamId: string) => `/auctions/shipping/shows/${streamId}`,
+    winIntent: (paymentId: string) => `/auctions/wins/${paymentId}/intent`,
+    winConfirm: (paymentId: string) => `/auctions/wins/${paymentId}/confirm`,
   },
 
   liveStream: {
@@ -102,7 +127,16 @@ export const endpoints = {
   chat: "/chat",
   message: "/message",
   review: "/review",
+  reviews: {
+    create: "/review",
+    forProvider: (userId: string) => `/review/provider/${userId}`,
+    forReference: (orderOrTradeId: string) => `/review/${orderOrTradeId}/reference`,
+  },
   favourite: "/favourite",
+  favourites: {
+    toggle: "/favourite/toggle",
+    mine: "/favourite/my-favourites",
+  },
 
   follow: {
     toggle: (id: string) => `/follow/${id}`,
@@ -155,4 +189,12 @@ export const legalPageUrls: Record<LegalDocType, string> = {
   "terms-and-condition": "/terms-and-conditions",
   "seller-policy": "/seller-policy",
   "marketplace-rules": "/marketplace-rules",
+};
+
+/** The web's own pages for each document (content from `GET /public/:type`). */
+export const legalPaths: Record<LegalDocType, string> = {
+  "terms-and-condition": "/legal/terms",
+  "privacy-policy": "/legal/privacy",
+  "marketplace-rules": "/legal/marketplace-rules",
+  "seller-policy": "/legal/seller-policy",
 };

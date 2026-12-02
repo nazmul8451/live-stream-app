@@ -31,7 +31,7 @@ export function TradeProposalDialog({
   onProposed: () => void;
 }) {
   const mine = useApi(
-    (signal) => products.mine({ status: "available", limit: 100 }, signal),
+    (signal) => products.mine({ status: "active", limit: 100 }, signal),
     "my-products-for-trade",
   );
 

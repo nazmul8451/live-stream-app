@@ -1,33 +1,19 @@
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { TradeSettlement } from "./TradeSettlement";
 
 /**
- * Reading `params` is request work, so it happens inside the boundary rather
- * than in the page body. With Cache Components an `await params` out here
- * would stop the whole route from prerendering, and the shell around it is
- * perfectly static.
+ * Paying for a trade now happens on the trade page itself (fee, packing,
+ * shipping and any cash, as in the app). Old links land there.
  */
 export default function Page({ params }: PageProps<"/trades/[id]/pay">) {
   return (
-    <Suspense fallback={<RouteFallback />}>
+    <Suspense fallback={null}>
       <Resolved params={params} />
     </Suspense>
   );
 }
 
-async function Resolved({ params }: { params: PageProps<"/trades/[id]/pay">["params"] }) {
+async function Resolved({ params }: { params: PageProps<"/trades/[id]/pay">["params"] }): Promise<null> {
   const { id } = await params;
-  return <TradeSettlement offerId={id} />;
-}
-
-function RouteFallback() {
-  return (
-    <div className="flex min-h-[60vh] items-center justify-center">
-      <span
-        role="status"
-        aria-label="Loading"
-        className="size-6 animate-spin rounded-full border-2 border-ink-dim border-t-transparent"
-      />
-    </div>
-  );
+  redirect(`/trades/${id}`);
 }

@@ -12,6 +12,7 @@ import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { EmptyState, SectionLabel } from "@/components/ui/Card";
 import { IconChevronRight, IconSearch } from "@/components/ui/icons";
+import { ScrollRow } from "@/components/ui/ScrollRow";
 import { useApi } from "@/hooks/useApi";
 import { cn } from "@/lib/cn";
 import { categories, products, streams, type ProductFilters } from "@/lib/resources";
@@ -157,7 +158,7 @@ function Marketplace() {
       {!filtering ? <CommunityVoting /> : null}
 
       <section className="pb-7">
-        <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
+        <ScrollRow label="categories" className="-mx-4 gap-2 px-4 sm:mx-0 sm:px-0">
           <FilterPill
             active={!category}
             onClick={() => setParam("category", undefined)}
@@ -175,7 +176,7 @@ function Marketplace() {
               {item.name}
             </FilterPill>
           ))}
-        </div>
+        </ScrollRow>
       </section>
 
       <div className="flex flex-wrap items-center gap-2 pb-5">

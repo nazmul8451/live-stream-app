@@ -6,7 +6,9 @@
  * `data.data`, which take `searchTerm` and which take `q` — are settled once.
  */
 import { api, type ApiEnvelope } from "./api";
-import { endpoints } from "./endpoints";
+import { endpoints, type LegalDocType } from "./endpoints";
+// DEMO: temporary stand-in data, see demo.ts for how to remove it.
+import { castDemoVote, DEMO_DATA, demoProductPage, demoReviews, demoSeller, demoVotes, DEMO_PRODUCTS, isDemoId } from "./demo";
 import type {
   AppNotification,
   AuctionItem,
@@ -16,12 +18,24 @@ import type {
   Message,
   Order,
   Product,
+  RefundReason,
+  RefundRequest,
+  ShowShipments,
   Review,
+  SavedCard,
+  SellerHistory,
+  ShippingRate,
+  ShipFromAddress,
+  TradeDetailData,
   TradeOffer,
+  TradePaymentIntent,
   TradeVote,
   TradeVoteResult,
+  UnpaidWin,
   User,
+  UserSummary,
   VoteOption,
+  WinShippingAddress,
 } from "./types";
 
 type QueryValue = string | number | boolean | undefined | null;
@@ -121,15 +135,35 @@ export interface ProductFilters {
 
 export const products = {
   async list(filters: ProductFilters = {}, signal?: AbortSignal): Promise<Page<Product>> {
+    // DEMO: demo sellers only have demo listings; skip the server for them.
+    if (DEMO_DATA && filters.sellerId && isDemoId(filters.sellerId)) {
+      return demoProductPage(filters);
+    }
     const payload = await api.withMeta<Product[]>(
       `${endpoints.products.list}${query({ ...filters })}`,
       { signal },
     );
-    return toPage<Product>(payload, filters.page ?? 1);
+    const page = toPage<Product>(payload, filters.page ?? 1);
+    // DEMO: an empty marketplace shows the demo listings instead. Not for a
+    // real seller's own page, where they would look like that seller's.
+    if (DEMO_DATA && page.total === 0 && page.items.length === 0 && !filters.sellerId) {
+      const categoryName = filters.category
+        ? (await categories.list(signal).catch(() => [])).find((c) => c._id === filters.category)?.name ??
+          "__none__"
+        : undefined;
+      return demoProductPage({ ...filters, categoryName });
+    }
+    return page;
   },
 
-  get: (id: string, signal?: AbortSignal) =>
-    api.get<Product>(endpoints.products.byId(id), { signal }),
+  get: (id: string, signal?: AbortSignal) => {
+    // DEMO
+    if (DEMO_DATA && isDemoId(id)) {
+      const found = DEMO_PRODUCTS.find((p) => p._id === id);
+      return found ? Promise.resolve(found) : Promise.reject(new Error("This listing could not be found."));
+    }
+    return api.get<Product>(endpoints.products.byId(id), { signal });
+  },
 
   async mine(
     filters: ProductFilters = {},
@@ -149,6 +183,13 @@ export const products = {
     api.patch<Product>(endpoints.products.byId(id), body),
 
   remove: (id: string) => api.delete<unknown>(endpoints.products.byId(id)),
+
+  /** Counts a share; the link itself is copied or shared by the browser. */
+  share: (id: string) =>
+    // DEMO
+    DEMO_DATA && isDemoId(id)
+      ? Promise.resolve(undefined)
+      : api.patch<unknown>(endpoints.products.share(id), {}),
 };
 
 export const categories = {
@@ -236,10 +277,74 @@ export const streams = {
   confirmTip: (body: { streamId: string; paymentIntentId: string; amount: number; message?: string }) =>
     api.post<unknown>(endpoints.tip.confirm, body),
 
+  /** Opens a show. `status: "live"` starts it now; "scheduled" with a time lists it as coming up. */
+  create: (body: {
+    title: string;
+    description?: string;
+    coverImage?: string;
+    agoraChannelName: string;
+    inventoryIds?: string[];
+    status?: "live" | "scheduled";
+    scheduledAt?: string;
+  }) => api.post<LiveStream>(endpoints.auctions.stream, body),
+
+  setStatus: (streamId: string, status: "live" | "ended" | "scheduled") =>
+    api.patch<LiveStream>(endpoints.auctions.status(streamId), { status }),
+
+  startScheduled: (streamId: string) => api.post<LiveStream>(endpoints.auctions.startScheduled(streamId), {}),
+
+  /** Replaces the show's shop with these listings. */
+  setInventory: (streamId: string, inventoryIds: string[]) =>
+    api.patch<unknown>(endpoints.auctions.inventory(streamId), { inventoryIds }),
+
+  /** Puts a listing on the block and starts its timer. */
+  quickStart: (body: { streamId: string; productId: string; startingBid: number; bidIncrement: number; timerDuration: number }) =>
+    api.post<AuctionItem>(endpoints.auctions.quickStart, body),
+
+  /** Closes a lot when its timer runs out; the server makes the winner's checkout. */
+  completeItem: (itemId: string) =>
+    api.post<{ checkoutUrl?: string; status?: string }>(endpoints.auctions.completeItem(itemId), {}),
+
+  summary: (streamId: string, signal?: AbortSignal) =>
+    api.get<Record<string, unknown>>(endpoints.auctions.summary(streamId), { signal }),
+
   /** Bids go over REST; the resulting price comes back to everyone on the socket. */
   placeBid: (auctionItemId: string, bidAmount: number) =>
     api.post<AuctionItem>(endpoints.auctions.placeBid, { auctionItemId, bidAmount }),
+
+  /**
+   * The server picks the slice (2–4 prizes) and tells the whole room on
+   * `spin-wheel:result`. With `buyerId`, the prize is written onto that
+   * buyer's order from this show, or onto their winning lot until it is paid.
+   */
+  spin: (streamId: string, body: { items: string[]; buyerId?: string }) =>
+    api.post<SpinResult>(endpoints.auctions.spinWheel(streamId), body),
+
+  /**
+   * Lists a brand-new item straight into a running show, without leaving it.
+   * The server creates the listing, adds it to the show and tells viewers.
+   */
+  addLiveItem: (
+    streamId: string,
+    body: { title: string; startingBid: number; buyNowPrice: number; category: string; condition: string; images?: string[]; isGiveaway?: boolean },
+  ) => api.post<Product>(endpoints.auctions.addLiveItem(streamId), body),
+
+  /** Draws a random signed-in viewer and gives them the item as a $0 order. */
+  runGiveaway: (streamId: string, body: { itemTitle: string; productId?: string; itemImage?: string }) =>
+    api.post<{ winner: { id: string; name: string }; eligibleViewers: number; order?: { _id: string } | null }>(
+      endpoints.auctions.giveawayItem(streamId),
+      body,
+    ),
 };
+
+export interface SpinResult {
+  streamId: string;
+  items: string[];
+  winningIndex: number;
+  winningItem: string;
+  orderId?: string;
+  buyerId?: string;
+}
 
 export const trades = {
   offers: (signal?: AbortSignal) =>
@@ -250,7 +355,11 @@ export const trades = {
     receiverProductId: string;
     senderProductId?: string;
     cashSupplement?: number;
-  }) => api.post<TradeOffer>(endpoints.trades.offer, body),
+  }) =>
+    // DEMO: demo listings have no owner on the server to send an offer to.
+    DEMO_DATA && isDemoId(body.receiverProductId)
+      ? Promise.reject(new Error("This is a demo listing, so offers are switched off. Try it on a real listing."))
+      : api.post<TradeOffer>(endpoints.trades.offer, body),
 
   accept: (offerId: string) =>
     api.post<TradeOffer>(endpoints.trades.accept(offerId)),
@@ -264,12 +373,34 @@ export const trades = {
       { signal },
     ),
 
+  detail: (id: string, signal?: AbortSignal) =>
+    api.get<TradeDetailData>(endpoints.trades.detail(id), { signal }),
+
+  /**
+   * Starts paying this trader's side. Returns a card payment, or (when this
+   * side is already paid) a note that the other trader still owes, or the trade.
+   * A 409 means the trader has no shipping address yet.
+   */
+  payMySide: (id: string) =>
+    api.post<Partial<TradePaymentIntent> & { awaitingCounterparty?: boolean; stage?: string }>(endpoints.trades.complete(id), {}),
+
+  /** A label that cost more than quoted, or return shipping; `nothingDue` when paid up. */
+  payExtra: (id: string) =>
+    api.post<Partial<TradePaymentIntent> & { nothingDue?: boolean }>(endpoints.trades.extraCharge(id), {}),
+
   votesFeed: (signal?: AbortSignal) =>
-    api.get<unknown>(endpoints.trades.votesFeed, { signal }).then(toArray<TradeVote>),
+    api
+      .get<unknown>(endpoints.trades.votesFeed, { signal })
+      .then(toArray<TradeVote>)
+      // DEMO: nothing to judge yet, so show the demo trades.
+      .then((votes) => (DEMO_DATA && votes.length === 0 ? demoVotes() : votes)),
 
   /** `option` names the side that won, not a fairness score. */
   castVote: (id: string, option: VoteOption) =>
-    api.post<TradeVoteResult>(endpoints.trades.castVote(id), { option }),
+    // DEMO: votes on demo trades stay in the browser.
+    DEMO_DATA && isDemoId(id)
+      ? Promise.resolve<TradeVoteResult>(castDemoVote(id, option))
+      : api.post<TradeVoteResult>(endpoints.trades.castVote(id), { option }),
 };
 
 export const orders = {
@@ -284,6 +415,90 @@ export const orders = {
     api
       .get<unknown>(`${endpoints.orders.forUser}${query({ role: "seller" })}`, { signal })
       .then(toArray<Order>),
+
+  /** Sales with earnings after the ARIES fee, as the app's Sold items shows them. */
+  sales: (
+    params: { period?: "7d" | "30d" | "all"; status?: string; page?: number; limit?: number },
+    signal?: AbortSignal,
+  ) =>
+    api.get<SellerHistory>(
+      `${endpoints.orders.history}${query({ role: "seller", period: params.period ?? "all", status: params.status, page: params.page ?? 1, limit: params.limit ?? 50 })}`,
+      { signal },
+    ),
+
+  /** Buys the carrier label; omit the service for the cheapest. */
+  buyLabel: (orderId: string, service?: string) =>
+    api.post<Order>(endpoints.shipping.label(orderId), service ? { service } : {}),
+
+  /** Voids an unused label so the postage is refunded. */
+  voidLabel: (orderId: string) => api.post<Order>(endpoints.shipping.voidLabel(orderId), {}),
+
+  /** The buyer's one allowed checkpoint: they have the parcel. */
+  confirmDelivery: (orderId: string) =>
+    api.patch<Order>(endpoints.orders.journey(orderId), {
+      status: "Delivered",
+      description: "Package received and confirmed by buyer",
+      location: "Delivered to buyer",
+      deliveryStatus: "delivered",
+    }),
+
+  /** Adds a tracking checkpoint, optionally moving the delivery status on. */
+  addJourney: (
+    orderId: string,
+    body: { status: string; description: string; location?: string; deliveryStatus?: "shipped" | "delivered" },
+  ) => api.patch<Order>(endpoints.orders.journey(orderId), body),
+};
+
+/** After a show: what to pack, grouped by buyer. Only ended shows are listed. */
+export const showShipping = {
+  shows: (signal?: AbortSignal) =>
+    api
+      .get<unknown>(endpoints.auctions.shippingShows, { signal })
+      .then(toArray<{ _id: string; title: string; endedAt?: string }>),
+
+  forShow: (streamId: string, signal?: AbortSignal) =>
+    api.get<ShowShipments>(endpoints.auctions.showShipments(streamId), { signal }),
+};
+
+/** Auction wins still waiting on payment, and paying for one on this site. */
+export const wins = {
+  unpaid: (signal?: AbortSignal) =>
+    api.get<unknown>(endpoints.auctions.unpaidWins, { signal }).then(toArray<UnpaidWin>),
+
+  /** A PaymentIntent on the seller's account for the winning bid; reused on retry. */
+  intent: (paymentId: string, shippingAddress: WinShippingAddress) =>
+    api.post<{
+      clientSecret: string;
+      paymentIntentId: string;
+      stripeAccountId: string;
+      publishableKey?: string;
+      amount: number;
+    }>(endpoints.auctions.winIntent(paymentId), { shippingAddress }),
+
+  /** Turns a succeeded intent into the order. Safe to repeat; the webhook is the backup. */
+  confirm: (paymentId: string) =>
+    api.post<{ status: "paid" | "pending" }>(endpoints.auctions.winConfirm(paymentId), {}),
+};
+
+export const shipping = {
+  presets: (signal?: AbortSignal) =>
+    api
+      .get<unknown>(endpoints.shipping.presets, { signal })
+      .then(toArray<{ id: string; name: string; description?: string; lengthIn: number; widthIn: number; heightIn: number }>),
+
+  shipFrom: (signal?: AbortSignal) =>
+    api.get<ShipFromAddress | null>(endpoints.shipping.shipFrom, { signal }),
+
+  setShipFrom: (address: ShipFromAddress) =>
+    api.patch<ShipFromAddress>(endpoints.shipping.shipFrom, { ...address }),
+
+  /** Live carrier rates for one listing to the buyer's address, cheapest first. */
+  rates: (
+    productId: string,
+    toAddress: { name?: string; street1: string; city: string; state: string; zip: string; country?: string },
+    signal?: AbortSignal,
+  ) =>
+    api.post<{ rates?: ShippingRate[] }>(endpoints.shipping.rates, { productId, toAddress: { country: "US", ...toAddress } }, { signal }),
 };
 
 export const payments = {
@@ -300,11 +515,14 @@ export const payments = {
     ),
 
   methods: (signal?: AbortSignal) =>
-    api
-      .get<unknown>(endpoints.payment.methods, { signal })
-      .then(
-        toArray<{ id: string; brand?: string; last4?: string; isDefault?: boolean }>,
-      ),
+    api.get<unknown>(endpoints.payment.methods, { signal }).then(toArray<SavedCard>),
+
+  /** A SetupIntent for saving a card without charging it. */
+  setupIntent: () => api.post<{ clientSecret: string }>(endpoints.payment.createSetupIntent, {}),
+
+  setDefault: (id: string) => api.patch<unknown>(endpoints.payment.setDefaultMethod(id), {}),
+
+  removeMethod: (id: string) => api.delete<unknown>(endpoints.payment.deleteMethod(id)),
 };
 
 export const users = {
@@ -312,27 +530,109 @@ export const users = {
     api.get<User>(endpoints.user.profile, { signal }),
 
   byId: (id: string, signal?: AbortSignal) =>
-    api.get<User>(endpoints.user.byId(id), { signal }),
+    // DEMO
+    DEMO_DATA && isDemoId(id)
+      ? Promise.resolve<User>(demoSeller(id))
+      : api.get<User>(endpoints.user.byId(id), { signal }),
 
   updateProfile: (body: Record<string, unknown> | FormData) =>
     api.patch<User>(endpoints.user.profile, body as Record<string, unknown>),
+
+  /** Partner / promo code; the server checks it against its partners. */
+  applyPromoCode: (promoCode: string) =>
+    api.patch<{ promoCode: string; partnerName?: string }>(endpoints.user.applyPromoCode, { promoCode }),
+
+  blocked: (signal?: AbortSignal) =>
+    api.get<unknown>(endpoints.user.blockedList, { signal }).then(toArray<UserSummary>),
+
+  block: (userId: string) => api.post<unknown>(endpoints.user.block(userId), {}),
+
+  unblock: (userId: string) => api.post<unknown>(endpoints.user.unblock(userId), {}),
 
   /** The API takes the role in lower case: "buyer" or "seller". */
   switchRole: (role: "BUYER" | "SELLER") =>
     api.patch<User>(endpoints.user.switchRole, { role: role.toLowerCase() }),
 
-  follow: (id: string) => api.post<{ followed: boolean }>(endpoints.follow.toggle(id)),
+  follow: (id: string) =>
+    // DEMO: following a demo seller only flips the button.
+    DEMO_DATA && isDemoId(id)
+      ? Promise.resolve({ followed: true })
+      : api.post<{ followed: boolean }>(endpoints.follow.toggle(id)),
 
   followStatus: (id: string, signal?: AbortSignal) =>
-    api.get<{ following: boolean; followersCount?: number }>(
-      endpoints.follow.status(id),
-      { signal },
-    ),
+    // DEMO
+    DEMO_DATA && isDemoId(id)
+      ? Promise.resolve({ following: false })
+      : api.get<{ following: boolean; followersCount?: number }>(
+          endpoints.follow.status(id),
+          { signal },
+        ),
 
   reviews: (userId: string, signal?: AbortSignal) =>
+    // DEMO
+    DEMO_DATA && isDemoId(userId)
+      ? Promise.resolve(demoReviews(userId))
+      : api
+      .get<unknown>(`${endpoints.reviews.forProvider(userId)}${query({ limit: 50 })}`, { signal })
+      .then((payload) => toArray<ServerReview>(payload).map(toReview)),
+};
+
+/** The review model as the server stores it: `reviewer` and `review`, not `reviewerId` and `comment`. */
+interface ServerReview {
+  _id: string;
+  reviewer?: Review["reviewerId"];
+  reviewee?: Review["reviewerId"];
+  rating: number;
+  review?: string;
+  orderId?: string;
+  createdAt?: string;
+}
+
+const toReview = (r: ServerReview): Review => ({
+  _id: r._id,
+  reviewerId: r.reviewer,
+  rating: r.rating,
+  comment: r.review,
+  createdAt: r.createdAt,
+});
+
+export const reviews = {
+  /** Reviews left on one order or trade, by either side. */
+  forReference: (orderOrTradeId: string, signal?: AbortSignal) =>
     api
-      .get<unknown>(`${endpoints.review}${query({ userId })}`, { signal })
-      .then(toArray<Review>),
+      .get<unknown>(endpoints.reviews.forReference(orderOrTradeId), { signal })
+      .then((payload) => toArray<ServerReview>(payload)),
+
+  /** Allowed once per order, after it is delivered. */
+  create: (body: { orderId?: string; tradeOfferId?: string; reviewee: string; rating: number; review: string }) =>
+    api.post<unknown>(endpoints.reviews.create, body),
+};
+
+/** Refund requests go to ARIES for review; nothing is reversed until approved. */
+export const refunds = {
+  mine: (signal?: AbortSignal) =>
+    api.get<unknown>(endpoints.refunds.mine, { signal }).then(toArray<RefundRequest>),
+
+  request: (body: { orderId: string; reason: RefundReason; details?: string }) =>
+    api.post<RefundRequest>(endpoints.refunds.request, body),
+};
+
+/** Listings the user saved for later. */
+export const saved = {
+  /** Adds the listing if it is not saved, removes it if it is. */
+  toggle: (productId: string) =>
+    DEMO_DATA && isDemoId(productId)
+      ? Promise.reject(new Error("Demo listings can't be saved. Try a real listing."))
+      : api.post<{ status: "added" | "removed" }>(endpoints.favourites.toggle, { favouriteType: "product", product: productId }),
+
+  list: async (signal?: AbortSignal): Promise<Product[]> => {
+    const payload = await api.get<unknown>(
+      `${endpoints.favourites.mine}${query({ favouriteType: "product", limit: 100 })}`,
+      { signal },
+    );
+    const rows = toArray<{ product?: Product | null }>(payload);
+    return rows.map((row) => row.product).filter((p): p is Product => Boolean(p && typeof p === "object"));
+  },
 };
 
 export const notifications = {
@@ -364,11 +664,24 @@ export const chats = {
   markRead: (chatId: string) => api.patch<unknown>(`${endpoints.chat}/${chatId}/read`),
 };
 
+/** `GET /seller/application`: where this account is in becoming a seller. */
+export interface SellerOnboarding {
+  hasApplied?: boolean;
+  status?: "not_started" | "stripe_pending" | "pending_approval" | "approved" | "rejected" | string;
+  applicationComplete?: boolean;
+  stripeOnboardingComplete?: boolean;
+  stripePayoutReady?: boolean;
+  adminApproved?: boolean;
+  /** Both gates open: the seller may list and go live. */
+  canSell?: boolean;
+  rejectionReason?: string;
+  outstandingRequirements?: string[];
+  reason?: string;
+}
+
 export const seller = {
   application: (signal?: AbortSignal) =>
-    api.get<{ status?: string; reason?: string }>(endpoints.seller.application, {
-      signal,
-    }),
+    api.get<SellerOnboarding>(endpoints.seller.application, { signal }),
 
   apply: (body: Record<string, unknown>) =>
     api.post<unknown>(endpoints.seller.apply, body),
@@ -438,3 +751,8 @@ export const uploads = {
   },
 };
 
+/** Terms, privacy and seller documents, written in the admin dashboard as HTML. */
+export const legal = {
+  get: (type: LegalDocType, signal?: AbortSignal) =>
+    api.get<{ content?: string; updatedAt?: string } | null>(endpoints.public.doc(type), { signal, anonymous: true }),
+};

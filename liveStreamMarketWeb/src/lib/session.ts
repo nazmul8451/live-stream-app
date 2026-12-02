@@ -58,11 +58,20 @@ export const session = {
     userId?: string;
     userEmail?: string;
   }): void {
-    if (tokens.accessToken !== undefined) write(ACCESS_TOKEN, tokens.accessToken);
-    if (tokens.refreshToken !== undefined) write(REFRESH_TOKEN, tokens.refreshToken);
-    if (tokens.userId !== undefined) write(USER_ID, tokens.userId);
-    if (tokens.userEmail !== undefined) write(USER_EMAIL, tokens.userEmail);
-    notify();
+    let changed = false;
+    const set = (key: string, value: string | undefined) => {
+      if (value === undefined || read(key) === value) return;
+      write(key, value);
+      changed = true;
+    };
+    set(ACCESS_TOKEN, tokens.accessToken);
+    set(REFRESH_TOKEN, tokens.refreshToken);
+    set(USER_ID, tokens.userId);
+    set(USER_EMAIL, tokens.userEmail);
+    // Only a real change is news. SessionProvider re-reads the profile on
+    // every notify and saves the user id it gets back, so notifying on an
+    // identical save looped forever (~60 profile requests a second).
+    if (changed) notify();
   },
 
   clear(): void {

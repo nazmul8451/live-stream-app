@@ -2,14 +2,17 @@
 
 import { Container, PageHeader } from "@/components/layout/Page";
 import { RequireAuth, useSession } from "@/components/providers/SessionProvider";
+import { SellerOnboardingCard } from "@/components/seller/SellerGate";
 import { Alert } from "@/components/ui/Alert";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Badge, Card, EmptyState, Skeleton } from "@/components/ui/Card";
-import { IconBox, IconGavel, IconPlus, IconTruck, IconWallet } from "@/components/ui/icons";
+import { IconBox, IconGavel, IconLive, IconPlus, IconTruck } from "@/components/ui/icons";
 import { useAction } from "@/hooks/useAction";
 import { useApi } from "@/hooks/useApi";
 import { mediaUrl } from "@/lib/api";
-import { formatMoney, timeAgo } from "@/lib/format";
+import { formatDateTime, formatMoney, timeAgo } from "@/lib/format";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { orders, products, seller, streams } from "@/lib/resources";
 import { displayName, refObject } from "@/lib/types";
 
@@ -29,7 +32,7 @@ export default function SellPage() {
 }
 
 function SellerHub() {
-  const { user, isSeller, refresh } = useSession();
+  const { user, isSeller } = useSession();
 
   const earnings = useApi((signal) => seller.earnings(signal), "seller-earnings", {
     enabled: isSeller,
@@ -47,18 +50,16 @@ function SellerHub() {
     { enabled: Boolean(user?._id) },
   );
 
-  const connect = useAction(async () => {
-    const link = await seller.onboardingLink();
-    if (link?.url) window.location.href = link.url;
-  });
+  const onboarding = useApi((signal) => seller.application(signal), "seller-onboarding");
   const dashboard = useAction(async () => {
     const link = await seller.dashboardLink();
     if (link?.url) window.open(link.url, "_blank", "noopener");
   });
-  const becomeSeller = useAction(async () => {
-    const { users } = await import("@/lib/resources");
-    await users.switchRole("SELLER");
-    await refresh();
+
+  const router = useRouter();
+  const startShow = useAction(async (id: string) => {
+    await streams.startScheduled(id);
+    router.push(`/live/${id}`);
   });
 
   const awaitingShipment = (sold.data ?? []).filter(
@@ -71,39 +72,21 @@ function SellerHub() {
         title="Seller tools"
         description="List items, run live shows and get paid."
         action={
-          <ButtonLink href="/sell/new" size="sm" leading={<IconPlus size={17} />}>
-            List an item
-          </ButtonLink>
+          <div className="flex gap-2">
+            <ButtonLink href="/sell/live/new" size="sm" variant="secondary" leading={<IconLive size={17} />}>
+              Go live
+            </ButtonLink>
+            <ButtonLink href="/sell/new" size="sm" leading={<IconPlus size={17} />}>
+              List an item
+            </ButtonLink>
+          </div>
         }
       />
 
-      {!isSeller ? (
-        <Card className="mb-6 space-y-3">
-          <h2 className="text-base font-semibold text-ink">Start selling</h2>
-          <p className="text-sm leading-relaxed text-ink-muted">
-            Switch your account to a seller to list items, run live auctions and
-            take payments. You can switch back at any time.
-          </p>
-          {becomeSeller.error ? <Alert>{becomeSeller.error}</Alert> : null}
-          <Button loading={becomeSeller.pending} onClick={() => void becomeSeller.run()}>
-            Become a seller
-          </Button>
-        </Card>
-      ) : !user?.isStripeConnected ? (
-        <Card className="mb-6 space-y-3 border-gold/30 bg-gold/[0.06]">
-          <div className="flex items-center gap-2">
-            <IconWallet size={20} className="text-gold" />
-            <h2 className="text-base font-semibold text-ink">Connect payouts</h2>
-          </div>
-          <p className="text-sm leading-relaxed text-ink-muted">
-            You can list and sell now, but nothing can be paid out until your
-            Stripe account is connected. It takes a few minutes.
-          </p>
-          {connect.error ? <Alert>{connect.error}</Alert> : null}
-          <Button loading={connect.pending} onClick={() => void connect.run()}>
-            Connect with Stripe
-          </Button>
-        </Card>
+      {onboarding.data && !onboarding.data.canSell ? (
+        <div className="mb-6">
+          <SellerOnboardingCard compact data={onboarding.data} onChange={onboarding.reload} />
+        </div>
       ) : null}
 
       <div className="grid gap-4 sm:grid-cols-3">
@@ -143,9 +126,14 @@ function SellerHub() {
             <h2 className="text-[15px] font-medium text-ink">
               Needs shipping
             </h2>
-            <ButtonLink href="/sell/sold" variant="ghost" size="sm">
-              All sales
-            </ButtonLink>
+            <span className="flex gap-1">
+              <ButtonLink href="/sell/shows" variant="ghost" size="sm">
+                By show
+              </ButtonLink>
+              <ButtonLink href="/sell/sold" variant="ghost" size="sm">
+                All sales
+              </ButtonLink>
+            </span>
           </div>
 
           {sold.loading ? (
@@ -244,32 +232,54 @@ function SellerHub() {
       </div>
 
       <section className="space-y-3 pt-10">
-        <h2 className="text-[15px] font-medium text-ink">
-          Your shows
-        </h2>
+        <div className="flex items-center justify-between gap-3">
+          <h2 className="text-[15px] font-medium text-ink">Your shows</h2>
+          <ButtonLink href="/sell/live/new" size="sm" variant="ghost" leading={<IconLive size={16} />}>
+            New show
+          </ButtonLink>
+        </div>
+        {startShow.error ? <Alert>{startShow.error}</Alert> : null}
         {shows.loading ? (
           <Skeleton className="h-24 w-full rounded-card" />
         ) : (shows.data?.length ?? 0) === 0 ? (
           <EmptyState
             icon={<IconGavel size={22} />}
             title="No shows yet"
-            description="Live auctions are hosted from the mobile app, which has the camera and the bidding controls. Shows you run there appear here."
+            description="Go live from this browser or the app. Your camera, chat and bidding all run in the show page."
+            action={
+              <ButtonLink href="/sell/live/new" leading={<IconLive size={17} />}>
+                Go live
+              </ButtonLink>
+            }
             className="py-10"
           />
         ) : (
           <ul className="space-y-2.5">
-            {(shows.data ?? []).slice(0, 5).map((show) => (
+            {(shows.data ?? []).slice(0, 8).map((show) => (
               <li key={show._id}>
-                <Card className="flex items-center gap-3">
+                <Card className="flex flex-wrap items-center gap-3">
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold text-ink">{show.title}</p>
+                    <Link href={`/live/${show._id}`} className="block truncate text-sm font-semibold text-ink hover:text-accent">
+                      {show.title}
+                    </Link>
                     <p className="text-xs font-medium text-ink-dim">
-                      {show.viewersCount ?? 0} viewers · {timeAgo(show.createdAt)}
+                      {show.status === "scheduled" && show.scheduledStartTime
+                        ? `Starts ${formatDateTime(show.scheduledStartTime)}`
+                        : `${show.viewersCount ?? 0} viewers · ${timeAgo(show.createdAt)}`}
                     </p>
                   </div>
-                  <Badge tone={show.status === "live" ? "danger" : "neutral"}>
+                  <Badge tone={show.status === "live" ? "danger" : show.status === "scheduled" ? "accent" : "neutral"}>
                     {show.status}
                   </Badge>
+                  {show.status === "live" ? (
+                    <ButtonLink href={`/live/${show._id}`} size="sm">
+                      Return to show
+                    </ButtonLink>
+                  ) : show.status === "scheduled" ? (
+                    <Button size="sm" loading={startShow.pending} onClick={() => void startShow.run(show._id)}>
+                      Start now
+                    </Button>
+                  ) : null}
                 </Card>
               </li>
             ))}

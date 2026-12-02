@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Container } from "@/components/layout/Page";
 import { RequireAuth } from "@/components/providers/SessionProvider";
+import { SellerGate } from "@/components/seller/SellerGate";
 import { Alert, errorMessage } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -32,9 +33,11 @@ const MAX_IMAGES = 6;
 export default function NewListingPage() {
   return (
     <RequireAuth>
-      <Suspense fallback={null}>
-        <NewListing />
-      </Suspense>
+      <SellerGate action="list items">
+        <Suspense fallback={null}>
+          <NewListing />
+        </Suspense>
+      </SellerGate>
     </RequireAuth>
   );
 }

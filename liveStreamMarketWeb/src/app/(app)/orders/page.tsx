@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { Container, PageHeader } from "@/components/layout/Page";
@@ -12,7 +13,8 @@ import { useApi } from "@/hooks/useApi";
 import { mediaUrl } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { formatMoney, timeAgo } from "@/lib/format";
-import { orders } from "@/lib/resources";
+import { orders, wins as winsApi } from "@/lib/resources";
+import { UnpaidWinsSection } from "@/components/orders/UnpaidWins";
 import { displayName, refObject, type Order } from "@/lib/types";
 
 const DELIVERY_TONE: Record<string, "neutral" | "accent" | "success" | "danger"> = {
@@ -35,9 +37,11 @@ export default function OrdersPage() {
 function Orders() {
   const searchParams = useSearchParams();
   const justPlaced = searchParams?.get("placed") === "1";
+  const justPaidWin = searchParams?.get("paid") === "win";
   const [filter, setFilter] = useState<"all" | "pending" | "delivered">("all");
 
   const list = useApi((signal) => orders.mine(signal), "my-orders");
+  const unpaid = useApi((signal) => winsApi.unpaid(signal), "my-unpaid-wins");
   const all = list.data ?? [];
   const shown = all.filter((order) =>
     filter === "all"
@@ -53,6 +57,13 @@ function Orders() {
         title="Your purchases"
         description="Everything you have won or bought, and where each one is."
       />
+
+      {justPaidWin ? (
+        <Alert tone="success" className="mb-6">
+          Payment received. Your auction win is now an order and the seller has
+          been told to ship it.
+        </Alert>
+      ) : null}
 
       {justPlaced ? (
         <Alert tone="success" className="mb-6">
@@ -80,6 +91,8 @@ function Orders() {
           </button>
         ))}
       </div>
+
+      <UnpaidWinsSection wins={unpaid.data ?? []} error={unpaid.error?.message} />
 
       {list.error ? <Alert className="mb-6">{list.error.message}</Alert> : null}
 
@@ -125,7 +138,7 @@ function OrderRow({ order }: { order: Order }) {
   const image = mediaUrl(product?.images?.[0]);
 
   return (
-    <Card className="flex flex-wrap items-center gap-4">
+    <Card className="relative flex flex-wrap items-center gap-4 transition-colors hover:border-hairline-strong">
       <span className="size-20 shrink-0 overflow-hidden rounded-xl bg-surface-high">
         {image ? (
           // eslint-disable-next-line @next/next/no-img-element -- remote media host
@@ -134,9 +147,12 @@ function OrderRow({ order }: { order: Order }) {
       </span>
 
       <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-semibold text-ink">
+        <Link
+          href={`/orders/${order._id}`}
+          className="block truncate text-sm font-semibold text-ink after:absolute after:inset-0 after:rounded-[inherit] focus-visible:outline-none"
+        >
           {product?.title ?? "Item"}
-        </p>
+        </Link>
         <p className="truncate text-xs font-medium text-ink-dim">
           From {displayName(seller)} · {timeAgo(order.createdAt)}
         </p>
@@ -163,10 +179,10 @@ function OrderRow({ order }: { order: Order }) {
         </p>
         {order.shippingLabelUrl ? (
           <a
-            href={order.shippingLabelUrl}
+            href={mediaUrl(order.shippingLabelUrl)}
             target="_blank"
             rel="noreferrer noopener"
-            className="text-xs font-medium text-accent hover:underline"
+            className="relative z-10 text-xs font-medium text-accent hover:underline"
           >
             Shipping label
           </a>

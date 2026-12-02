@@ -7,7 +7,7 @@ import { AuthHeader } from "@/components/auth/AuthHeader";
 import { Alert, errorMessage } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
-import { auth, googleSignInUrl } from "@/lib/auth";
+import { auth } from "@/lib/auth";
 
 export default function LoginPage() {
   // `useSearchParams` reads from the request, so the part of the page that
@@ -111,21 +111,6 @@ function LoginForm() {
         </Button>
       </form>
 
-      <Divider>or</Divider>
-
-      <Button
-        type="button"
-        variant="secondary"
-        size="lg"
-        block
-        leading={<GoogleMark />}
-        onClick={() => {
-          window.location.href = googleSignInUrl;
-        }}
-      >
-        Continue with Google
-      </Button>
-
       <p className="mt-8 text-center text-sm text-ink-muted">
         New to ARIES?{" "}
         <Link
@@ -158,40 +143,5 @@ function FormSkeleton() {
       <div className="h-[70px] animate-pulse rounded-card bg-white/[0.04]" />
       <div className="h-14 animate-pulse rounded-lg bg-white/[0.06]" />
     </div>
-  );
-}
-
-function Divider({ children }: { children: string }) {
-  return (
-    <div className="my-6 flex items-center gap-4">
-      <span className="h-px flex-1 bg-hairline" />
-      <span className="text-xs font-semibold text-ink-faint">
-        {children}
-      </span>
-      <span className="h-px flex-1 bg-hairline" />
-    </div>
-  );
-}
-
-function GoogleMark() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden>
-      <path
-        fill="#4285F4"
-        d="M22.5 12.2c0-.8-.1-1.5-.2-2.2H12v4.3h5.9a5 5 0 0 1-2.2 3.3v2.7h3.6c2.1-1.9 3.2-4.8 3.2-8.1Z"
-      />
-      <path
-        fill="#34A853"
-        d="M12 23c2.9 0 5.4-1 7.2-2.7l-3.6-2.7c-1 .7-2.3 1.1-3.6 1.1-2.8 0-5.2-1.9-6-4.4H2.3v2.8A10.9 10.9 0 0 0 12 23Z"
-      />
-      <path
-        fill="#FBBC05"
-        d="M6 14.3a6.5 6.5 0 0 1 0-4.2V7.3H2.3a11 11 0 0 0 0 9.8L6 14.3Z"
-      />
-      <path
-        fill="#EA4335"
-        d="M12 5.4c1.6 0 3 .5 4.1 1.6l3.1-3.1A10.6 10.6 0 0 0 12 1 10.9 10.9 0 0 0 2.3 7.3L6 10.1c.8-2.5 3.2-4.7 6-4.7Z"
-      />
-    </svg>
   );
 }

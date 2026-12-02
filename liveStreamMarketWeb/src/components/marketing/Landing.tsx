@@ -35,17 +35,6 @@ export function Landing() {
         <HeroBackdrop />
         <div className="mx-auto grid w-full max-w-[1440px] items-center gap-12 px-4 py-14 sm:px-6 md:py-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,640px)] xl:grid-cols-[minmax(0,1fr)_minmax(0,720px)] lg:gap-12 lg:px-10 lg:py-24">
           <div className="max-w-2xl">
-            <Link
-              href={liveShows.length > 0 ? `/live/${liveShows[0]._id}` : "/live"}
-              className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/[0.04] px-4 py-1.5 text-sm text-ink transition-colors hover:border-white/30"
-            >
-              <span className="size-2 rounded-full bg-danger shadow-[0_0_10px_rgba(240,79,79,0.8)]" />
-              {liveShows.length > 0
-                ? liveShows.length === 1
-                  ? "1 show is live now"
-                  : `${liveShows.length} shows are live now`
-                : "Live card auctions"}
-            </Link>
             <h1 className="text-[2.75rem] font-bold leading-[1.04] tracking-[-0.03em] text-white sm:text-[3.5rem] xl:text-[4rem]">
               Bid on cards{" "}
               <span className="bg-gradient-to-r from-[#a8b4ff] via-[#9d7bff] to-[#c07bff] bg-clip-text pr-2 italic text-transparent">
@@ -256,15 +245,32 @@ const primaryCta =
 const secondaryCta =
   "inline-flex h-13 items-center gap-2.5 rounded-xl border border-white/20 bg-white/[0.03] px-6 text-[15px] font-semibold text-white transition-colors hover:border-white/40 hover:bg-white/[0.06]";
 
-/** Violet light behind the hero and a few cards drifting at the edges. */
+/**
+ * Where each floating card sits around the hero, how it leans, and which card
+ * it is. They only appear on screens wide enough to leave a gutter beside the
+ * hero content, and tuck further in once there is more room.
+ */
+const FLOATERS = [
+  { theme: "water", delay: "0s", spot: "-left-4 top-[8%] w-28 -rotate-[14deg] min-[1880px]:left-6" },
+  { theme: "rookie", delay: "-3s", spot: "left-0 bottom-[8%] w-24 rotate-[12deg] min-[1880px]:left-10" },
+  { theme: "electric", delay: "-5s", spot: "-right-2 top-[7%] w-24 rotate-[16deg] min-[1880px]:right-8" },
+  { theme: "fire", delay: "-1.5s", spot: "-right-4 bottom-[8%] w-28 -rotate-[10deg] min-[1880px]:right-4" },
+] as const;
+
+/** Violet light behind the hero, with graded cards drifting at the edges. */
 function HeroBackdrop() {
   return (
-    <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
+    <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
       <div className="absolute inset-0 bg-[radial-gradient(60%_60%_at_75%_40%,rgba(124,92,255,0.22),transparent_70%),radial-gradient(45%_50%_at_10%_20%,rgba(139,155,255,0.12),transparent_70%),radial-gradient(50%_40%_at_50%_110%,rgba(124,92,255,0.18),transparent_70%)]" />
-      <Slab className="absolute -left-10 top-[12%] hidden w-28 -rotate-[18deg] opacity-30 blur-[1.5px] lg:block" />
-      <Slab className="absolute -left-6 bottom-[10%] hidden w-24 rotate-[14deg] opacity-25 blur-[2px] lg:block" />
-      <Slab className="absolute -right-8 top-[8%] hidden w-24 rotate-[20deg] opacity-25 blur-[2px] xl:block" />
-      <Slab className="absolute -right-10 bottom-[18%] hidden w-28 -rotate-[12deg] opacity-30 blur-[1.5px] xl:block" />
+      {FLOATERS.map(({ theme, delay, spot }) => (
+        <div
+          key={theme}
+          className={`absolute hidden animate-[drift_9s_ease-in-out_infinite] min-[1700px]:block ${spot}`}
+          style={{ animationDelay: delay }}
+        >
+          <Slab theme={theme} className="opacity-75" />
+        </div>
+      ))}
     </div>
   );
 }

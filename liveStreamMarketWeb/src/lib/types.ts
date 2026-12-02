@@ -39,6 +39,16 @@ export interface User extends UserSummary {
     permanentAddress?: string;
     presentAddress?: string;
   };
+  /** Category names picked in Preferences; the feed leans toward them. */
+  interest?: string[];
+  /** Partner code applied to this account, if any. */
+  promoCode?: string;
+  settings?: {
+    pushNotification?: boolean;
+    emailNotification?: boolean;
+    locationService?: boolean;
+    profileStatus?: "public" | "private" | string;
+  };
   followersCount?: number;
   followingCount?: number;
   rating?: number;
@@ -58,7 +68,22 @@ export interface Category {
   listingsCount?: number;
 }
 
-export type ProductStatus = "available" | "sold" | "reserved" | "draft" | string;
+/**
+ * The server's listing states. `active` is for sale; `pending` is mid-order
+ * or mid-trade; `unsold` came back from a live show without a buyer.
+ */
+export type ProductStatus = "active" | "sold" | "unsold" | "pending" | string;
+
+/** How the item ships, as the seller picked it when listing. */
+export type PackageType =
+  | "plain_envelope"
+  | "small_bubble_mailer"
+  | "large_bubble_mailer"
+  | "small_box"
+  | "medium_box"
+  | "large_box"
+  | "custom"
+  | string;
 
 export interface Product {
   _id: string;
@@ -66,10 +91,14 @@ export interface Product {
   title: string;
   description?: string;
   images?: string[];
+  /** A short clip of the item, played in the gallery after the photos. */
+  video?: string;
   category?: Ref<Category>;
   condition?: string;
   estValue?: number;
   buyNowPrice?: number;
+  /** Set on items listed during a live show. */
+  startingBid?: number;
   status?: ProductStatus;
   stock?: number;
   isFeatured?: boolean;
@@ -80,9 +109,15 @@ export interface Product {
   minValue?: number;
   maxValue?: number;
   allowTrade?: boolean;
+  /** Swap only: there is no buy-now price to pay. */
+  isTradeOnly?: boolean;
   allowOffers?: boolean;
   minOfferAmount?: number;
+  /** Pounds. */
   shippingWeight?: number;
+  packageType?: PackageType;
+  /** Inches; set when packageType is "custom". */
+  packageDimensions?: { lengthIn: number; widthIn: number; heightIn: number };
   shareCount?: number;
   createdAt?: string;
   updatedAt?: string;
@@ -147,6 +182,79 @@ export interface TradeOffer {
   status: TradeStatus;
   expiresAt?: string;
   createdAt?: string;
+}
+
+export type TradeStage =
+  | "awaiting_payment"
+  | "awaiting_shipment"
+  | "in_authentication"
+  | "shipping_back"
+  | "completed"
+  | "cancelled";
+
+/** One label on a trade: you → ARIES (inbound), ARIES → you (outbound), or a return. */
+export interface TradeShipment {
+  leg: "inbound" | "outbound" | "return";
+  party: "sender" | "receiver";
+  carrier?: string;
+  service?: string;
+  trackingCode?: string;
+  labelUrl?: string;
+  status: "quoted" | "purchased" | "in_transit" | "delivered" | "voided";
+  deliveredAt?: string;
+}
+
+/** This trader's side of the money, as `GET /trades/:id` reports it. */
+export interface TradeParty {
+  role: "sender" | "receiver";
+  feeNet?: number;
+  cashNet?: number;
+  materialFee?: number;
+  inboundLabel?: number;
+  outboundLabel?: number;
+  totalAmount?: number;
+  processingFee?: number;
+  refundedAmount?: number;
+  /** A label difference or return shipping still to pay. */
+  extraDue?: number;
+  extraReason?: "label_difference" | "return_shipping";
+  status: "pending" | "paid" | string;
+}
+
+/** `GET /trades/:id`: one trade from this trader's side. */
+export interface TradeDetailData {
+  _id: string;
+  tradeCode?: string;
+  senderId: Ref<UserSummary>;
+  receiverId: Ref<UserSummary>;
+  senderProductIds?: Product[];
+  receiverProductIds?: Product[];
+  cashSupplement: number;
+  status: TradeStatus;
+  stage?: TradeStage;
+  senderItemStatus?: string;
+  receiverItemStatus?: string;
+  myRole: "sender" | "receiver" | null;
+  shipments?: TradeShipment[];
+  settlement?: { status: string; parties: TradeParty[] } | null;
+  paymentDueAt?: string;
+  shipBy?: string;
+  acceptedAt?: string;
+  completedAt?: string;
+  cancelledAt?: string;
+  cancelReason?: string;
+  createdAt?: string;
+}
+
+/** A trade payment ready for the card form, with what it covers. */
+export interface TradePaymentIntent {
+  clientSecret: string;
+  paymentIntentId?: string;
+  feeAmount?: number;
+  cashAmount?: number;
+  materialFee?: number;
+  shippingAmount?: number;
+  totalAmount: number;
 }
 
 /** One side of a completed trade that the community is scoring. */
@@ -241,8 +349,145 @@ export interface Order {
     }>;
   };
   shippingLabelUrl?: string;
+  /** USPS service the buyer paid for, e.g. "GroundAdvantage". */
+  shippingService?: string;
+  shippingWeight?: number;
   shipByDate?: string;
+  cancelReason?: string;
+  /** Set when this order ships in the same box as an earlier one. */
+  bundledWithOrderId?: string;
+  /** The carrier label behind shippingLabelUrl, once the seller buys one. */
+  shipment?: {
+    provider?: "mock" | "easypost" | "shippo" | string;
+    shipmentId?: string;
+    carrier?: string;
+    service?: string;
+    labelCost?: number;
+    trackingStatus?: string;
+    purchasedAt?: string;
+    refundedAt?: string;
+  };
   createdAt?: string;
+}
+
+/** One line of `GET /orders/history`: a sale or a purchase, money already worked out. */
+export interface HistoryRow {
+  id: string;
+  kind: "buy_now" | "auction_win" | "giveaway" | "trade_cash" | string;
+  orderId?: string;
+  tradeOfferId?: string;
+  title: string;
+  image: string;
+  date: string;
+  counterparty: { id: string; name: string; image: string };
+  status: "paid" | "shipped" | "delivered" | "refunded" | string;
+  itemPrice: number;
+  shipping: number;
+  taxes: number;
+  totalPaid: number;
+  /** Seller rows: the ARIES fee, and what the seller keeps. */
+  ariesFee?: number;
+  net?: number;
+  shipByDate?: string;
+}
+
+export interface SellerHistory {
+  summary: {
+    totalEarned?: number;
+    thisMonth?: number;
+    periodEarned?: number;
+    inProgress?: number;
+    completed?: number;
+    salesCount?: number;
+  };
+  rows: HistoryRow[];
+  meta?: { page: number; limit: number; total: number; totalPages: number };
+}
+
+/** Where a seller's packages leave from; labels are bought against it. */
+export interface ShipFromAddress {
+  name: string;
+  street1: string;
+  street2?: string;
+  city: string;
+  state: string;
+  zip: string;
+  country?: string;
+  phone?: string;
+}
+
+/** One carrier option from `POST /shipping/rates`. */
+export interface ShippingRate {
+  id: string;
+  carrier: string;
+  /** e.g. "GroundAdvantage"; sent back with the order as shippingService. */
+  service: string;
+  /** Dollars. */
+  amount: number;
+  currency?: string;
+  deliveryDays?: number | null;
+}
+
+/**
+ * An auction the buyer won but has not paid for yet: they had no saved card
+ * when the lot closed. The server checks each one with Stripe while listing,
+ * so a paid one turns into an order and an expired one (24 h) drops off.
+ */
+export interface UnpaidWin {
+  paymentId: string;
+  auctionItemId: string;
+  productId: string;
+  productTitle: string;
+  productImage: string;
+  amount: number;
+  sellerId: string;
+  sellerName: string;
+  winnerId?: string;
+  winnerName?: string;
+  /** Stripe Checkout link, kept as a fallback to paying on this site. */
+  checkoutUrl: string;
+  expiresAt: string | null;
+  /** Stripe has the money; the order is still being created. */
+  confirming: boolean;
+  wonAt: string;
+}
+
+/** One box to pack after a show: everything one buyer paid for, under one label. */
+export interface ShowShipment {
+  /** The order that carries the label; the rest ship bundled with it. */
+  orderId: string;
+  buyerName: string;
+  labelUrl?: string;
+  trackingNumber?: string;
+  deliveryStatus?: string;
+  total: number;
+  items: Array<{ id: string; title: string; description?: string; soldPrice: number }>;
+}
+
+export interface ShowShipments {
+  show: { _id: string; title: string; endedAt?: string };
+  shipments: ShowShipment[];
+  /** Winners who still have to pay; their items join `shipments` once they do. */
+  awaitingPayment: UnpaidWin[];
+}
+
+export interface WinShippingAddress {
+  fullName: string;
+  phone?: string;
+  street: string;
+  city: string;
+  state: string;
+  postalCode: string;
+  country: string;
+}
+
+export interface SavedCard {
+  id: string;
+  brand?: string;
+  last4?: string;
+  expMonth?: number;
+  expYear?: number;
+  isDefault?: boolean;
 }
 
 export interface AppNotification {
@@ -317,6 +562,27 @@ export interface Message {
 export function messageSenderId(message: Message | undefined): string {
   if (!message) return "";
   return refId(message.sender) || refId(message.senderId);
+}
+
+export type RefundReason =
+  | "item_not_received"
+  | "not_as_described"
+  | "damaged"
+  | "wrong_item"
+  | "other";
+
+/** A buyer's refund request. ARIES decides; only an approval moves money. */
+export interface RefundRequest {
+  _id: string;
+  orderId: Ref<{ _id: string }>;
+  reason: RefundReason;
+  details?: string;
+  requestedAmount: number;
+  status: "pending" | "approved" | "rejected" | "failed";
+  refundedAmount?: number;
+  /** Why ARIES said no, or why Stripe refused. */
+  decisionNote?: string;
+  createdAt?: string;
 }
 
 export interface Review {
