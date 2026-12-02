@@ -34,7 +34,11 @@ Status: ✅ done · 🟡 partial · ❌ missing · ➖ not needed
 - ✅ Messages, notifications (read and mark all), public profile (follow, reviews), settings
 - ✅ **Notifications: remove and clear read** (archive, like the app; hard delete is admin-only on the backend) (2026-12-02)
 - ➖ Subscriptions: not an ARIES feature. The backend plans are template leftovers ("for photographers", "services", EUR) and the app has no subscription screen, so nothing to build. Worth removing from the backend.
-- ❓ Check: user preferences, onboarding screens, category/discover browse
+- ✅ User preferences: Settings → Preferences (same 16 categories as the app) plus notification and privacy toggles.
+- ✅ **Interest picker after signup** `/welcome` ("Choose what you're into", skippable), shown after OTP verify like the app's category screen (2026-12-02).
+- ✅ Onboarding slides (bid live / trade / sell live): covered by the guest landing page on the web.
+- ✅ Discover: live shows, trades and search exist on the web. ➖ The app's "Top Sellers" list is never filled and "Trending Tags" are hard-coded, so not copied.
+- ➖ The app's Browse screen is static mock data and no route opens it; the web's marketplace category chips cover browsing.
 
 ## Turn off demo data
 `src/lib/demo.ts` `DEMO_DATA = true`. Fake data is shown for the marketplace, product, offers,

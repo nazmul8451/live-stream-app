@@ -55,7 +55,8 @@ export default function VerifyPage() {
       pending.clear();
       // Verifying after signup returns a token pair, so the person lands in
       // the marketplace already signed in rather than on a login form.
-      router.replace(signedIn ? destination : "/login");
+      // A brand-new account first picks its interests, as in the app.
+      router.replace(signedIn ? `/welcome?next=${encodeURIComponent(destination)}` : "/login");
     } catch (verifyError) {
       setError(errorMessage(verifyError));
       setSubmitting(false);
