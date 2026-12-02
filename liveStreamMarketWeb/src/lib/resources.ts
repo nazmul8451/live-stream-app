@@ -642,6 +642,9 @@ export const notifications = {
       .then(toArray<AppNotification>),
 
   markRead: (id: string) => api.patch<unknown>(`/notifications/${id}/read`),
+
+  /** Hides it from the list for good, as swiping it away in the app does. (Only admins can hard-delete.) */
+  archive: (id: string) => api.patch<unknown>(`/notifications/${id}/archive`),
 };
 
 export const chats = {

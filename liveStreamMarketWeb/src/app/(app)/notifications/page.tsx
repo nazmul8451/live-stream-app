@@ -6,8 +6,9 @@ import { RequireAuth } from "@/components/providers/SessionProvider";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Card, EmptyState, Skeleton } from "@/components/ui/Card";
-import { IconBell } from "@/components/ui/icons";
+import { IconBell, IconClose } from "@/components/ui/icons";
 import { useAction } from "@/hooks/useAction";
+import { useState } from "react";
 import { useApi } from "@/hooks/useApi";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/cn";
@@ -25,8 +26,18 @@ export default function NotificationsPage() {
 
 function Notifications() {
   const list = useApi((signal) => notifications.mine(signal), "notifications");
-  const items = list.data ?? [];
+  // Hidden right away when removed; the server catches up in the background.
+  const [removed, setRemoved] = useState<string[]>([]);
+  const items = (list.data ?? []).filter((item) => !removed.includes(item._id));
   const unread = items.filter((item) => !item.isRead);
+  const read = items.filter((item) => item.isRead);
+
+  const clearRead = useAction(async () => {
+    const ids = read.map((item) => item._id);
+    setRemoved((current) => [...current, ...ids]);
+    await Promise.all(ids.map((id) => notifications.archive(id)));
+    list.reload();
+  });
 
   const markAll = useAction(async () => {
     await api.patch("/notifications/read-all");
@@ -43,21 +54,26 @@ function Notifications() {
             : "Bids, offers, orders and follows land here."
         }
         action={
-          unread.length > 0 ? (
-            <Button
-              variant="secondary"
-              size="sm"
-              loading={markAll.pending}
-              onClick={() => void markAll.run()}
-            >
-              Mark all read
-            </Button>
+          unread.length > 0 || read.length > 0 ? (
+            <div className="flex gap-2">
+              {read.length > 0 ? (
+                <Button variant="ghost" size="sm" loading={clearRead.pending} onClick={() => void clearRead.run()}>
+                  Clear read
+                </Button>
+              ) : null}
+              {unread.length > 0 ? (
+                <Button variant="secondary" size="sm" loading={markAll.pending} onClick={() => void markAll.run()}>
+                  Mark all read
+                </Button>
+              ) : null}
+            </div>
           ) : undefined
         }
       />
 
       {list.error ? <Alert className="mb-6">{list.error.message}</Alert> : null}
       {markAll.error ? <Alert className="mb-6">{markAll.error}</Alert> : null}
+      {clearRead.error ? <Alert className="mb-6">{clearRead.error}</Alert> : null}
 
       {list.loading ? (
         <div className="space-y-2.5">
@@ -75,7 +91,17 @@ function Notifications() {
         <ul className="space-y-2.5">
           {items.map((item) => (
             <li key={item._id}>
-              <NotificationRow notification={item} onRead={list.reload} />
+              <NotificationRow
+                notification={item}
+                onRead={list.reload}
+                onRemove={() => {
+                  setRemoved((current) => [...current, item._id]);
+                  notifications.archive(item._id).catch(() => {
+                    // Put it back if the server refused.
+                    setRemoved((current) => current.filter((id) => id !== item._id));
+                  });
+                }}
+              />
             </li>
           ))}
         </ul>
@@ -87,9 +113,11 @@ function Notifications() {
 function NotificationRow({
   notification,
   onRead,
+  onRemove,
 }: {
   notification: AppNotification;
   onRead: () => void;
+  onRemove: () => void;
 }) {
   const read = useAction(async () => {
     await notifications.markRead(notification._id);
@@ -121,18 +149,32 @@ function NotificationRow({
           {timeAgo(notification.createdAt)}
         </p>
       </div>
-      {!notification.isRead ? (
+      <div className="flex shrink-0 items-center gap-1">
+        {!notification.isRead ? (
+          <button
+            type="button"
+            onClick={(event) => {
+              event.preventDefault();
+              void read.run();
+            }}
+            className="rounded-md px-2 py-1 text-xs font-semibold text-ink-dim hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
+          >
+            Mark read
+          </button>
+        ) : null}
         <button
           type="button"
+          aria-label="Remove notification"
+          title="Remove"
           onClick={(event) => {
             event.preventDefault();
-            void read.run();
+            onRemove();
           }}
-          className="shrink-0 rounded-md text-xs font-semibold text-ink-dim hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
+          className="flex size-7 items-center justify-center rounded-md text-ink-faint hover:bg-white/[0.06] hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
         >
-          Mark read
+          <IconClose size={14} />
         </button>
-      ) : null}
+      </div>
     </Card>
   );
 
