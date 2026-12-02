@@ -17,6 +17,25 @@ const DOCS: Record<string, { type: LegalDocType; title: string }> = {
   "seller-policy": { type: "seller-policy", title: "Seller policy" },
 };
 
+const API_LEGAL_PATHS: Record<string, string> = {
+  "/terms-and-conditions": legalPaths["terms-and-condition"],
+  "/terms": legalPaths["terms-and-condition"],
+  "/privacy-policy": legalPaths["privacy-policy"],
+  "/marketplace-rules": legalPaths["marketplace-rules"],
+  "/seller-policy": legalPaths["seller-policy"],
+};
+
+/** `https://api.areisco.com/privacy-policy` → `/legal/privacy`; anything else → undefined. */
+function toLocalLegal(href: string): string | undefined {
+  try {
+    const url = new URL(href, window.location.origin);
+    if (url.origin === window.location.origin && url.pathname.startsWith("/legal/")) return undefined;
+    return API_LEGAL_PATHS[url.pathname.replace(/\/$/, "")];
+  } catch {
+    return undefined;
+  }
+}
+
 /**
  * Strips anything that could run code from the admin-written HTML before it
  * is shown: scripts, embeds, inline event handlers and `javascript:` links.
@@ -34,6 +53,10 @@ function sanitize(html: string): string {
       if ((name === "href" || name === "src") && value.startsWith("javascript:")) el.removeAttribute(attr.name);
     }
     if (el.tagName === "A") {
+      // Documents link to each other by their API-hosted pages (which the app
+      // opens); on the web, keep those links on our own /legal pages.
+      const local = toLocalLegal(el.getAttribute("href") ?? "");
+      if (local) el.setAttribute("href", local);
       el.setAttribute("rel", "noreferrer noopener");
       if ((el.getAttribute("href") ?? "").startsWith("http")) el.setAttribute("target", "_blank");
     }
