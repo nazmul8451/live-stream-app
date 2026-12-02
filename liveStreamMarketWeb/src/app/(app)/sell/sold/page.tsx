@@ -72,6 +72,9 @@ function SoldItems() {
             <Link href="/sell/shows" className="text-sm font-medium text-accent hover:underline">
               Ship by show
             </Link>
+            <Link href="/sell/refunds" className="text-sm font-medium text-accent hover:underline">
+              Refunds
+            </Link>
             <Link href="/settings#ship-from" className="text-sm font-medium text-accent hover:underline">
               Ship-from address
             </Link>

@@ -582,6 +582,23 @@ export interface RefundRequest {
   refundedAmount?: number;
   /** Why ARIES said no, or why Stripe refused. */
   decisionNote?: string;
+  /** On the seller's list: who asked, and the order's amounts. */
+  buyerId?: Ref<UserSummary>;
+  reviewedAt?: string;
+  createdAt?: string;
+}
+
+/** A card chargeback on one of the seller's sales, mirrored from Stripe. */
+export interface DisputeRecord {
+  _id: string;
+  orderId?: string;
+  amount: number;
+  currency?: string;
+  reason?: string;
+  /** Stripe's status: needs_response, under_review, won, lost… */
+  status: string;
+  evidenceDueBy?: string;
+  closedAt?: string;
   createdAt?: string;
 }
 

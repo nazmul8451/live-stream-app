@@ -17,6 +17,7 @@ import type {
   LiveStream,
   Message,
   Order,
+  DisputeRecord,
   Product,
   RefundReason,
   RefundRequest,
@@ -615,6 +616,14 @@ export const refunds = {
 
   request: (body: { orderId: string; reason: RefundReason; details?: string }) =>
     api.post<RefundRequest>(endpoints.refunds.request, body),
+
+  /** Requests buyers have made on this seller's sales. */
+  forSeller: (signal?: AbortSignal) =>
+    api.get<unknown>(endpoints.refunds.forSeller, { signal }).then(toArray<RefundRequest>),
+
+  /** Card chargebacks raised against this seller's sales. */
+  disputes: (signal?: AbortSignal) =>
+    api.get<unknown>("/refunds/seller-disputes", { signal }).then(toArray<DisputeRecord>),
 };
 
 /** Listings the user saved for later. */

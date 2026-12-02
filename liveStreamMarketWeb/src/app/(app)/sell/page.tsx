@@ -130,6 +130,9 @@ function SellerHub() {
               <ButtonLink href="/sell/shows" variant="ghost" size="sm">
                 By show
               </ButtonLink>
+              <ButtonLink href="/sell/refunds" variant="ghost" size="sm">
+                Refunds
+              </ButtonLink>
               <ButtonLink href="/sell/sold" variant="ghost" size="sm">
                 All sales
               </ButtonLink>
