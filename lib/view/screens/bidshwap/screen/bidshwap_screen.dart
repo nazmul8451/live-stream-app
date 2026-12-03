@@ -22,7 +22,7 @@ class BidShwapScreen extends GetView<BidShwapController> {
           children: [
             // Header
             Padding(
-              padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 15.h),
+              padding: EdgeInsets.fromLTRB(16.w, 12.h, 16.w, 8.h),
               child: Center(
                 child: Text(
                   "Marketplace",
@@ -34,8 +34,6 @@ class BidShwapScreen extends GetView<BidShwapController> {
                 ),
               ),
             ),
-            
-            const Divider(color: Colors.white10, thickness: 1),
             
             Expanded(
               child: RefreshIndicator(
@@ -52,17 +50,17 @@ class BidShwapScreen extends GetView<BidShwapController> {
                   physics: const AlwaysScrollableScrollPhysics(parent: ClampingScrollPhysics()),
                   child: Column(
                   children: [
-                    SizedBox(height: 24.h),
+                    SizedBox(height: 8.h),
                     
                     // Search Bar
                     _buildSearchBar(context),
                     
-                    SizedBox(height: 20.h),
+                    SizedBox(height: 14.h),
                     
                     // Filters
                     _buildFilters(),
                     
-                    SizedBox(height: 20.h),
+                    SizedBox(height: 16.h),
                     
                     // Trade List
                     Obx(() {
@@ -132,25 +130,26 @@ class BidShwapScreen extends GetView<BidShwapController> {
 
   Widget _buildSearchBar(BuildContext context) {
     return Container(
-      height: 52.h,
+      // Same size as the Home search bar.
+      height: 48.h,
       decoration: BoxDecoration(
         color: const Color(0xFF161622),
         borderRadius: BorderRadius.circular(14.r),
         border: Border.all(color: Colors.white.withOpacity(0.08)),
       ),
-      padding: EdgeInsets.symmetric(horizontal: 20.w),
+      padding: EdgeInsets.only(left: 14.w, right: 6.w),
       child: Row(
         children: [
-          Icon(Icons.search, color: Colors.white, size: 24.sp),
-          SizedBox(width: 14.w),
+          Icon(Icons.search_rounded, color: Colors.white54, size: 20.sp),
+          SizedBox(width: 10.w),
           Expanded(
             child: TextField(
               controller: controller.searchController,
               onChanged: (value) => controller.searchQuery.value = value,
-              style: TextStyle(color: Colors.white, fontSize: 16.sp),
+              style: TextStyle(color: Colors.white, fontSize: 14.sp),
               decoration: InputDecoration(
                 hintText: "Search items or sellers",
-                hintStyle: TextStyle(color: Colors.white38, fontSize: 16.sp),
+                hintStyle: TextStyle(color: Colors.white38, fontSize: 14.sp),
                 border: InputBorder.none,
               ),
             ),
@@ -175,8 +174,8 @@ class BidShwapScreen extends GetView<BidShwapController> {
                   children: [
                     Icon(
                       Icons.tune_rounded,
-                      color: hasFilter ? const Color(0xFF8B9BFF) : Colors.white,
-                      size: 22.sp,
+                      color: hasFilter ? const Color(0xFF8B9BFF) : Colors.white70,
+                      size: 20.sp,
                     ),
                     if (hasFilter)
                       Positioned(
@@ -202,11 +201,17 @@ class BidShwapScreen extends GetView<BidShwapController> {
   }
 
   Widget _buildFilters() {
+    // The page has 16pt side padding; the chip row breaks out of it so chips
+    // scroll to the screen edge instead of being cut off at the padding.
     return SizedBox(
       height: 44.h,
-      child: Obx(
+      child: OverflowBox(
+        maxWidth: 1.sw,
+        minWidth: 1.sw,
+        child: Obx(
         () => ListView.builder(
           scrollDirection: Axis.horizontal,
+          padding: EdgeInsets.symmetric(horizontal: 16.w),
           itemCount: controller.filters.length,
           itemBuilder: (context, index) {
             return Obx(() {
@@ -233,6 +238,7 @@ class BidShwapScreen extends GetView<BidShwapController> {
               );
             });
           },
+        ),
         ),
       ),
     );
