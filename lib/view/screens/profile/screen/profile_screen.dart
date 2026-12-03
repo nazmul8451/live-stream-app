@@ -22,6 +22,7 @@ import '../../live_stream/controller/agora_live_controller.dart';
 import 'package:live_stream_app/global/helper/app_snackbar.dart';
 import 'package:live_stream_app/global/widgets/button_loader.dart';
 import 'package:live_stream_app/global/widgets/user_avatar.dart';
+import 'package:live_stream_app/global/widgets/photo_viewer.dart';
 
 class ProfileScreen extends GetView<ProfileController> {
   const ProfileScreen({super.key});
@@ -140,8 +141,12 @@ class ProfileScreen extends GetView<ProfileController> {
           Stack(
             clipBehavior: Clip.none,
             children: [
-              GestureDetector(
-                onTap: () => _showImagePickerSheet(isCover: true),
+              // Bottom padding keeps the overlapping avatar inside this
+              // Stack, so taps on its lower half (and the camera badge) land.
+              Padding(
+                padding: EdgeInsets.only(bottom: 44.h),
+                child: GestureDetector(
+                onTap: () => _viewPhoto(isCover: true),
                 child: Container(
                   width: double.infinity,
                   height: 190.h,
@@ -178,6 +183,7 @@ class ProfileScreen extends GetView<ProfileController> {
                           ],
                         ),
                 ),
+              ),
               ),
 
               // Edit cover floating button
@@ -221,13 +227,14 @@ class ProfileScreen extends GetView<ProfileController> {
 
               // Avatar overlapping the bottom edge of the cover
               Positioned(
-                bottom: -44.h,
+                bottom: 0,
                 left: 20.w,
-                child: GestureDetector(
-                  onTap: () => _showImagePickerSheet(isCover: false),
-                  child: Stack(
-                    children: [
-                      Container(
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    GestureDetector(
+                      onTap: () => _viewPhoto(isCover: false),
+                      child: Container(
                         padding: EdgeInsets.all(3.r),
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
@@ -241,14 +248,32 @@ class ProfileScreen extends GetView<ProfileController> {
                           iconSize: 44.sp,
                         ),
                       ),
-                    ],
-                  ),
+                    ),
+                    // Small camera badge: changing the photo is its own,
+                    // visible action, separate from looking at it.
+                    Positioned(
+                      right: 0,
+                      bottom: 2.h,
+                      child: GestureDetector(
+                        onTap: () => _showImagePickerSheet(isCover: false),
+                        child: Container(
+                          padding: EdgeInsets.all(7.r),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF8B9BFF),
+                            shape: BoxShape.circle,
+                            border: Border.all(color: const Color(0xFF0D0D1A), width: 2.5),
+                          ),
+                          child: Icon(Icons.camera_alt_rounded, color: const Color(0xFF0F0B1E), size: 14.sp),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],
           ),
 
-          SizedBox(height: 52.h),
+          SizedBox(height: 8.h),
 
           // Name, Username, Verified Badge, Rating, Bio
           Padding(
@@ -384,6 +409,19 @@ class ProfileScreen extends GetView<ProfileController> {
         ],
       );
     });
+  }
+
+  /// Shows the photo full screen first; "Change photo" is offered there.
+  /// With no photo yet there is nothing to look at, so go straight to adding one.
+  void _viewPhoto({required bool isCover}) {
+    final url = isCover ? controller.coverPhotoUrl.value : controller.profileImageUrl.value;
+    final opened = PhotoViewer.open(
+      url,
+      title: isCover ? 'Cover photo' : 'Profile photo',
+      changeLabel: isCover ? 'Change cover' : 'Change photo',
+      onChange: () => _showImagePickerSheet(isCover: isCover),
+    );
+    if (!opened) _showImagePickerSheet(isCover: isCover);
   }
 
   void _showImagePickerSheet({required bool isCover}) {

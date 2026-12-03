@@ -12,6 +12,7 @@ import '../../../../global/widgets/custom_shimmer.dart';
 import '../../../../global/controllers/safety_controller.dart';
 import '../../../../global/helper/share_helper.dart';
 import 'package:live_stream_app/global/widgets/user_avatar.dart';
+import 'package:live_stream_app/global/widgets/photo_viewer.dart';
 
 class TraderProfileScreen extends GetView<TraderProfileController> {
   const TraderProfileScreen({super.key});
@@ -176,16 +177,19 @@ class TraderProfileScreen extends GetView<TraderProfileController> {
         Stack(
           alignment: Alignment.center,
           children: [
-            // Avatar
-            UserAvatar(
-              imageUrl: avatar,
-              radius: 60.r,
-              backgroundColor: const Color(0xFF1E1E2C),
-              iconColor: const Color(0xFF8B9BFF),
-              iconSize: 48.sp,
-              border: Border.all(
-                color: const Color(0xFF8B9BFF).withOpacity(0.4),
-                width: 3,
+            // Avatar: tap to see it full size.
+            GestureDetector(
+              onTap: () => PhotoViewer.open(avatar, title: controller.displayName),
+              child: UserAvatar(
+                imageUrl: avatar,
+                radius: 60.r,
+                backgroundColor: const Color(0xFF1E1E2C),
+                iconColor: const Color(0xFF8B9BFF),
+                iconSize: 48.sp,
+                border: Border.all(
+                  color: const Color(0xFF8B9BFF).withOpacity(0.4),
+                  width: 3,
+                ),
               ),
             ),
             if (controller.isVerified.value)
