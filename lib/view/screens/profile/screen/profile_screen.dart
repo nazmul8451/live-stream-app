@@ -610,10 +610,54 @@ class ProfileScreen extends GetView<ProfileController> {
       }
       
       if (controller.userListings.isEmpty) {
-        return CustomEmptyState(
-          icon: Icons.inventory_2_outlined,
-          title: "No Listings Found",
-          description: "You haven't posted any items for sale or trade yet.",
+        // Same quiet card as "No shows scheduled" above, plus the one
+        // thing to do next.
+        return Padding(
+          padding: EdgeInsets.fromLTRB(24.w, 4.h, 24.w, 24.h),
+          child: Container(
+            width: double.infinity,
+            padding: EdgeInsets.all(14.r),
+            decoration: BoxDecoration(
+              color: const Color(0xFF13131D),
+              borderRadius: BorderRadius.circular(16.r),
+              border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
+            ),
+            child: Row(
+              children: [
+                Icon(Icons.sell_outlined, color: Colors.white38, size: 22.sp),
+                SizedBox(width: 12.w),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        "No listings yet",
+                        style: TextStyle(color: Colors.white, fontSize: 14.sp, fontWeight: FontWeight.w600),
+                      ),
+                      SizedBox(height: 2.h),
+                      Text(
+                        "Items you list for sale or trade show up here.",
+                        style: TextStyle(color: Colors.white54, fontSize: 13.sp, height: 1.35),
+                      ),
+                    ],
+                  ),
+                ),
+                SizedBox(width: 10.w),
+                OutlinedButton(
+                  onPressed: () => Get.toNamed(AppRoute.createTrade, arguments: {'mode': 0}),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: const Color(0xFF8B9BFF),
+                    side: BorderSide(color: const Color(0xFF8B9BFF).withValues(alpha: 0.5)),
+                    padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
+                    minimumSize: Size.zero,
+                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.r)),
+                  ),
+                  child: Text("List an item", style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600)),
+                ),
+              ],
+            ),
+          ),
         );
       }
 
