@@ -385,7 +385,7 @@ function Detail({ orderId }: { orderId: string }) {
         onClose={() => setDialog(undefined)}
         onDone={() => {
           setDialog(undefined);
-          setNotice("Refund requested. ARIES will review it and let you know.");
+          setNotice("Refund requested. AREIS will review it and let you know.");
           refundList.reload();
         }}
       />
@@ -409,7 +409,7 @@ function Detail({ orderId }: { orderId: string }) {
 function RefundNotice({ refund }: { refund: RefundRequest }) {
   const reason = REFUND_REASONS.find((r) => r.value === refund.reason)?.label ?? refund.reason;
   const copy: Record<RefundRequest["status"], { tone: "info" | "success" | "danger"; text: string }> = {
-    pending: { tone: "info", text: "Refund request under review by ARIES." },
+    pending: { tone: "info", text: "Refund request under review by AREIS." },
     approved: {
       tone: "success",
       text: `Refund approved${refund.refundedAmount ? ` (${formatMoney(refund.refundedAmount)})` : ""}. The money is on its way back to your card.`,
@@ -418,7 +418,7 @@ function RefundNotice({ refund }: { refund: RefundRequest }) {
       tone: "danger",
       text: `Refund declined${refund.decisionNote ? `: ${refund.decisionNote}` : "."} You can send a new request.`,
     },
-    failed: { tone: "danger", text: "The refund could not be processed. ARIES is looking into it." },
+    failed: { tone: "danger", text: "The refund could not be processed. AREIS is looking into it." },
   };
   const { tone, text } = copy[refund.status] ?? copy.pending;
   return (

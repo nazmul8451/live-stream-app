@@ -192,7 +192,7 @@ export type TradeStage =
   | "completed"
   | "cancelled";
 
-/** One label on a trade: you → ARIES (inbound), ARIES → you (outbound), or a return. */
+/** One label on a trade: you → AREIS (inbound), AREIS → you (outbound), or a return. */
 export interface TradeShipment {
   leg: "inbound" | "outbound" | "return";
   party: "sender" | "receiver";
@@ -387,7 +387,7 @@ export interface HistoryRow {
   shipping: number;
   taxes: number;
   totalPaid: number;
-  /** Seller rows: the ARIES fee, and what the seller keeps. */
+  /** Seller rows: the AREIS fee, and what the seller keeps. */
   ariesFee?: number;
   net?: number;
   shipByDate?: string;
@@ -575,7 +575,7 @@ export type RefundReason =
   | "wrong_item"
   | "other";
 
-/** A buyer's refund request. ARIES decides; only an approval moves money. */
+/** A buyer's refund request. AREIS decides; only an approval moves money. */
 export interface RefundRequest {
   _id: string;
   orderId: Ref<{ _id: string }>;
@@ -584,7 +584,7 @@ export interface RefundRequest {
   requestedAmount: number;
   status: "pending" | "approved" | "rejected" | "failed";
   refundedAmount?: number;
-  /** Why ARIES said no, or why Stripe refused. */
+  /** Why AREIS said no, or why Stripe refused. */
   decisionNote?: string;
   /** On the seller's list: who asked, and the order's amounts. */
   buyerId?: Ref<UserSummary>;

@@ -80,7 +80,7 @@ function Welcome() {
     <Container className="max-w-4xl pb-20 pt-10">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <p className="text-sm font-medium text-accent">Welcome to ARIES</p>
+          <p className="text-sm font-medium text-accent">Welcome to AREIS</p>
           <h1 className="mt-2 text-3xl font-semibold tracking-tight text-ink sm:text-4xl">Choose what you&apos;re into</h1>
           <p className="mt-3 max-w-xl text-sm leading-relaxed text-ink-muted">
             Pick the categories you collect. We&apos;ll put live shows and listings from them first. You can change this anytime in Settings.

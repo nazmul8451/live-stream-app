@@ -339,8 +339,20 @@ class BidShwapController extends GetxController {
     applyFilterAndSearch();
   }
 
+  /// Every name a buyer might type to find a seller: full name, display name
+  /// and @username (without the @), lowercased.
+  List<String> _sellerNames(TradeModel trade) {
+    final seller = trade.rawProduct?['sellerId'];
+    if (seller is! Map) return const [];
+    return [seller['fullName'], seller['name'], seller['username']]
+        .map((v) => (v ?? '').toString().toLowerCase().replaceAll('@', '').trim())
+        .where((v) => v.isNotEmpty)
+        .toList();
+  }
+
   void applyFilterAndSearch() {
-    final query = searchQuery.value.toLowerCase().trim();
+    // "@jane" and "jane" both find Jane's listings.
+    final query = searchQuery.value.toLowerCase().trim().replaceFirst(RegExp(r'^@'), '');
     final filterIndex = selectedFilter.value;
 
     List<TradeModel> results = List<TradeModel>.from(allTrades);
@@ -402,7 +414,10 @@ class BidShwapController extends GetxController {
         final name = trade.offeredItemName.toLowerCase();
         final looking = trade.lookingForItemName.toLowerCase();
         final user = trade.userName.toLowerCase();
-        return name.contains(query) || looking.contains(query) || user.contains(query);
+        return name.contains(query) ||
+            looking.contains(query) ||
+            user.contains(query) ||
+            _sellerNames(trade).any((n) => n.contains(query));
       }).toList();
     }
 

@@ -12,8 +12,8 @@ import '../../../../data/services/stripe_config.dart';
 import '../../../../global/helper/app_snackbar.dart';
 import '../../../../global/helper/stripe_account_scope.dart';
 
-/// One trade as it travels through ARIES:
-/// accepted → both pay → ship to ARIES → authenticated → shipped back → done.
+/// One trade as it travels through AREIS:
+/// accepted → both pay → ship to AREIS → authenticated → shipped back → done.
 class TradeStatusController extends GetxController {
   final ApiClient _apiClient = Get.find<ApiClient>();
 
@@ -140,7 +140,7 @@ class TradeStatusController extends GetxController {
             snackPosition: SnackPosition.BOTTOM);
       }
     } catch (_) {
-      showAppSnackbar('Trade', 'Could not reach ARIES. Please try again.', snackPosition: SnackPosition.BOTTOM);
+      showAppSnackbar('Trade', 'Could not reach AREIS. Please try again.', snackPosition: SnackPosition.BOTTOM);
     } finally {
       isResponding.value = false;
       await load();
@@ -230,7 +230,7 @@ class TradeStatusController extends GetxController {
       ['Trade fee (4%)', _money(d['feeAmount'])],
       if (((d['cashAmount'] as num?) ?? 0) > 0) ['Cash you add (held until done)', _money(d['cashAmount'])],
       ['Packing material', _money(d['materialFee'])],
-      ['Shipping (to ARIES and back)', _money(d['shippingAmount'])],
+      ['Shipping (to AREIS and back)', _money(d['shippingAmount'])],
       ['Card processing', _money(total - net)],
     ];
     final ok = await Get.dialog<bool>(
@@ -259,7 +259,7 @@ class TradeStatusController extends GetxController {
             ),
             const SizedBox(height: 8),
             const Text(
-              'ARIES holds this until the trade completes. If the other trader never pays, you get all of it back.',
+              'AREIS holds this until the trade completes. If the other trader never pays, you get all of it back.',
               style: TextStyle(color: Colors.white54, fontSize: 12),
             ),
           ],

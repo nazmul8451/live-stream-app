@@ -383,7 +383,7 @@ export const orders = {
       .get<unknown>(`${endpoints.orders.forUser}${query({ role: "seller" })}`, { signal })
       .then(toArray<Order>),
 
-  /** Sales with earnings after the ARIES fee, as the app's Sold items shows them. */
+  /** Sales with earnings after the AREIS fee, as the app's Sold items shows them. */
   sales: (
     params: { period?: "7d" | "30d" | "all"; status?: string; page?: number; limit?: number },
     signal?: AbortSignal,
@@ -564,7 +564,7 @@ export const reviews = {
     api.post<unknown>(endpoints.reviews.create, body),
 };
 
-/** Refund requests go to ARIES for review; nothing is reversed until approved. */
+/** Refund requests go to AREIS for review; nothing is reversed until approved. */
 export const refunds = {
   mine: (signal?: AbortSignal) =>
     api.get<unknown>(endpoints.refunds.mine, { signal }).then(toArray<RefundRequest>),

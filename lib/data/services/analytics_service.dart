@@ -26,7 +26,7 @@ class AnalyticsService {
     return [FirebaseAnalyticsObserver(analytics: analytics)];
   }
 
-  /// Ties events to the signed-in account (the ARIES user id, never an email).
+  /// Ties events to the signed-in account (the AREIS user id, never an email).
   static Future<void> setUser(String? userId) async {
     try {
       await _analytics?.setUserId(id: (userId?.isEmpty ?? true) ? null : userId);

@@ -4,7 +4,7 @@ import 'package:get/get.dart';
 import '../../purchases/widgets/order_history_view.dart';
 import '../controller/sold_items_controller.dart';
 
-/// Everything this seller has sold, with earnings after the ARIES fee.
+/// Everything this seller has sold, with earnings after the AREIS fee.
 class SoldItemsScreen extends StatelessWidget {
   const SoldItemsScreen({super.key});
 

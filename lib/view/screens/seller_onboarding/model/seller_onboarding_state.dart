@@ -90,7 +90,7 @@ class SellerOnboardingState {
       case 'rejected':
         return accessRevoked ? 'Seller access revoked' : 'Application not approved';
       case 'pending_approval':
-        return 'Pending ARIES approval';
+        return 'Pending AREIS approval';
       case 'stripe_pending':
         return 'Finish your Stripe setup';
       default:
@@ -103,19 +103,19 @@ class SellerOnboardingState {
       case 'approved':
         return canSell
             ? 'You can list products and host live shows.'
-            : 'ARIES approved you. Stripe still needs a few details before you can be paid.';
+            : 'AREIS approved you. Stripe still needs a few details before you can be paid.';
       case 'rejected':
         return rejectionReason?.isNotEmpty == true
             ? rejectionReason!
             : accessRevoked
-                ? 'ARIES can restore your seller access using the existing application.'
+                ? 'AREIS can restore your seller access using the existing application.'
                 : 'Your application was not approved. You can update it and apply again.';
       case 'pending_approval':
-        return 'Stripe has your details. An ARIES admin is reviewing your application — we will notify you once it is decided.';
+        return 'Stripe has your details. An AREIS admin is reviewing your application — we will notify you once it is decided.';
       case 'stripe_pending':
-        return 'Stripe needs to verify your identity and payout details before ARIES can review your application.';
+        return 'Stripe needs to verify your identity and payout details before AREIS can review your application.';
       default:
-        return 'Apply to sell on ARIES.';
+        return 'Apply to sell on AREIS.';
     }
   }
 }

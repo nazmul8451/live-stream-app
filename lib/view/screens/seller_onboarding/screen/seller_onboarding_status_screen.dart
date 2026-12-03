@@ -8,7 +8,7 @@ import '../../profile/controller/profile_controller.dart';
 import '../controller/seller_onboarding_controller.dart';
 import '../model/seller_onboarding_state.dart';
 
-/// Step 3 of the client's flow — "Return to ARIES".
+/// Step 3 of the client's flow — "Return to AREIS".
 ///
 /// This is where the seller lands after Stripe. It re-reads the status every
 /// time the app is resumed, so coming back from the Stripe browser tab updates
@@ -223,10 +223,10 @@ class _SellerOnboardingStatusScreenState
           ),
           _divider(),
           _row(
-            'ARIES approval',
+            'AREIS approval',
             s.status == 'rejected'
                 ? (s.accessRevoked
-                    ? 'Only ARIES can restore your seller access'
+                    ? 'Only AREIS can restore your seller access'
                     : 'Your application was not approved')
                 : 'An admin reviews every seller application',
             s.adminApproved,

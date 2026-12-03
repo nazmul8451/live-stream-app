@@ -11,7 +11,7 @@ import { products, streams } from "@/lib/resources";
 import { LotPreview, Slab } from "./LotPreview";
 
 /**
- * The front door. Signed out it explains the three ways ARIES works; signed
+ * The front door. Signed out it explains the three ways AREIS works; signed
  * in it is still the overview, with what is live and new right now. Every
  * list here is real data and simply disappears when it is empty.
  */
@@ -148,7 +148,7 @@ export function Landing() {
             <Point icon={<IconTruck size={18} />} title="Tracked shipping">
               Orders ship with tracking you can follow from Purchases.
             </Point>
-            <Point icon={<IconSwap size={18} />} title="Refunds reviewed by ARIES">
+            <Point icon={<IconSwap size={18} />} title="Refunds reviewed by AREIS">
               If something arrives wrong, open a refund request and our team reviews it.
             </Point>
             <Point icon={<IconGavel size={18} />} title="Sellers verified through Stripe">

@@ -537,7 +537,7 @@ function SettingsTab() {
         <SettingsTile
           icon={<IconShield size={19} />}
           title="Terms & conditions"
-          subtitle="ARIES platform terms of service"
+          subtitle="AREIS platform terms of service"
           href={legalPaths["terms-and-condition"]}
         />
         <SettingsTile
@@ -555,7 +555,7 @@ function SettingsTab() {
         <SettingsTile
           icon={<IconShield size={19} />}
           title="Seller policy"
-          subtitle="Rules for selling on ARIES"
+          subtitle="Rules for selling on AREIS"
           href={legalPaths["seller-policy"]}
         />
       </SettingsSection>

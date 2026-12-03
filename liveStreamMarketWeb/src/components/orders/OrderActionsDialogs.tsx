@@ -57,7 +57,7 @@ export function RefundDialog({
       open={open}
       onClose={onClose}
       title="Request a refund"
-      description="ARIES reviews every request. Nothing is charged back to the seller until it is approved."
+      description="AREIS reviews every request. Nothing is charged back to the seller until it is approved."
       footer={
         <div className="flex justify-end gap-2">
           <Button variant="ghost" onClick={onClose}>
@@ -99,7 +99,7 @@ export function RefundDialog({
             maxLength={2000}
             value={details}
             onChange={(event) => setDetails(event.target.value)}
-            placeholder="A few words help ARIES decide faster."
+            placeholder="A few words help AREIS decide faster."
             className={textareaClass}
           />
         </label>

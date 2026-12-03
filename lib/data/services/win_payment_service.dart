@@ -72,7 +72,7 @@ class WinPaymentService {
       await Stripe.instance.initPaymentSheet(
         paymentSheetParameters: SetupPaymentSheetParameters(
           paymentIntentClientSecret: data['clientSecret'].toString(),
-          merchantDisplayName: 'ARIES',
+          merchantDisplayName: 'AREIS',
           style: ThemeMode.dark,
           googlePay: PaymentSheetGooglePay(
             merchantCountryCode: 'US',

@@ -228,7 +228,7 @@ class AgoraLiveController extends GetxController with WidgetsBindingObserver {
   final RxBool isMinimized = false.obs;
   final RxBool isEnding = false.obs;
 
-  /// Bumped when the host ends the show (or ARIES closes it) so an open
+  /// Bumped when the host ends the show (or AREIS closes it) so an open
   /// viewer screen closes itself, whatever sheet or snackbar is on top.
   final RxInt viewerExitSignal = 0.obs;
   Map<String, dynamic> activeStreamData = {};
@@ -1115,7 +1115,7 @@ class AgoraLiveController extends GetxController with WidgetsBindingObserver {
     showAppSnackbar(
       "Stream Ended",
       removedSeller
-          ? "This live stream has been closed by ARIES."
+          ? "This live stream has been closed by AREIS."
           : "The host has ended this live stream.",
       snackPosition: SnackPosition.BOTTOM,
       backgroundColor: Colors.black87,
@@ -1443,7 +1443,7 @@ class AgoraLiveController extends GetxController with WidgetsBindingObserver {
         }
       }
 
-      // A 403 means ARIES approval or Stripe verification is missing; the
+      // A 403 means AREIS approval or Stripe verification is missing; the
       // message below says which. Switching role can't fix that.
 
       if (streamRes.statusCode != 200 && streamRes.statusCode != 201) {
@@ -1456,7 +1456,7 @@ class AgoraLiveController extends GetxController with WidgetsBindingObserver {
         debugPrint("❌ [AgoraLiveController] startStream error (${streamRes.statusCode}): ${streamRes.body}");
 
         if (streamRes.statusCode == 403 || errMsg.toLowerCase().contains("permission") || errMsg.toLowerCase().contains("seller")) {
-          // The backend says exactly what is missing (ARIES review pending,
+          // The backend says exactly what is missing (AREIS review pending,
           // Stripe still needs a bank account, ...). Switching role cannot fix
           // any of that, so send the seller to their onboarding status.
           showAppSnackbar(

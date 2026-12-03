@@ -48,7 +48,7 @@ class MakeOfferScreen extends GetView<MakeOfferController> {
                   Icon(Icons.shield_outlined, color: const Color(0xFF22C55E), size: 12.sp),
                   SizedBox(width: 4.w),
                   Text(
-                    "CultureCards Escrow Protected",
+                    "AREIS Escrow Protected",
                     style: TextStyle(
                       color: const Color(0xFF22C55E),
                       fontSize: 10.sp,

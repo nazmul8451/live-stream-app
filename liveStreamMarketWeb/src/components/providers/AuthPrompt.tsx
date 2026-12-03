@@ -113,7 +113,7 @@ export function useAuthGuard(): GuardValue {
 const PERKS = [
   { icon: IconGavel, title: "Bid live", text: "Win lots in real-time shows" },
   { icon: IconShield, title: "Buy protected", text: "Payment held until it arrives" },
-  { icon: IconSwap, title: "Trade cards", text: "Swap through ARIES, authenticated" },
+  { icon: IconSwap, title: "Trade cards", text: "Swap through AREIS, authenticated" },
   { icon: IconBell, title: "Never miss a drop", text: "Alerts when sellers go live" },
 ] as const;
 
@@ -171,7 +171,7 @@ function SignInPanel({
           {/* eslint-disable-next-line @next/next/no-img-element -- small static asset */}
           <img
             src="/brand/aries-mark.jpg"
-            alt="ARIES"
+            alt="AREIS"
             width={64}
             height={64}
             className="size-16 rounded-full shadow-[0_0_32px_rgba(70,140,255,0.35)] ring-1 ring-white/10"

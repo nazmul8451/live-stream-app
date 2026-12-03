@@ -19,7 +19,7 @@ import { seller, users, type SellerOnboarding } from "@/lib/resources";
  * becoming a seller instead of the page:
  *   1. apply (what you sell, accept the policies)
  *   2. connect Stripe for payouts
- *   3. wait for ARIES to approve
+ *   3. wait for AREIS to approve
  */
 export function SellerGate({ children, action = "do this" }: { children: ReactNode; action?: string }) {
   const state = useApi((signal) => seller.application(signal), "seller-onboarding");
@@ -63,7 +63,7 @@ export function SellerOnboardingCard({
   const steps: [string, string, boolean][] = [
     ["Apply", "Tell us what you sell and accept the seller policies.", applied],
     ["Connect payouts", "Stripe verifies who you are and where to send your money.", stripeDone],
-    ["Get approved", "The ARIES team reviews new sellers, usually within a day.", approved],
+    ["Get approved", "The AREIS team reviews new sellers, usually within a day.", approved],
   ];
 
   return (
@@ -71,7 +71,7 @@ export function SellerOnboardingCard({
       <div className="space-y-1">
         <h2 className="text-lg font-semibold text-ink">Become a seller to {action}</h2>
         <p className="text-sm leading-relaxed text-ink-muted">
-          Selling on ARIES opens once all three steps are done. You can keep buying, bidding and trading meanwhile.
+          Selling on AREIS opens once all three steps are done. You can keep buying, bidding and trading meanwhile.
         </p>
       </div>
 
@@ -116,7 +116,7 @@ export function SellerOnboardingCard({
           </Button>
         </div>
       ) : !approved ? (
-        <Alert tone="info">Thanks. Your application is with the ARIES team. We&apos;ll notify you when it is approved.</Alert>
+        <Alert tone="info">Thanks. Your application is with the AREIS team. We&apos;ll notify you when it is approved.</Alert>
       ) : (
         <Alert tone="info">Almost there: Stripe has not enabled payouts on your account yet. Check your Stripe dashboard.</Alert>
       )}

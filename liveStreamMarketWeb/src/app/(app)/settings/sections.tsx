@@ -276,10 +276,10 @@ export function Preferences() {
         {saved ? <Alert tone="success">Interests saved.</Alert> : null}
       </Section>
 
-      <Section id="notifications" title="Notifications" description="How ARIES reaches you about bids, sales, offers and shows you follow.">
+      <Section id="notifications" title="Notifications" description="How AREIS reaches you about bids, sales, offers and shows you follow.">
         <Toggle
           label="Push notifications"
-          text="On your phone, from the ARIES app."
+          text="On your phone, from the AREIS app."
           on={settings.pushNotification}
           pending={toggle.pending}
           onChange={(v) => void toggle.run({ pushNotification: v })}

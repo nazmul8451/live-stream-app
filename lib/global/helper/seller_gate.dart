@@ -12,7 +12,7 @@ import '../../view/screens/seller_onboarding/model/seller_onboarding_state.dart'
 import 'app_snackbar.dart';
 import 'auth_guard.dart';
 
-/// Client spec, section 5: nobody lists for sale or goes live until ARIES
+/// Client spec, section 5: nobody lists for sale or goes live until AREIS
 /// approved them *and* Stripe cleared their account.
 ///
 /// The server enforces this too; checking up front just spares a user from
@@ -54,7 +54,7 @@ class SellerGate {
       if (!state.hasApplied) {
         showAppSnackbar(
           'Become a seller first',
-          'Apply to sell on ARIES before you $action.',
+          'Apply to sell on AREIS before you $action.',
           backgroundColor: const Color(0xFF1A1F35),
           colorText: Colors.white,
         );

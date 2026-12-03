@@ -133,7 +133,7 @@ export function ShipDialog({
             <Info title="Money">
               <Line label="Item" value={formatMoney(order.amountDetails?.itemSubtotal)} />
               <Line label="Shipping paid" value={formatMoney(order.amountDetails?.shipping)} />
-              {row.ariesFee ? <Line label="ARIES fee" value={`−${formatMoney(row.ariesFee)}`} /> : null}
+              {row.ariesFee ? <Line label="AREIS fee" value={`−${formatMoney(row.ariesFee)}`} /> : null}
               <Line label="You keep" value={formatMoney(row.net ?? order.amountDetails?.totalPaid)} strong />
             </Info>
             )}

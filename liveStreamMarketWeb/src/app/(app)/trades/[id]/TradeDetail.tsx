@@ -30,19 +30,19 @@ import {
   type TradeStage,
 } from "@/lib/types";
 
-/** The path a trade takes through ARIES, in order (the app's trade status screen). */
+/** The path a trade takes through AREIS, in order (the app's trade status screen). */
 const STEPS: Array<{ stage: TradeStage | "agreed"; title: string; text: string }> = [
   { stage: "agreed", title: "Agreed", text: "Both traders accepted. The items are reserved." },
   { stage: "awaiting_payment", title: "Both pay", text: "Each side pays the 4% trade fee, packing and shipping (and any cash)." },
-  { stage: "awaiting_shipment", title: "Ship to ARIES", text: "Print your label and send your items to ARIES." },
-  { stage: "in_authentication", title: "Authentication", text: "ARIES checks every item is real and as described." },
-  { stage: "shipping_back", title: "On the way to you", text: "ARIES ships each trader the items they traded for." },
+  { stage: "awaiting_shipment", title: "Ship to AREIS", text: "Print your label and send your items to AREIS." },
+  { stage: "in_authentication", title: "Authentication", text: "AREIS checks every item is real and as described." },
+  { stage: "shipping_back", title: "On the way to you", text: "AREIS ships each trader the items they traded for." },
   { stage: "completed", title: "Completed", text: "Ownership has moved and any cash is released." },
 ];
 
 const STAGE_LABEL: Record<string, string> = {
   awaiting_payment: "Waiting for payment",
-  awaiting_shipment: "Ship to ARIES",
+  awaiting_shipment: "Ship to AREIS",
   in_authentication: "Being authenticated",
   shipping_back: "Shipping back",
   completed: "Completed",
@@ -237,7 +237,7 @@ function Payment({
             Pay my side
           </Button>
           <p className="text-xs leading-relaxed text-ink-dim">
-            Covers the 4% trade fee, packing, shipping to ARIES and back, and any cash you add.
+            Covers the 4% trade fee, packing, shipping to AREIS and back, and any cash you add.
             {trade.paymentDueAt ? ` Due by ${formatDateTime(trade.paymentDueAt)}.` : ""}
           </p>
         </>
@@ -283,7 +283,7 @@ function Payment({
           open
           onClose={() => setIntent(undefined)}
           title={intent.kind === "side" ? "Pay for this trade" : "Pay the shipping difference"}
-          description="ARIES holds this until the trade completes. If the other trader never pays, you get all of it back."
+          description="AREIS holds this until the trade completes. If the other trader never pays, you get all of it back."
         >
           <div className="space-y-5">
             {intent.kind === "side" ? <Breakdown data={intent.data} /> : null}
@@ -313,7 +313,7 @@ function Breakdown({ data }: { data: TradePaymentIntent }) {
     ["Trade fee (4%)", data.feeAmount ?? 0],
     ...((data.cashAmount ?? 0) > 0 ? [["Cash you add (held until done)", data.cashAmount ?? 0] as [string, number]] : []),
     ["Packing material", data.materialFee ?? 0],
-    ["Shipping (to ARIES and back)", data.shippingAmount ?? 0],
+    ["Shipping (to AREIS and back)", data.shippingAmount ?? 0],
     ["Card processing", Math.max(0, Math.round((data.totalAmount - net) * 100) / 100)],
   ];
   return (
@@ -356,13 +356,13 @@ function Progress({ stage }: { stage: TradeStage }) {
   );
 }
 
-/** This trader's labels: to ARIES (print it), back from ARIES, or a return. */
+/** This trader's labels: to AREIS (print it), back from AREIS, or a return. */
 function Shipments({ shipments, shipBy }: { shipments: TradeShipment[]; shipBy?: string }) {
   const live = shipments.filter((s) => s.status !== "voided" && s.status !== "quoted");
   if (live.length === 0) return null;
   const title: Record<TradeShipment["leg"], string> = {
-    inbound: "Your items → ARIES",
-    outbound: "ARIES → you",
+    inbound: "Your items → AREIS",
+    outbound: "AREIS → you",
     return: "Return to you",
   };
   return (

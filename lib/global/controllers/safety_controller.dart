@@ -708,7 +708,7 @@ class SafetyController extends GetxController {
     } finally {
       isDisclaimerLoading.value = false;
     }
-    return "Welcome to CultureCards LLC! Enjoy browsing sports cards, trading cards, and live stream auctions safely. Registration and payment methods are only required when you decide to place a bid or complete a purchase. Please trade responsibly.";
+    return "Welcome to AREIS! Enjoy browsing sports cards, trading cards, and live stream auctions safely. Registration and payment methods are only required when you decide to place a bid or complete a purchase. Please trade responsibly.";
   }
 
   /// Show Safety Disclaimer Modal / Bottom Sheet
@@ -764,7 +764,7 @@ class SafetyController extends GetxController {
                       ),
                       SizedBox(height: 2.h),
                       Text(
-                        "CultureCards LLC Transparency Notice",
+                        "AREIS Transparency Notice",
                         style: TextStyle(color: Colors.white54, fontSize: 12.sp),
                       ),
                     ],

@@ -1613,7 +1613,7 @@ class ProfileScreen extends GetView<ProfileController> {
               SizedBox(height: 10.h),
               Text(
                 'Tell us what you plan to sell and accept the marketplace policies. '
-                'Stripe then verifies your identity and payout details. Once ARIES '
+                'Stripe then verifies your identity and payout details. Once AREIS '
                 'approves you, you can list products and host live auction streams.',
                 style: TextStyle(color: Colors.white60, fontSize: 13.sp, height: 1.5),
                 textAlign: TextAlign.center,
@@ -1626,7 +1626,7 @@ class ProfileScreen extends GetView<ProfileController> {
                   children: [
                     Icon(Icons.hourglass_top_rounded, color: const Color(0xFFFFB800), size: 14.sp),
                     SizedBox(width: 8.w),
-                    Expanded(child: Text('Stripe will ask for your ID, bank account and tax details. ARIES never sees them.', style: TextStyle(color: const Color(0xFFFFB800).withOpacity(0.85), fontSize: 11.sp, fontWeight: FontWeight.w600))),
+                    Expanded(child: Text('Stripe will ask for your ID, bank account and tax details. AREIS never sees them.', style: TextStyle(color: const Color(0xFFFFB800).withOpacity(0.85), fontSize: 11.sp, fontWeight: FontWeight.w600))),
                   ],
                 ),
               ),

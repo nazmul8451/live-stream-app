@@ -177,7 +177,7 @@ class _SellerApplicationScreenState extends State<SellerApplicationScreen> {
                   Expanded(
                     child: Text(
                       'Next, Stripe will ask for your ID, bank account and tax details. '
-                      'ARIES never sees or stores those — Stripe handles them directly.',
+                      'AREIS never sees or stores those — Stripe handles them directly.',
                       style: TextStyle(
                         color: Colors.white70,
                         fontSize: 11.5.sp,
@@ -363,7 +363,7 @@ class _PolicyCheck extends StatelessWidget {
   }
 }
 
-/// Application → Stripe → ARIES review → Selling.
+/// Application → Stripe → AREIS review → Selling.
 class _StepTrail extends StatelessWidget {
   final int activeStep;
   const _StepTrail({required this.activeStep});

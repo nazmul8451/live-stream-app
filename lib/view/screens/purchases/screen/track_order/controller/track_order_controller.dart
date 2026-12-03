@@ -616,7 +616,7 @@ class TrackOrderController extends GetxController {
 
   // ── Refunds ───────────────────────────────────────────────────────────────
   //
-  // A buyer asks ARIES for a refund; ARIES decides and only then does Stripe
+  // A buyer asks AREIS for a refund; AREIS decides and only then does Stripe
   // reverse the charge. Nothing here moves money.
 
   final RxBool isSubmittingRefund = false.obs;
@@ -674,7 +674,7 @@ class TrackOrderController extends GetxController {
         refundStatus.value = 'pending';
         showAppSnackbar(
           "Refund Requested",
-          "ARIES will review your request and let you know the outcome.",
+          "AREIS will review your request and let you know the outcome.",
           snackPosition: SnackPosition.BOTTOM,
           backgroundColor: const Color(0xFF22C55E),
           colorText: Colors.white,

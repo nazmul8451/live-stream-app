@@ -203,8 +203,8 @@ class OrderHistoryView extends StatelessWidget {
               SizedBox(height: 12.h),
               Text(
                 hasPayout
-                    ? 'Payout figures come from your Stripe balance. Earnings are after the ARIES fee.'
-                    : 'Earnings are after the ARIES fee. In progress means the buyer has not received the item yet.',
+                    ? 'Payout figures come from your Stripe balance. Earnings are after the AREIS fee.'
+                    : 'Earnings are after the AREIS fee. In progress means the buyer has not received the item yet.',
                 style: TextStyle(color: _faint, fontSize: 11.sp, height: 1.4),
               ),
             ],
@@ -318,7 +318,7 @@ class OrderHistoryView extends StatelessWidget {
         ? [
             if (row.isTrade) 'Cash received' else if (row.kind == 'giveaway') 'Giveaway, no charge' else 'Sale ${money(row.itemPrice)}',
             if (row.shipping > 0) 'Shipping ${money(row.shipping)}',
-            if (!row.isTrade && row.kind != 'giveaway') 'ARIES fee ${money(-(row.ariesFee ?? 0))}',
+            if (!row.isTrade && row.kind != 'giveaway') 'AREIS fee ${money(-(row.ariesFee ?? 0))}',
           ]
         : [
             if (row.kind == 'giveaway') 'Giveaway win' else 'Item ${money(row.itemPrice)}',

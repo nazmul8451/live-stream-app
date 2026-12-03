@@ -261,7 +261,7 @@ class SellerOnboardingController extends GetxController {
     if (uri == null) return;
     _awaitingStripe = true;
     // Inside the app (Safari sheet on iPhone, Custom Tab on Android), so the
-    // seller never leaves ARIES; the external browser is only a fallback.
+    // seller never leaves AREIS; the external browser is only a fallback.
     var opened = false;
     try {
       opened = await launchUrl(uri, mode: LaunchMode.inAppBrowserView);

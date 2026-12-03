@@ -133,8 +133,8 @@ class _StageHeader extends StatelessWidget {
       'awaiting_payment' => c.iHavePaid
           ? ('Waiting for the other trader', 'You have paid. Shipping starts once they pay too.')
           : ('Payment needed', 'Both traders pay their fee and shipping before anything ships.'),
-      'awaiting_shipment' => ('Ship your item to ARIES', 'Print your label and drop the package at USPS.'),
-      'in_authentication' => ('Being authenticated', 'ARIES is checking the items.'),
+      'awaiting_shipment' => ('Ship your item to AREIS', 'Print your label and drop the package at USPS.'),
+      'in_authentication' => ('Being authenticated', 'AREIS is checking the items.'),
       'shipping_back' => ('On its way to you', 'Everything passed authentication.'),
       'completed' => ('Trade complete', 'The items are now yours.'),
       'cancelled' => ('Trade cancelled', c.trade.value?['cancelReason']?.toString() ?? ''),
@@ -166,7 +166,7 @@ class _Steps extends StatelessWidget {
   final TradeStatusController c;
 
   static const _order = ['awaiting_payment', 'awaiting_shipment', 'in_authentication', 'shipping_back', 'completed'];
-  static const _names = ['Payment','Shipped to ARIES', 'Authenticated', 'Shipped to you', 'Complete'];
+  static const _names = ['Payment','Shipped to AREIS', 'Authenticated', 'Shipped to you', 'Complete'];
 
   @override
   Widget build(BuildContext context) {
@@ -269,7 +269,7 @@ class _ActionCard extends StatelessWidget {
             Text('Pay your side', style: TextStyle(color: Colors.white, fontSize: 16.sp, fontWeight: FontWeight.w700)),
             SizedBox(height: 6.h),
             Text(
-              '4% of what you put in${c.myCash > 0 ? ' (items + cash)' : ''}, a \$2 packing fee, and your shipping to ARIES and back.'
+              '4% of what you put in${c.myCash > 0 ? ' (items + cash)' : ''}, a \$2 packing fee, and your shipping to AREIS and back.'
               '${due != null ? ' Pay by ${_fmtDate(due)}.' : ''}',
               style: TextStyle(color: Colors.white70, fontSize: 13.sp, height: 1.4),
             ),
@@ -289,7 +289,7 @@ class _ActionCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(delivered ? 'ARIES received your item' : 'Your shipping label',
+            Text(delivered ? 'AREIS received your item' : 'Your shipping label',
                 style: TextStyle(color: Colors.white, fontSize: 16.sp, fontWeight: FontWeight.w700)),
             SizedBox(height: 6.h),
             if (!delivered && shipBy != null)
@@ -444,7 +444,7 @@ class _Receipt extends StatelessWidget {
               row(p['feeForfeited'] == true ? 'Trade fee (4%, kept)' : 'Trade fee (4%)', p['feeNet']),
               if (((p['cashNet'] as num?) ?? 0) > 0) row('Cash added', p['cashNet']),
               row('Packing material', p['materialFee']),
-              row('Shipping to ARIES', p['inboundLabel']),
+              row('Shipping to AREIS', p['inboundLabel']),
               row('Shipping back to you', p['outboundLabel']),
               if (processing > 0) row('Card processing', processing),
               Divider(color: Colors.white10, height: 16.h),

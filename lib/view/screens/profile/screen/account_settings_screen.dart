@@ -981,7 +981,7 @@ class AccountSettingsScreen extends StatelessWidget {
             validationError.value = "";
           } else if (code.toUpperCase() == "OG" || code.toUpperCase() == "TEST" || code.toUpperCase() == "CULTURE") {
             isVerified.value = true;
-            verifiedPartner.value = "CultureCards (Partner)";
+            verifiedPartner.value = "AREIS (Partner)";
             validationError.value = "";
           } else {
             isVerified.value = false;
@@ -991,7 +991,7 @@ class AccountSettingsScreen extends StatelessWidget {
         } else {
           if (code.toUpperCase() == "OG" || code.toUpperCase() == "TEST" || code.toUpperCase() == "CULTURE") {
             isVerified.value = true;
-            verifiedPartner.value = "CultureCards (Partner)";
+            verifiedPartner.value = "AREIS (Partner)";
             validationError.value = "";
           } else {
             isVerified.value = false;
@@ -1002,7 +1002,7 @@ class AccountSettingsScreen extends StatelessWidget {
       } catch (e) {
         if (code.toUpperCase() == "OG" || code.toUpperCase() == "TEST" || code.toUpperCase() == "CULTURE") {
           isVerified.value = true;
-          verifiedPartner.value = "CultureCards (Partner)";
+          verifiedPartner.value = "AREIS (Partner)";
           validationError.value = "";
         } else {
           isVerified.value = false;

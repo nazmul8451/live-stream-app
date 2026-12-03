@@ -48,7 +48,7 @@ export default function SoldItemsPage() {
 }
 
 /**
- * Everything this seller has sold, with what they keep after the ARIES fee,
+ * Everything this seller has sold, with what they keep after the AREIS fee,
  * and the shipping step for each order: buy the label, print it, void it if
  * plans change, or mark it shipped with your own tracking.
  */
@@ -66,7 +66,7 @@ function SoldItems() {
     <Container className="pb-16">
       <PageHeader
         title="Sold items"
-        description="What you sold, what you keep after the ARIES fee, and what still needs to ship."
+        description="What you sold, what you keep after the AREIS fee, and what still needs to ship."
         action={
           <span className="flex gap-4">
             <Link href="/sell/shows" className="text-sm font-medium text-accent hover:underline">

@@ -21,7 +21,7 @@ export function AuthShowcase() {
         <ul className="mt-10 grid max-w-lg gap-x-8 gap-y-3 sm:grid-cols-2">
           <Point icon={<IconShield size={16} />}>Payment held until delivery</Point>
           <Point icon={<IconTruck size={16} />}>Tracked shipping</Point>
-          <Point icon={<IconSwap size={16} />}>Refunds reviewed by ARIES</Point>
+          <Point icon={<IconSwap size={16} />}>Refunds reviewed by AREIS</Point>
           <Point icon={<IconGavel size={16} />}>Sellers verified through Stripe</Point>
         </ul>
       </div>

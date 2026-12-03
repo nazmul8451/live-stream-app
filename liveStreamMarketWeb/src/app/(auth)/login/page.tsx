@@ -112,7 +112,7 @@ function LoginForm() {
       </form>
 
       <p className="mt-8 text-center text-sm text-ink-muted">
-        New to ARIES?{" "}
+        New to AREIS?{" "}
         <Link
           href="/signup"
           className="rounded-md font-medium text-accent transition-colors hover:text-accent/80 focus-visible:outline-2 focus-visible:outline-accent"

@@ -112,7 +112,7 @@ class SignUpController extends GetxController {
           promoErrorMessage.value = "";
         } else if (cleanCode == "OG" || cleanCode == "TEST" || cleanCode == "CULTURE") {
           isPromoValid.value = true;
-          promoPartnerName.value = "CultureCards (Partner)";
+          promoPartnerName.value = "AREIS (Partner)";
           promoErrorMessage.value = "";
         } else {
           isPromoValid.value = false;
@@ -122,7 +122,7 @@ class SignUpController extends GetxController {
       } else {
         if (cleanCode == "OG" || cleanCode == "TEST" || cleanCode == "CULTURE") {
           isPromoValid.value = true;
-          promoPartnerName.value = "CultureCards (Partner)";
+          promoPartnerName.value = "AREIS (Partner)";
           promoErrorMessage.value = "";
         } else {
           isPromoValid.value = false;
@@ -138,7 +138,7 @@ class SignUpController extends GetxController {
     } catch (e) {
       if (cleanCode == "OG" || cleanCode == "TEST" || cleanCode == "CULTURE") {
         isPromoValid.value = true;
-        promoPartnerName.value = "CultureCards (Partner)";
+        promoPartnerName.value = "AREIS (Partner)";
         promoErrorMessage.value = "";
       } else {
         isPromoValid.value = false;

@@ -1259,7 +1259,7 @@ class TrackOrderScreen extends StatelessWidget {
             );
           }),
 
-        // BUYER ONLY: refund request. ARIES reviews it; nothing is reversed
+        // BUYER ONLY: refund request. AREIS reviews it; nothing is reversed
         // until an admin approves.
         if (controller.isBuyer) ...[
           SizedBox(height: 10.h),
@@ -1270,7 +1270,7 @@ class TrackOrderScreen extends StatelessWidget {
               return _refundNotice(
                 icon: Icons.hourglass_top_rounded,
                 color: const Color(0xFFFFB800),
-                text: 'Refund request under review by ARIES.',
+                text: 'Refund request under review by AREIS.',
               );
             }
             if (status == 'approved') {
@@ -1284,7 +1284,7 @@ class TrackOrderScreen extends StatelessWidget {
               return _refundNotice(
                 icon: Icons.error_outline_rounded,
                 color: const Color(0xFFF43F5E),
-                text: 'Refund could not be processed. ARIES is looking into it.',
+                text: 'Refund could not be processed. AREIS is looking into it.',
               );
             }
 
@@ -2142,7 +2142,7 @@ class TrackOrderScreen extends StatelessWidget {
               ),
               SizedBox(height: 6.h),
               Text(
-                'ARIES reviews every request. Nothing is charged back to the '
+                'AREIS reviews every request. Nothing is charged back to the '
                 'seller until it is approved.',
                 style: TextStyle(
                   color: Colors.white54,

@@ -165,7 +165,7 @@ class PaymentMethodsScreen extends StatelessWidget {
                             ),
                             SizedBox(height: 4.h),
                             Text(
-                              "CultureCards never stores your card number or CVC. Your information is tokenized and stored directly on Stripe's encrypted vault for instant 1-tap checkout.",
+                              "AREIS never stores your card number or CVC. Your information is tokenized and stored directly on Stripe's encrypted vault for instant 1-tap checkout.",
                               style: TextStyle(
                                 color: Colors.white54,
                                 fontSize: 11.5.sp,

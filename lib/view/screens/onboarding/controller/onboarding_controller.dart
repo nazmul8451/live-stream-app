@@ -19,7 +19,7 @@ class OnboardingController extends GetxController {
     OnboardingModel(
       image: null,
       title: "Trade with confidence",
-      subtitle: "Every trade goes through ARIES. We check both items before they reach the other trader.",
+      subtitle: "Every trade goes through AREIS. We check both items before they reach the other trader.",
     ),
     OnboardingModel(
       image: AppImages.onboarding1,

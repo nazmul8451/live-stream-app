@@ -2,12 +2,12 @@ import Link from "next/link";
 import { legalPaths } from "@/lib/endpoints";
 import { cn } from "@/lib/cn";
 
-/** The ARIES wordmark with the app's logo mark. */
+/** The AREIS wordmark with the app's logo mark. */
 export function Logo({ className, href = "/" }: { className?: string; href?: string }) {
   return (
     <Link
       href={href}
-      aria-label="ARIES home"
+      aria-label="AREIS home"
       className={cn(
         "flex shrink-0 items-center gap-2 rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent",
         className,
@@ -16,7 +16,7 @@ export function Logo({ className, href = "/" }: { className?: string; href?: str
       {/* The app's own logo (assets/images/app_img.png), cropped to its mark. */}
       {/* eslint-disable-next-line @next/next/no-img-element -- small static asset */}
       <img src="/brand/aries-mark.jpg" alt="" width={32} height={32} className="size-8 rounded-full ring-1 ring-white/10" />
-      <span className="text-xl font-bold tracking-[0.02em] text-white">ARIES</span>
+      <span className="text-xl font-bold tracking-[0.02em] text-white">AREIS</span>
     </Link>
   );
 }
@@ -99,7 +99,7 @@ export function SiteFooter({ className }: { className?: string }) {
       </div>
       <div className="border-t border-hairline">
         <p className="mx-auto w-full max-w-[1440px] px-4 py-5 text-xs text-ink-dim sm:px-6 lg:px-10">
-          © ARIES. Payments are processed by Stripe.
+          © AREIS. Payments are processed by Stripe.
         </p>
       </div>
     </footer>

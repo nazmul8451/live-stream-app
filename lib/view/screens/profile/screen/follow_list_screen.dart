@@ -204,7 +204,7 @@ class _ListView extends StatelessWidget {
                     contentPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 4.h),
                     leading: UserAvatar(imageUrl: (u['profile'] ?? u['image'])?.toString(), radius: 22.r),
                     title: Text(
-                      display.isNotEmpty ? display : (username.isNotEmpty ? username : 'ARIES member'),
+                      display.isNotEmpty ? display : (username.isNotEmpty ? username : 'AREIS member'),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(color: Colors.white, fontSize: 15.sp, fontWeight: FontWeight.w700),

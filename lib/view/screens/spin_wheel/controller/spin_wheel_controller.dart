@@ -47,14 +47,14 @@ class SpinWheelController extends GetxController with GetSingleTickerProviderSta
     ),
     SpinReward(
       title: "Free Express Shipping",
-      description: "Valid for 1 upcoming CultureCards order.",
+      description: "Valid for 1 upcoming AREIS order.",
       icon: Icons.local_shipping_rounded,
       color: Color(0xFF22C55E),
       type: 'shipping',
     ),
     SpinReward(
       title: "500 Reward Points",
-      description: "Added to your CultureCards reward balance.",
+      description: "Added to your AREIS reward balance.",
       icon: Icons.monetization_on_rounded,
       color: Color(0xFFF59E0B),
       type: 'points',

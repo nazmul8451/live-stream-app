@@ -144,7 +144,7 @@ class MyTradesScreen extends GetView<MyTradesController> {
       case 'awaiting_payment':
         return ('Payment needed', amber);
       case 'awaiting_shipment':
-        return ('Ship your item to ARIES', accent);
+        return ('Ship your item to AREIS', accent);
       case 'in_authentication':
         return ('Being authenticated', accent);
       case 'shipping_back':

@@ -19,8 +19,8 @@ const mono = JetBrains_Mono({
 
 export const metadata: Metadata = {
   title: {
-    default: "ARIES — Live collectible auctions and trades",
-    template: "%s · ARIES",
+    default: "AREIS — Live collectible auctions and trades",
+    template: "%s · AREIS",
   },
   description:
     "Buy, sell and trade collectibles. Watch live auctions, make offers and swap cards with verified sellers.",

@@ -42,7 +42,7 @@ export default function SellerRefundsPage() {
 
 /**
  * The seller's side of refunds: what buyers have asked for on their sales and
- * any card chargebacks. ARIES decides refunds; an approved one comes out of
+ * any card chargebacks. AREIS decides refunds; an approved one comes out of
  * the seller's Stripe balance, so this is where they see why.
  */
 function SellerRefunds() {
@@ -56,7 +56,7 @@ function SellerRefunds() {
     <Container className="pb-16">
       <PageHeader
         title="Refunds and disputes"
-        description="Buyers ask ARIES for refunds; ARIES reviews each one. An approved refund is taken from your Stripe balance."
+        description="Buyers ask AREIS for refunds; AREIS reviews each one. An approved refund is taken from your Stripe balance."
         action={
           <Link href="/sell/sold" className="text-sm font-medium text-accent hover:underline">
             Sold items
@@ -141,7 +141,7 @@ function RequestRow({ request }: { request: RefundRequest }) {
       {request.details ? (
         <p className="rounded-xl bg-white/[0.03] px-4 py-3 text-[13px] leading-relaxed text-ink-muted">“{request.details}”</p>
       ) : null}
-      {request.decisionNote ? <p className="text-xs text-ink-dim">ARIES: {request.decisionNote}</p> : null}
+      {request.decisionNote ? <p className="text-xs text-ink-dim">AREIS: {request.decisionNote}</p> : null}
     </Card>
   );
 }

@@ -149,7 +149,7 @@ class BidShwapScreen extends GetView<BidShwapController> {
               onChanged: (value) => controller.searchQuery.value = value,
               style: TextStyle(color: Colors.white, fontSize: 16.sp),
               decoration: InputDecoration(
-                hintText: "Search deals & more",
+                hintText: "Search items or sellers",
                 hintStyle: TextStyle(color: Colors.white38, fontSize: 16.sp),
                 border: InputBorder.none,
               ),

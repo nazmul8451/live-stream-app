@@ -1252,7 +1252,7 @@ class TradeDetailsScreen extends GetView<TradeDetailsController> {
       ),
       (
         Icons.undo_rounded,
-        'Refunds reviewed by ARIES',
+        'Refunds reviewed by AREIS',
         "If something's wrong, request a refund from your order.",
       ),
     ];

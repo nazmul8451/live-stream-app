@@ -46,7 +46,7 @@ class ApiUrl {
       "/seller/stripe/dashboard-link";
   static const String sellerEarnings = "/seller/earnings";
 
-  // Refunds (buyer requests, ARIES decides)
+  // Refunds (buyer requests, AREIS decides)
   static const String refundRequest = "/refunds/request";
   static const String myRefundRequests = "/refunds/my-requests";
   static const String sellerRefundRequests = "/refunds/seller-requests";

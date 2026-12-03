@@ -170,7 +170,7 @@ class _Photo extends StatelessWidget {
   }
 }
 
-/// Two cards swapping, with the ARIES check between them: what a trade is,
+/// Two cards swapping, with the AREIS check between them: what a trade is,
 /// without pretending to show a real trade.
 class _TradeIllustration extends StatelessWidget {
   const _TradeIllustration();
@@ -255,7 +255,7 @@ class _TradeIllustration extends StatelessWidget {
                 Icon(Icons.verified_rounded, color: const Color(0xFF4ADE80), size: 16.sp),
                 SizedBox(width: 6.w),
                 Text(
-                  "Checked by ARIES",
+                  "Checked by AREIS",
                   style: TextStyle(color: const Color(0xFF4ADE80), fontSize: 13.sp, fontWeight: FontWeight.w600),
                 ),
               ],

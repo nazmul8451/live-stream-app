@@ -602,10 +602,10 @@ class ProfileController extends GetxController {
       } else if (trimmed.toUpperCase() == "OG" || trimmed.toUpperCase() == "TEST" || trimmed.toUpperCase() == "CULTURE") {
         // Fallback for demo testing when backend database hasn't seeded partner records yet
         promoCode.value = trimmed.toUpperCase();
-        partnerName.value = "CultureCards (Partner)";
+        partnerName.value = "AREIS (Partner)";
         showAppSnackbar(
           "Promo Code Applied! 🎉",
-          "You are now linked to partner: CultureCards",
+          "You are now linked to partner: AREIS",
           backgroundColor: const Color(0xFF22C55E),
           colorText: Colors.white,
           snackPosition: SnackPosition.BOTTOM,
