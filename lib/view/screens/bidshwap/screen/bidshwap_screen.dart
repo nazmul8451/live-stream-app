@@ -137,10 +137,10 @@ class BidShwapScreen extends GetView<BidShwapController> {
 
   Widget _buildSearchBar(BuildContext context) {
     return Container(
-      height: 60.h,
+      height: 52.h,
       decoration: BoxDecoration(
         color: const Color(0xFF161622),
-        borderRadius: BorderRadius.circular(30.r),
+        borderRadius: BorderRadius.circular(14.r),
         border: Border.all(color: Colors.white.withOpacity(0.08)),
       ),
       padding: EdgeInsets.symmetric(horizontal: 20.w),
@@ -224,7 +224,7 @@ class BidShwapScreen extends GetView<BidShwapController> {
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: isSelected ? const Color(0xFF8B9BFF) : const Color(0xFF1E1E2C),
-                    borderRadius: BorderRadius.circular(22.r),
+                    borderRadius: BorderRadius.circular(12.r),
                   ),
                   child: Text(
                     controller.filters[index],

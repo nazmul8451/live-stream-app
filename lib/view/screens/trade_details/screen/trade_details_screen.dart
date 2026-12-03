@@ -186,7 +186,7 @@ class TradeDetailsScreen extends GetView<TradeDetailsController> {
                           _buildTradeBox(
                             title: "Looking for",
                             name: lookingFor.isNotEmpty ? lookingFor : "Items of similar value",
-                            subName: estValue.toString().isNotEmpty ? "Est. Value: \$$estValue" : "Open to offers",
+                            subName: (num.tryParse(estValue.toString()) ?? 0) > 0 ? "Est. value \$$estValue" : "Open to offers",
                             isOffering: false,
                             badge: targetCategory.isNotEmpty ? targetCategory : (allowTrade == true ? "Any category" : null),
                           ),
@@ -717,7 +717,7 @@ class TradeDetailsScreen extends GetView<TradeDetailsController> {
 
     if (category.isNotEmpty) specs.add(_SpecItem("Category", category, Icons.category_outlined));
     if (condition.isNotEmpty) specs.add(_SpecItem("Condition", condition, Icons.stars_outlined));
-    if (estValue != null && estValue.toString().isNotEmpty) specs.add(_SpecItem("Est. value", "\$$estValue", Icons.attach_money_rounded));
+    if ((num.tryParse(estValue?.toString() ?? '') ?? 0) > 0) specs.add(_SpecItem("Est. value", "\$$estValue", Icons.attach_money_rounded));
     if (buyNowPrice != null && double.tryParse(buyNowPrice.toString()) != null && double.parse(buyNowPrice.toString()) > 0)
       specs.add(_SpecItem("Buy now price", "\$$buyNowPrice", Icons.shopping_bag_outlined));
     

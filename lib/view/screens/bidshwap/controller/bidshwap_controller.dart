@@ -173,12 +173,12 @@ class BidShwapController extends GetxController {
     final Map<String, dynamic>? sellerMap =
         seller is Map ? Map<String, dynamic>.from(seller) : null;
 
-    final String name = (sellerMap?['username'] ??
-            sellerMap?['fullName'] ??
-            sellerMap?['name'] ??
-            "Collector")
-        .toString()
-        .trim();
+    // "@handle" only for a real username; a display name is shown as is
+    // ("Local Seller", not "@Local Seller").
+    final String handle = (sellerMap?['username'] ?? '').toString().replaceAll('@', '').trim();
+    final String name = handle.isNotEmpty
+        ? '@$handle'
+        : (sellerMap?['fullName'] ?? sellerMap?['name'] ?? 'Collector').toString().trim();
 
     final dynamic rawRating = sellerMap?['rating'] ?? sellerMap?['averageRating'];
     final double? parsedRating =
@@ -249,7 +249,7 @@ class BidShwapController extends GetxController {
     }
 
     return TradeModel(
-      userName: name.startsWith('@') ? name : "@$name",
+      userName: name,
       userAvatar: avatarUrl,
       userRating: rating,
       tradesCount: tradesCountStr,

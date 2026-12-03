@@ -61,7 +61,7 @@ class MessagesScreen extends GetView<MessagesController> {
                         // Filters
                         _buildFilters(),
                         
-                        SizedBox(height: 32.h),
+                        SizedBox(height: 20.h),
                         
                         if (SharePrefsHelper.isGuest || SharePrefsHelper.getString(SharePrefsHelper.accessTokenKey).isEmpty)
                           _buildGuestMessagesView()
@@ -72,16 +72,16 @@ class MessagesScreen extends GetView<MessagesController> {
                             return Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                _buildSectionHeader("Updates"),
-                                SizedBox(height: 16.h),
-                                _buildUpdateCardShimmer(),
-                                _buildUpdateCardShimmer(),
-                                SizedBox(height: 24.h),
                                 _buildSectionHeader("Chats"),
                                 SizedBox(height: 16.h),
                                 _buildMessageRowShimmer(),
                                 _buildMessageRowShimmer(),
                                 _buildMessageRowShimmer(),
+                                SizedBox(height: 24.h),
+                                _buildSectionHeader("Updates"),
+                                SizedBox(height: 16.h),
+                                _buildUpdateCardShimmer(),
+                                _buildUpdateCardShimmer(),
                               ],
                             );
                           }
@@ -143,21 +143,6 @@ class MessagesScreen extends GetView<MessagesController> {
                           return Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              if (updates.isNotEmpty) ...[
-                                _buildSectionHeader("Updates", badge: newUpdatesCount > 0 ? "$newUpdatesCount new" : null),
-                                SizedBox(height: 16.h),
-                                ...updates.map((up) => _buildUpdateCard(
-                                  name: up['name'] ?? '',
-                                  message: up['message'] ?? '',
-                                  time: up['time'] ?? '',
-                                  hasNew: up['hasNew'] == true,
-                                  avatar: up['avatar'] ?? '',
-                                  tags: List<String>.from(up['tags'] ?? []),
-                                  itemData: up,
-                                )),
-                                SizedBox(height: 32.h),
-                              ],
-
                               if (chats.isNotEmpty) ...[
                                 _buildSectionHeader("Chats"),
                                 SizedBox(height: 16.h),
@@ -169,6 +154,20 @@ class MessagesScreen extends GetView<MessagesController> {
                                   isSpecial: ch['isSpecial'] == true,
                                   avatar: ch['avatar'] ?? '',
                                   participantId: ch['participantId'] ?? '',
+                                )),
+                                if (updates.isNotEmpty) SizedBox(height: 28.h),
+                              ],
+                              if (updates.isNotEmpty) ...[
+                                _buildSectionHeader("Updates", badge: newUpdatesCount > 0 ? "$newUpdatesCount new" : null),
+                                SizedBox(height: 16.h),
+                                ...updates.map((up) => _buildUpdateCard(
+                                  name: up['name'] ?? '',
+                                  message: up['message'] ?? '',
+                                  time: up['time'] ?? '',
+                                  hasNew: up['hasNew'] == true,
+                                  avatar: up['avatar'] ?? '',
+                                  tags: List<String>.from(up['tags'] ?? []),
+                                  itemData: up,
                                 )),
                               ],
                             ],
@@ -396,8 +395,8 @@ class MessagesScreen extends GetView<MessagesController> {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                _buildUserAvatar(avatar, 48.r),
-                SizedBox(width: 16.w),
+                _updateIcon(type, avatar),
+                SizedBox(width: 12.w),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -428,6 +427,8 @@ class MessagesScreen extends GetView<MessagesController> {
                         SizedBox(height: 6.h),
                         Text(
                           message,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
                           style: TextStyle(color: Colors.white70, fontSize: 13.sp, fontWeight: FontWeight.w500, height: 1.3),
                         ),
                       ],
@@ -436,34 +437,55 @@ class MessagesScreen extends GetView<MessagesController> {
                 ),
               ],
             ),
-            SizedBox(height: 14.h),
-            Row(
-              children: [
-                SizedBox(width: 64.w),
-                ...tags.map((tag) {
-                  final isAuction = tag.toUpperCase().contains('AUCTION');
-                  return Container(
-                    margin: EdgeInsets.only(right: 8.w),
-                    padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(isAuction ? 0.08 : 0.05),
-                      borderRadius: BorderRadius.circular(6.r),
-                    ),
-                    child: Text(
-                      _sentence(tag),
-                      style: TextStyle(
-                        color: Colors.white60,
-                        fontSize: 12.sp,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-                  );
-                }),
-              ],
-            ),
           ],
         ),
       ),
+    );
+  }
+
+  /// A product photo when the update has one, otherwise an icon for the kind
+  /// of event (order, auction, trade...) instead of a blank person avatar.
+  Widget _updateIcon(String type, String avatar) {
+    final size = 42.r;
+    final fallback = _eventIcon(type, size);
+    if (avatar.startsWith('http')) {
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(12.r),
+        child: Image.network(
+          avatar,
+          width: size,
+          height: size,
+          fit: BoxFit.cover,
+          errorBuilder: (_, __, ___) => fallback,
+        ),
+      );
+    }
+    return fallback;
+  }
+
+  Widget _eventIcon(String type, double size) {
+    final t = type.toUpperCase();
+    final IconData icon = t.contains('AUCTION') || t.contains('BID')
+        ? Icons.gavel_rounded
+        : t.contains('TRADE') || t.contains('OFFER')
+            ? Icons.swap_horiz_rounded
+            : t.contains('ORDER') || t.contains('PURCHASE') || t.contains('SHIP')
+                ? Icons.local_shipping_outlined
+                : t.contains('PAY') || t.contains('REFUND')
+                    ? Icons.receipt_long_outlined
+                    : t.contains('LIVE') || t.contains('STREAM')
+                        ? Icons.videocam_outlined
+                        : t.contains('FOLLOW')
+                            ? Icons.person_add_alt_1_outlined
+                            : Icons.notifications_none_rounded;
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: const Color(0xFF8B9BFF).withOpacity(0.12),
+        borderRadius: BorderRadius.circular(12.r),
+      ),
+      child: Icon(icon, color: const Color(0xFF8B9BFF), size: 20.sp),
     );
   }
 
@@ -689,8 +711,4 @@ class MessagesScreen extends GetView<MessagesController> {
     );
   }
 
-  static String _sentence(String t) {
-    final x = t.trim().toLowerCase().replaceAll('_', ' ');
-    return x.isEmpty ? x : x[0].toUpperCase() + x.substring(1);
-  }
 }
