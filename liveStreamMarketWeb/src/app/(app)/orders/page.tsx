@@ -15,7 +15,7 @@ import { cn } from "@/lib/cn";
 import { formatMoney, timeAgo } from "@/lib/format";
 import { orders, wins as winsApi } from "@/lib/resources";
 import { UnpaidWinsSection } from "@/components/orders/UnpaidWins";
-import { displayName, refObject, type Order } from "@/lib/types";
+import { displayName, hasDeliveryAddress, refObject, type Order } from "@/lib/types";
 
 const DELIVERY_TONE: Record<string, "neutral" | "accent" | "success" | "danger"> = {
   pending: "accent",
@@ -163,7 +163,11 @@ function OrderRow({ order }: { order: Order }) {
           {order.paymentStatus !== "paid" ? (
             <Badge tone="danger">{order.paymentStatus}</Badge>
           ) : null}
-          {order.purchaseType === "auction_win" ? <Badge>Auction win</Badge> : null}
+          {order.purchaseType === "auction_win" && !order.isGiveaway ? <Badge>Auction win</Badge> : null}
+          {order.isGiveaway ? <Badge tone="violet">Giveaway</Badge> : null}
+          {order.deliveryStatus === "pending" && !order.shipment?.shipmentId && !hasDeliveryAddress(order.shippingAddress) ? (
+            <Badge tone="warning">Add address</Badge>
+          ) : null}
           {order.trackingDetails?.trackingNumber ? (
             <span className="text-[11px] font-medium text-ink-dim">
               {order.trackingDetails.carrier ?? "Tracking"}{" "}

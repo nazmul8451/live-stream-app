@@ -363,6 +363,8 @@ export interface Order {
     carrier?: string;
     service?: string;
     labelCost?: number;
+    /** Bought with a test key (or the mock provider): printable, but not real postage. */
+    test?: boolean;
     trackingStatus?: string;
     purchasedAt?: string;
     refundedAt?: string;
@@ -454,6 +456,8 @@ export interface UnpaidWin {
 
 /** One box to pack after a show: everything one buyer paid for, under one label. */
 export interface ShowShipment {
+  /** No order in this box has a real delivery address yet; the buyer must add one first. */
+  needsAddress?: boolean;
   /** The order that carries the label; the rest ship bundled with it. */
   orderId: string;
   buyerName: string;
@@ -627,4 +631,18 @@ export function refObject<T extends { _id: string }>(
 export function displayName(user: UserSummary | undefined): string {
   if (!user) return "Unknown";
   return user.fullName?.trim() || user.name?.trim() || user.username?.trim() || "Unknown";
+}
+
+const ADDRESS_PLACEHOLDER = /^(n\/a|pending\b.*|0+)$/i;
+
+/**
+ * True when an order's delivery address is real enough for a label. A giveaway
+ * or auction win without a saved address starts with "N/A" (or older "Pending")
+ * fields; the backend refuses a label for those, using the same rule.
+ */
+export function hasDeliveryAddress(address?: Order["shippingAddress"]): boolean {
+  return (["street", "city", "state", "postalCode"] as const).every((key) => {
+    const value = String(address?.[key] ?? "").trim();
+    return value.length > 0 && !ADDRESS_PLACEHOLDER.test(value);
+  });
 }

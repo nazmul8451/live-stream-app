@@ -69,6 +69,8 @@ interface Win {
   /** Pending payment record; pays on /orders/pay/:id instead of Stripe's page. */
   paymentId?: string;
   autoPaid?: boolean;
+  /** A giveaway prize: a $0 order that may still need the winner's address. */
+  giveaway?: { orderId?: string; needsAddress?: boolean };
 }
 
 /* ------------------------------------------------------------------------ */
@@ -253,7 +255,15 @@ export function LiveRoom({ streamId }: { streamId: string }) {
           likedByMe: false,
           kind: "system",
         });
-        if (mine) setBanner(`You won the giveaway: ${p.prizeName}. Check Purchases for shipping.`);
+      }),
+      onAny(STREAM_EVENTS.giveawayWon, (payload) => {
+        const p = payload as { prizeName?: string; orderId?: string | null; needsAddress?: boolean } | null;
+        if (!p?.prizeName) return;
+        setWin({
+          title: p.prizeName,
+          amount: 0,
+          giveaway: { orderId: p.orderId ?? undefined, needsAddress: p.needsAddress },
+        });
       }),
       onAny(STREAM_EVENTS.spinResult, (payload) => {
         // The server sends `winningItem`, `items` and `winningIndex`; older builds sent `prize`.
@@ -1052,9 +1062,13 @@ function WinCard({ win, onClose }: { win: Win; onClose: () => void }) {
     <div className="space-y-3 rounded-2xl border border-success/40 bg-success/[0.08] p-4">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="text-sm font-medium text-ink">You won {win.title}</p>
+          <p className="text-sm font-medium text-ink">You won {win.title}{win.giveaway ? " in the giveaway" : ""}</p>
           <p className="pt-0.5 text-xs text-ink-muted">
-            {win.autoPaid
+            {win.giveaway
+              ? win.giveaway.needsAddress
+                ? "It's free. Add your delivery address so the seller can ship it."
+                : "It's free and ships to your saved address."
+              : win.autoPaid
               ? `${formatMoney(win.amount)} was charged to your saved card. The order is in Purchases.`
               : `Winning bid ${formatMoney(win.amount)}. Complete payment to secure it.`}
           </p>
@@ -1064,7 +1078,17 @@ function WinCard({ win, onClose }: { win: Win; onClose: () => void }) {
         </button>
       </div>
       <div className="flex gap-2">
-        {win.paymentId && !win.autoPaid ? (
+        {win.giveaway?.orderId ? (
+          // A new tab, so the show keeps playing.
+          <a
+            href={`/orders/${win.giveaway.orderId}`}
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex h-9 items-center rounded-lg bg-accent px-4 text-[13px] font-medium text-[#0f1220] hover:bg-accent/90"
+          >
+            {win.giveaway.needsAddress ? "Add address" : "View order"}
+          </a>
+        ) : win.giveaway ? null : win.paymentId && !win.autoPaid ? (
           <ButtonLink href={`/orders/pay/${win.paymentId}`} size="sm">
             Pay {formatMoney(win.amount)}
           </ButtonLink>

@@ -35,7 +35,7 @@ function Shipping({ streamId }: { streamId: string }) {
   const show = data.data?.show;
   const boxes = data.data?.shipments ?? [];
   const awaiting = data.data?.awaitingPayment ?? [];
-  const toLabel = boxes.filter((b) => !b.labelUrl && (b.deliveryStatus ?? "pending") === "pending").length;
+  const toLabel = boxes.filter((b) => !b.labelUrl && !b.needsAddress && (b.deliveryStatus ?? "pending") === "pending").length;
   const revenue = boxes.reduce((sum, b) => sum + (b.total || 0), 0);
   const owed = awaiting.reduce((sum, w) => sum + (w.amount || 0), 0);
 
@@ -101,7 +101,7 @@ function Shipping({ streamId }: { streamId: string }) {
           ) : null}
 
           <section aria-labelledby="boxes" className="space-y-3">
-            <h2 id="boxes" className="text-[15px] font-semibold text-ink">Ready to ship · {boxes.length}</h2>
+            <h2 id="boxes" className="text-[15px] font-semibold text-ink">Boxes · {boxes.length}</h2>
             {boxes.length === 0 ? (
               <EmptyState
                 icon={<IconBox size={26} />}
@@ -130,6 +130,7 @@ function Shipping({ streamId }: { streamId: string }) {
             counterparty: { name: open.buyerName },
             date: show?.endedAt,
             boxItems: open.items,
+            needsAddress: open.needsAddress,
           }}
           onClose={() => setOpen(undefined)}
           onChanged={() => data.reload()}
@@ -156,6 +157,8 @@ function BoxCard({ box, onShip }: { box: ShowShipment; onShip: () => void }) {
             <Badge tone={status === "delivered" ? "success" : "accent"}>{status}</Badge>
           ) : box.labelUrl ? (
             <Badge tone="accent">Label ready</Badge>
+          ) : box.needsAddress ? (
+            <Badge tone="neutral">Waiting for address</Badge>
           ) : (
             <Badge tone="warning">Needs a label</Badge>
           )}
@@ -191,8 +194,8 @@ function BoxCard({ box, onShip }: { box: ShowShipment; onShip: () => void }) {
               Print label
             </a>
           ) : null}
-          <Button size="sm" variant={box.labelUrl || shipped ? "secondary" : "primary"} onClick={onShip}>
-            {shipped ? "Tracking" : box.labelUrl ? "Manage" : "Get label"}
+          <Button size="sm" variant={box.labelUrl || shipped || box.needsAddress ? "secondary" : "primary"} onClick={onShip}>
+            {shipped ? "Tracking" : box.labelUrl ? "Manage" : box.needsAddress ? "Details" : "Get label"}
           </Button>
         </span>
       </div>

@@ -13,13 +13,15 @@ import { mediaUrl } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { formatDateTime, formatMoney } from "@/lib/format";
 import { orders } from "@/lib/resources";
-import { displayName, refObject, type HistoryRow } from "@/lib/types";
+import { displayName, hasDeliveryAddress, refObject, type HistoryRow } from "@/lib/types";
 
 export type ShipDialogRow = Pick<HistoryRow, "title" | "ariesFee" | "net"> & {
   date?: string;
   counterparty?: { name?: string };
   /** A show's box: every item under this one label, listed instead of one order's money. */
   boxItems?: Array<{ title: string; soldPrice: number }>;
+  /** Set for a show's box (any order in it may carry the address); otherwise read from the order. */
+  needsAddress?: boolean;
 };
 
 const SERVICES = [
@@ -60,6 +62,8 @@ export function ShipDialog({
   const canBuy = paid && !hasLabel && delivery === "pending" && !order?.bundledWithOrderId;
   const canVoid = hasLabel && (shipment?.trackingStatus ?? "pre_transit") === "pre_transit";
   const canMarkShipped = paid && delivery === "pending";
+  // A giveaway winner (or a win with no saved address) has not said where it goes yet.
+  const waitingForAddress = !hasLabel && delivery === "pending" && (row.needsAddress ?? !hasDeliveryAddress(order?.shippingAddress));
 
   async function run(kind: "buy" | "void" | "mark", task: () => Promise<unknown>) {
     setBusy(kind);
@@ -106,11 +110,17 @@ export function ShipDialog({
           <div className="grid gap-3 sm:grid-cols-2">
             <Info title="Ship to">
               <p className="font-medium text-ink">{displayName(refObject(order.buyerId))}</p>
-              <p>{order.shippingAddress?.street}</p>
-              <p>
-                {[order.shippingAddress?.city, order.shippingAddress?.state, order.shippingAddress?.postalCode].filter(Boolean).join(", ")}
-              </p>
-              <p>{order.shippingAddress?.country}</p>
+              {waitingForAddress ? (
+                <p>No delivery address yet.</p>
+              ) : (
+                <>
+                  <p>{order.shippingAddress?.street}</p>
+                  <p>
+                    {[order.shippingAddress?.city, order.shippingAddress?.state, order.shippingAddress?.postalCode].filter(Boolean).join(", ")}
+                  </p>
+                  <p>{order.shippingAddress?.country}</p>
+                </>
+              )}
             </Info>
             {row.boxItems?.length ? (
               <Info title="In this box">
@@ -148,8 +158,10 @@ export function ShipDialog({
                   <p className="text-xs text-ink-dim">
                     {[shipment?.carrier, shipment?.service].filter(Boolean).join(" · ")}
                     {order.trackingDetails?.trackingNumber ? ` · ${order.trackingDetails.trackingNumber}` : ""}
-                    {shipment?.provider === "mock" ? " · sample label" : ""}
                   </p>
+                  {shipment?.test || shipment?.provider === "mock" ? (
+                    <p className="pt-1 text-xs font-medium text-gold">Test label, not real postage. Do not mail with it.</p>
+                  ) : null}
                 </div>
                 {order.shippingLabelUrl ? (
                   <a href={mediaUrl(order.shippingLabelUrl)} target="_blank" rel="noreferrer noopener" className="inline-flex h-9 items-center rounded-lg bg-accent px-3.5 text-[13px] font-semibold text-[#0f1220] hover:bg-[#9daaff]">
@@ -164,6 +176,10 @@ export function ShipDialog({
                 </Button>
               ) : null}
             </Card>
+          ) : canBuy && waitingForAddress ? (
+            <Alert tone="info">
+              Waiting for {row.counterparty?.name || "the buyer"} to add a delivery address. They have been asked to, and you get a notification when they do. Then you can get the label here.
+            </Alert>
           ) : canBuy ? (
             <Card className="space-y-3">
               <p className="text-sm font-semibold text-ink">Get a shipping label</p>
@@ -192,7 +208,7 @@ export function ShipDialog({
           ) : null}
 
           {/* Shipping it yourself */}
-          {canMarkShipped && !hasLabel ? (
+          {canMarkShipped && !hasLabel && !waitingForAddress ? (
             manual ? (
               <Card className="space-y-3">
                 <p className="text-sm font-semibold text-ink">Shipped it another way?</p>

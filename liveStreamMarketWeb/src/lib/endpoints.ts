@@ -68,6 +68,7 @@ export const endpoints = {
     shipFrom: "/shipping/ship-from",
     label: (orderId: string) => `/shipping/orders/${orderId}/label`,
     voidLabel: (orderId: string) => `/shipping/orders/${orderId}/label/void`,
+    orderAddress: (orderId: string) => `/shipping/orders/${orderId}/address`,
   },
 
   trades: {

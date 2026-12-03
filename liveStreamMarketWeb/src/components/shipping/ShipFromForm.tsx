@@ -14,7 +14,20 @@ const EMPTY: ShipFromAddress = { name: "", street1: "", street2: "", city: "", s
  * Where this seller's packages leave from. Carrier labels are bought against
  * it, so a label cannot be made until it is filled in.
  */
-export function ShipFromForm({ onSaved, submitLabel = "Save address" }: { onSaved?: (address: ShipFromAddress) => void; submitLabel?: string }) {
+export function ShipFromForm({
+  onSaved,
+  submitLabel = "Save address",
+  save = shipping.setShipFrom,
+  nameLabel = "Name on the label",
+  savedText = "Saved. Labels will ship from this address.",
+}: {
+  onSaved?: (address: ShipFromAddress) => void;
+  submitLabel?: string;
+  /** Where the address goes; the seller's ship-from by default. Prefilled from it either way. */
+  save?: (address: ShipFromAddress) => Promise<unknown>;
+  nameLabel?: string;
+  savedText?: string;
+}) {
   const current = useApi((signal) => shipping.shipFrom(signal), "ship-from");
   const [draft, setDraft] = useState<ShipFromAddress>();
   const [saving, setSaving] = useState(false);
@@ -42,7 +55,7 @@ export function ShipFromForm({ onSaved, submitLabel = "Save address" }: { onSave
         country: (value.country || "US").trim().toUpperCase(),
         phone: value.phone?.trim() || undefined,
       };
-      await shipping.setShipFrom(clean);
+      await save(clean);
       setSaved(true);
       setDraft(undefined);
       current.reload();
@@ -58,7 +71,7 @@ export function ShipFromForm({ onSaved, submitLabel = "Save address" }: { onSave
 
   return (
     <form onSubmit={submit} className="space-y-3">
-      <Field label="Name on the label" value={value.name} onChange={set("name")} autoComplete="name" required />
+      <Field label={nameLabel} value={value.name} onChange={set("name")} autoComplete="name" required />
       <Field label="Street address" value={value.street1} onChange={set("street1")} autoComplete="address-line1" required />
       <Field label="Apartment, suite (optional)" value={value.street2 ?? ""} onChange={set("street2")} autoComplete="address-line2" />
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-[1fr_90px_120px]">
@@ -68,7 +81,7 @@ export function ShipFromForm({ onSaved, submitLabel = "Save address" }: { onSave
       </div>
       <Field label="Phone (optional)" value={value.phone ?? ""} onChange={set("phone")} autoComplete="tel" type="tel" hint="Carriers call this if there is a problem with the package." />
       {error ? <Alert>{error}</Alert> : null}
-      {saved ? <Alert tone="success">Saved. Labels will ship from this address.</Alert> : null}
+      {saved ? <Alert tone="success">{savedText}</Alert> : null}
       <Button type="submit" loading={saving}>
         {submitLabel}
       </Button>

@@ -9,13 +9,14 @@ import { Alert, errorMessage } from "@/components/ui/Alert";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Badge, Card, EmptyState, Skeleton } from "@/components/ui/Card";
 import { Dialog } from "@/components/ui/Dialog";
+import { ShipFromForm } from "@/components/shipping/ShipFromForm";
 import { IconBox, IconCheck, IconChevronRight, IconStar, IconTruck } from "@/components/ui/icons";
 import { useApi } from "@/hooks/useApi";
 import { mediaUrl } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { formatDateTime, formatMoney } from "@/lib/format";
 import { orders, refunds, reviews } from "@/lib/resources";
-import { displayName, refId, refObject, type Order, type RefundRequest } from "@/lib/types";
+import { displayName, hasDeliveryAddress, refId, refObject, type Order, type RefundRequest } from "@/lib/types";
 
 /** "#ORD-1A2B3" — the same short number the app shows. */
 export const orderNumber = (id: string) => `#ORD-${id.slice(-5).toUpperCase()}`;
@@ -54,7 +55,7 @@ function Detail({ orderId }: { orderId: string }) {
   const refundList = useApi((signal) => refunds.mine(signal), `refunds-${orderId}`);
   const reviewList = useApi((signal) => reviews.forReference(orderId, signal), `order-reviews-${orderId}`);
 
-  const [dialog, setDialog] = useState<"refund" | "review" | "deliver">();
+  const [dialog, setDialog] = useState<"refund" | "review" | "deliver" | "address">();
   const [notice, setNotice] = useState<string>();
   const [confirming, setConfirming] = useState(false);
   const [confirmError, setConfirmError] = useState<string>();
@@ -105,7 +106,10 @@ function Detail({ orderId }: { orderId: string }) {
   // Newest first; with no checkpoints, only "placed" (or "cancelled") has really happened.
   const journey = [...(data.trackingDetails?.journeyUpdates ?? [])].reverse();
   // Seller checkpoints don't include the purchase itself, so it closes the list.
-  const placed = { status: "Order placed", description: "Payment confirmed and sent to the seller.", timestamp: data.createdAt ?? "" };
+  const placedText = data.isGiveaway
+    ? isBuyer ? "You won this in a live show giveaway." : "Given away in your live show."
+    : "Payment confirmed and sent to the seller.";
+  const placed = { status: "Order placed", description: placedText, timestamp: data.createdAt ?? "" };
   const timeline = journey.length
     ? journey.some((j) => /placed/i.test(j.status)) ? journey : [...journey, placed]
     : [
@@ -113,7 +117,7 @@ function Detail({ orderId }: { orderId: string }) {
           ? { status: "Order cancelled", description: data.cancelReason || "This order has been cancelled.", timestamp: data.createdAt ?? "" }
           : {
               status: "Order placed",
-              description: `Payment confirmed and sent to the seller.${waiting ? ` ${waiting}` : ""}`,
+              description: `${placedText}${waiting ? ` ${waiting}` : ""}`,
               timestamp: data.createdAt ?? "",
             },
       ];
@@ -135,6 +139,11 @@ function Detail({ orderId }: { orderId: string }) {
 
   const amounts = data.amountDetails ?? ({} as Order["amountDetails"]);
   const address = data.shippingAddress;
+  const addressReady = hasDeliveryAddress(address);
+  const hasLabel = Boolean(data.shipment?.shipmentId) && !data.shipment?.refundedAt;
+  // A giveaway or win with no saved address: the seller cannot ship until the buyer adds one.
+  const canSetAddress = isBuyer && !cancelled && data.deliveryStatus === "pending" && !hasLabel;
+  const needsAddress = canSetAddress && !addressReady;
 
   return (
     <Container className="pb-16 pt-6">
@@ -145,6 +154,15 @@ function Detail({ orderId }: { orderId: string }) {
       </nav>
 
       {notice ? <Alert tone="success" className="mb-5">{notice}</Alert> : null}
+      {needsAddress ? (
+        <Alert tone="info" className="mb-5">
+          <span className="block font-medium">Add your delivery address</span>
+          <span className="block pt-0.5">
+            {data.isGiveaway ? "You won this giveaway. " : ""}The seller can ship it as soon as you tell us where it goes.
+          </span>
+          <Button size="sm" className="mt-3" onClick={() => setDialog("address")}>Add address</Button>
+        </Alert>
+      ) : null}
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-8">
         <div className="space-y-6">
@@ -167,7 +185,7 @@ function Detail({ orderId }: { orderId: string }) {
                   {data.deliveryStatus}
                 </Badge>
                 {data.paymentStatus !== "paid" ? <Badge tone="danger">{data.paymentStatus}</Badge> : null}
-                {data.purchaseType === "auction_win" ? <Badge>Auction win</Badge> : null}
+                {data.purchaseType === "auction_win" && !data.isGiveaway ? <Badge>Auction win</Badge> : null}
                 {data.purchaseType === "trade_swap" ? <Badge>Trade</Badge> : null}
                 {data.isGiveaway ? <Badge tone="violet">Giveaway</Badge> : null}
               </div>
@@ -295,15 +313,33 @@ function Detail({ orderId }: { orderId: string }) {
           </Card>
 
           {/* Address */}
-          {address?.street ? (
+          {addressReady ? (
+            <Card className="space-y-2">
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="text-[15px] font-medium text-ink">Shipping to</h2>
+                {canSetAddress ? (
+                  <button type="button" onClick={() => setDialog("address")} className="text-xs font-medium text-accent hover:underline">
+                    Change
+                  </button>
+                ) : null}
+              </div>
+              <address className="text-sm not-italic leading-relaxed text-ink-muted">
+                {address!.street}
+                <br />
+                {[address!.city, address!.state, address!.postalCode].filter(Boolean).join(", ")}
+                {address!.country ? <><br />{address!.country}</> : null}
+              </address>
+            </Card>
+          ) : isBuyer && !cancelled ? (
             <Card className="space-y-2">
               <h2 className="text-[15px] font-medium text-ink">Shipping to</h2>
-              <address className="text-sm not-italic leading-relaxed text-ink-muted">
-                {address.street}
-                <br />
-                {[address.city, address.state, address.postalCode].filter(Boolean).join(", ")}
-                {address.country ? <><br />{address.country}</> : null}
-              </address>
+              <p className="text-sm text-ink-muted">No delivery address yet.</p>
+              {canSetAddress ? <Button size="sm" variant="secondary" onClick={() => setDialog("address")}>Add address</Button> : null}
+            </Card>
+          ) : !isBuyer && !addressReady && !cancelled ? (
+            <Card className="space-y-2">
+              <h2 className="text-[15px] font-medium text-ink">Shipping to</h2>
+              <p className="text-sm text-ink-muted">Waiting for the buyer to add their delivery address.</p>
             </Card>
           ) : null}
         </div>
@@ -322,6 +358,25 @@ function Detail({ orderId }: { orderId: string }) {
         }
       >
         {confirmError ? <Alert>{confirmError}</Alert> : <p className="text-sm text-ink-muted">After this you can review the seller.</p>}
+      </Dialog>
+
+      <Dialog
+        open={dialog === "address"}
+        onClose={() => setDialog(undefined)}
+        title={addressReady ? "Change delivery address" : "Add delivery address"}
+        description="The carrier checks it before it is saved. Items from the same show ship to it together."
+      >
+        <ShipFromForm
+          nameLabel="Full name"
+          submitLabel="Save address"
+          savedText="Saved."
+          save={(value) => orders.setAddress(data!._id, value)}
+          onSaved={() => {
+            setDialog(undefined);
+            setNotice("Address saved. The seller can ship your order now.");
+            order.reload();
+          }}
+        />
       </Dialog>
 
       <RefundDialog
