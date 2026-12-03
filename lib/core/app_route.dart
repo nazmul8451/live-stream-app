@@ -27,6 +27,7 @@ import '../view/screens/notifications/screen/notifications_screen.dart';
 import '../view/screens/notifications/screen/trade_offer_screen.dart';
 import '../view/screens/trade_market/screen/create_trade_screen.dart';
 import '../view/screens/profile/screen/trader_profile_screen.dart';
+import '../view/screens/profile/screen/follow_list_screen.dart';
 import '../view/screens/purchases/screen/purchases_screen.dart';
 import '../view/screens/my_trades/screen/my_trades_screen.dart';
 import '../view/screens/trade_status/screen/trade_status_screen.dart';
@@ -69,6 +70,7 @@ class AppRoute {
   static const String viewerLive = "/viewer_live";
   static const String createTrade = "/create_trade";
   static const String traderProfile = "/trader_profile";
+  static const String followList = "/follow_list";
   static const String purchases = "/purchases";
   static const String myTrades = "/my_trades";
   static const String tradeStatus = "/trade_status";
@@ -124,6 +126,7 @@ class AppRoute {
     GetPage(name: viewerLive, page: () => ViewerLiveScreen(streamData: Get.arguments ?? {})),
     GetPage(name: createTrade, page: () => const CreateTradeScreen()),
     GetPage(name: traderProfile, page: () => const TraderProfileScreen()),
+    GetPage(name: followList, page: () => const FollowListScreen()),
     GetPage(name: purchases, page: () => const PurchasesScreen()),
     GetPage(name: myTrades, page: () => const MyTradesScreen()),
     GetPage(name: tradeStatus, page: () => const TradeStatusScreen()),

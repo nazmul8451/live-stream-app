@@ -304,30 +304,40 @@ class TraderProfileController extends GetxController {
 
   // ─── FOLLOW / UNFOLLOW ──────────────────────────────────────────────────────
 
+  /// Flips the button and the count at once, then asks the server. If the
+  /// server says no, both go back and the user is told.
   Future<void> toggleFollow() async {
     if (isFollowLoading.value || traderId.value.isEmpty) return;
+    final wasFollowing = isFollowing.value;
+    final countBefore = followersCount.value;
+    isFollowing.value = !wasFollowing;
+    followersCount.value =
+        wasFollowing ? (countBefore - 1).clamp(0, 9999999) : countBefore + 1;
     isFollowLoading.value = true;
     try {
       final response = await _apiClient.postData('/follow/${traderId.value}', {});
       if (response.statusCode == 200 || response.statusCode == 201) {
-        final body = jsonDecode(response.body);
-        final data = body['data'];
-        if (data is Map && data.containsKey('followed')) {
+        final data = jsonDecode(response.body)['data'];
+        if (data is Map && data['followed'] is bool) {
           isFollowing.value = data['followed'] == true;
-        } else {
-          isFollowing.value = !isFollowing.value;
         }
-        followersCount.value = isFollowing.value
-            ? followersCount.value + 1
-            : (followersCount.value - 1).clamp(0, 9999999);
-        Get.log('✅ [TraderProfile] Follow API success: isFollowing=${isFollowing.value}');
         // Re-read the real count rather than trusting the local guess.
         unawaited(fetchFollowStatus());
       } else {
-        showAppSnackbar('Error', 'Failed to update follow status (${response.statusCode})');
+        isFollowing.value = wasFollowing;
+        followersCount.value = countBefore;
+        String msg = 'Could not update follow. Please try again.';
+        try {
+          final m = jsonDecode(response.body)['message'];
+          if (m is String && m.isNotEmpty) msg = m;
+        } catch (_) {}
+        showAppSnackbar('Error', msg);
       }
     } catch (e) {
+      isFollowing.value = wasFollowing;
+      followersCount.value = countBefore;
       Get.log('❌ [TraderProfile] toggleFollow error: $e');
+      showAppSnackbar('Error', 'Could not update follow. Check your connection.');
     } finally {
       isFollowLoading.value = false;
     }

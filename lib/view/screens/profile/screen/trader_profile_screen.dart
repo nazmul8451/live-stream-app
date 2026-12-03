@@ -6,11 +6,11 @@ import '../../../../core/app_route.dart';
 import '../../../../global/widgets/custom_background.dart';
 import '../../messages/controller/messages_controller.dart';
 import '../controller/trader_profile_controller.dart';
+import '../widgets/follow_counts.dart';
 import '../../../../data/services/api_url.dart';
 import '../../../../global/widgets/custom_shimmer.dart';
 import '../../../../global/controllers/safety_controller.dart';
 import '../../../../global/helper/share_helper.dart';
-import 'package:live_stream_app/global/widgets/button_loader.dart';
 import 'package:live_stream_app/global/widgets/user_avatar.dart';
 
 class TraderProfileScreen extends GetView<TraderProfileController> {
@@ -230,6 +230,16 @@ class TraderProfileScreen extends GetView<TraderProfileController> {
                 fontWeight: FontWeight.w800),
           ),
         ],
+
+        SizedBox(height: 10.h),
+
+        FollowCounts(
+          userId: controller.traderId.value,
+          name: controller.traderName.value,
+          followers: controller.followersCount.value,
+          following: controller.followingCount.value,
+          center: true,
+        ),
 
         SizedBox(height: 10.h),
 
@@ -649,11 +659,7 @@ class TraderProfileScreen extends GetView<TraderProfileController> {
                         : const Color(0xFF8B9BFF).withOpacity(0.5),
                   ),
                 ),
-                child: controller.isFollowLoading.value
-                    ? Center(
-                        child: ButtonLoader(),
-                      )
-                    : Row(
+                child: Row(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Icon(

@@ -12,6 +12,7 @@ import 'dart:convert';
 import '../../../../core/app_route.dart';
 import '../../../../global/widgets/custom_background.dart';
 import '../controller/profile_controller.dart';
+import '../widgets/follow_counts.dart';
 import '../../../../data/services/api_url.dart';
 import '../../../../global/widgets/custom_shimmer.dart';
 import '../../../../global/widgets/custom_empty_state.dart';
@@ -292,6 +293,16 @@ class ProfileScreen extends GetView<ProfileController> {
                     ),
                   ),
                 ],
+
+                SizedBox(height: 8.h),
+                FollowCounts(
+                  userId: controller.userId.value.isNotEmpty
+                      ? controller.userId.value
+                      : SharePrefsHelper.getString(SharePrefsHelper.userIdKey),
+                  name: controller.name.value,
+                  followers: controller.followersCount.value,
+                  following: controller.followingCount.value,
+                ),
 
                 if (controller.description.value.isNotEmpty) ...[
                   SizedBox(height: 8.h),

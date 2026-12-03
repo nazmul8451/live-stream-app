@@ -138,7 +138,9 @@ class _StageHeader extends StatelessWidget {
       'shipping_back' => ('On its way to you', 'Everything passed authentication.'),
       'completed' => ('Trade complete', 'The items are now yours.'),
       'cancelled' => ('Trade cancelled', c.trade.value?['cancelReason']?.toString() ?? ''),
-      'pending' => ('Offer pending', 'Waiting for the other trader to accept.'),
+      'pending' => c.myRole == 'receiver'
+          ? ('New offer', 'Accept to start the trade, or decline it.')
+          : ('Offer pending', 'Waiting for the other trader to accept.'),
       'declined' => ('Offer declined', ''),
       'expired' => ('Offer expired', ''),
       _ => ('Trade', ''),
@@ -207,6 +209,35 @@ class _ActionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final children = <Widget>[];
+
+    if (c.canRespond) {
+      children.add(_box(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Respond to this offer', style: TextStyle(color: Colors.white, fontSize: 16.sp, fontWeight: FontWeight.w700)),
+            SizedBox(height: 6.h),
+            Text('If you accept, both of you pay the 4% fee and shipping before anything ships.',
+                style: TextStyle(color: Colors.white70, fontSize: 13.sp, height: 1.4)),
+            SizedBox(height: 14.h),
+            Obx(() => _button('Accept offer', c.acceptOffer, busy: c.isResponding.value)),
+            SizedBox(height: 10.h),
+            Obx(() => SizedBox(
+                  width: double.infinity,
+                  height: 46.h,
+                  child: OutlinedButton(
+                    onPressed: c.isResponding.value ? null : c.declineOffer,
+                    style: OutlinedButton.styleFrom(
+                      side: const BorderSide(color: Colors.white24),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
+                    ),
+                    child: Text('Decline', style: TextStyle(color: Colors.white, fontSize: 15.sp, fontWeight: FontWeight.w600)),
+                  ),
+                )),
+          ],
+        ),
+      ));
+    }
 
     if (c.extraDue > 0) {
       children.add(_box(

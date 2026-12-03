@@ -16,6 +16,7 @@ import 'api_client.dart';
 import 'api_url.dart';
 import '../../view/screens/main/controller/main_controller.dart';
 import '../../view/screens/messages/controller/messages_controller.dart';
+import '../../view/screens/messages/controller/message_details_controller.dart';
 
 /// Top-level background message handler required by FCM
 @pragma('vm:entry-point')
@@ -126,10 +127,13 @@ class PushNotificationService {
       );
 
       // Set foreground presentation options
+      // In the foreground the app shows the banner itself (see
+      // _showForegroundNotification), so it can stay quiet about the chat
+      // that is already open on screen.
       await fcm.setForegroundNotificationPresentationOptions(
-        alert: true,
+        alert: false,
         badge: true,
-        sound: true,
+        sound: false,
       );
 
       // Android 13+ runtime permission
@@ -300,15 +304,22 @@ class PushNotificationService {
     // 1. Foreground message handler
     FirebaseMessaging.onMessage.listen((RemoteMessage message) {
       debugPrint("📩 [FCM Foreground] Received: ${message.notification?.title} | ${message.notification?.body}");
-      _showForegroundNotification(message);
+      // Only chat messages change the unread message count.
+      final type = (message.data['type'] ?? '').toString().toUpperCase();
 
-      // Instantly sync unread message badge count across app
-      if (Get.isRegistered<MainController>()) {
-        Get.find<MainController>().unreadMessageCount.value++;
-        Get.find<MainController>().fetchUnreadMessageCount();
+      // No banner for a message in the chat the user is reading right now;
+      // it already appears in the conversation.
+      if (!(type == 'NEW_MESSAGE' && _isChatOpen(message.data))) {
+        _showForegroundNotification(message);
       }
-      if (Get.isRegistered<MessagesController>()) {
-        Get.find<MessagesController>().fetchChatRooms();
+
+      if (type == 'NEW_MESSAGE') {
+        if (Get.isRegistered<MainController>()) {
+          Get.find<MainController>().fetchUnreadMessageCount();
+        }
+        if (Get.isRegistered<MessagesController>()) {
+          Get.find<MessagesController>().fetchChatRooms();
+        }
       }
     });
 
@@ -330,6 +341,17 @@ class PushNotificationService {
     });
   }
 
+  /// Whether the chat this message belongs to is the screen in front.
+  static bool _isChatOpen(Map<String, dynamic> data) {
+    if (Get.currentRoute != AppRoute.messageDetails) return false;
+    if (!Get.isRegistered<MessageDetailsController>()) return false;
+    final open = Get.find<MessageDetailsController>();
+    final chatId = (data['chatId'] ?? '').toString();
+    final senderId = (data['senderId'] ?? '').toString();
+    return (chatId.isNotEmpty && chatId == open.chatId.value) ||
+        (senderId.isNotEmpty && senderId == open.partnerId.value);
+  }
+
   /// Display a local notification banner when notification arrives in the foreground
   Future<void> _showForegroundNotification(RemoteMessage message) async {
     final notification = message.notification;
@@ -338,7 +360,10 @@ class PushNotificationService {
     final String title = notification?.title ?? data['title'] ?? 'Notification';
     final String body = notification?.body ?? data['body'] ?? '';
 
-    const AndroidNotificationDetails androidPlatformChannelSpecifics =
+    // Messages from one chat stack together in the notification list.
+    final String? thread = (data['chatId'] ?? '').toString().isNotEmpty ? 'chat-${data['chatId']}' : null;
+
+    final AndroidNotificationDetails androidPlatformChannelSpecifics =
         AndroidNotificationDetails(
       _channelId,
       _channelName,
@@ -350,14 +375,18 @@ class PushNotificationService {
       color: Color(0xFF8B9BFF),
       playSound: true,
       enableVibration: true,
+      groupKey: thread,
     );
 
-    const NotificationDetails platformChannelSpecifics = NotificationDetails(
+    final NotificationDetails platformChannelSpecifics = NotificationDetails(
       android: androidPlatformChannelSpecifics,
       iOS: DarwinNotificationDetails(
         presentAlert: true,
+        presentBanner: true,
+        presentList: true,
         presentBadge: true,
         presentSound: true,
+        threadIdentifier: thread,
       ),
     );
 

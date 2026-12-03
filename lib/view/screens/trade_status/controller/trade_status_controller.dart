@@ -21,6 +21,7 @@ class TradeStatusController extends GetxController {
   final trade = Rxn<Map<String, dynamic>>();
   final isLoading = true.obs;
   final isPaying = false.obs;
+  final isResponding = false.obs;
   final error = RxnString();
 
   @override
@@ -117,6 +118,35 @@ class TradeStatusController extends GetxController {
   }
 
   /// Pays this trader's side: 4% + $2 material + their shipping (+ any cash).
+  /// The trader an offer was sent to answers it here (the same screen a
+  /// "New offer" notification opens).
+  bool get canRespond => stage == 'pending' && myRole == 'receiver';
+
+  Future<void> acceptOffer() => _respond(ApiUrl.acceptTrade, 'Offer accepted',
+      'Next: both of you pay the 4% fee and shipping.');
+
+  Future<void> declineOffer() => _respond(ApiUrl.declineTrade, 'Offer declined', 'The other trader has been told.');
+
+  Future<void> _respond(String base, String title, String message) async {
+    if (isResponding.value) return;
+    isResponding.value = true;
+    try {
+      final res = await _apiClient.postData('$base/$tradeId', {});
+      final body = jsonDecode(res.body);
+      if (res.statusCode == 200 || res.statusCode == 201 || body['success'] == true) {
+        showAppSnackbar(title, message, snackPosition: SnackPosition.BOTTOM);
+      } else {
+        showAppSnackbar('Trade', body['message']?.toString() ?? 'This offer was already answered.',
+            snackPosition: SnackPosition.BOTTOM);
+      }
+    } catch (_) {
+      showAppSnackbar('Trade', 'Could not reach ARIES. Please try again.', snackPosition: SnackPosition.BOTTOM);
+    } finally {
+      isResponding.value = false;
+      await load();
+    }
+  }
+
   Future<void> payMySide() => _pay('/trades/complete/$tradeId', confirmBreakdown: true);
 
   /// Pays a label that cost more than its estimate.

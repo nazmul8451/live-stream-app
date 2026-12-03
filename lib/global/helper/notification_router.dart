@@ -52,13 +52,16 @@ class NotificationRouter {
         }
         return;
 
+      // Refund decisions and bank disputes are about one order.
       case 'NEW_ORDER':
       case 'ORDER_UPDATE':
+      case 'REFUND_UPDATE':
+      case 'DISPUTE':
         final orderId = s('orderId');
         if (orderId.isNotEmpty) {
           Get.toNamed(AppRoute.trackOrder, arguments: {'orderId': orderId, 'id': orderId, '_id': orderId});
         } else {
-          Get.toNamed(type == 'NEW_ORDER' ? AppRoute.soldItems : AppRoute.purchases);
+          Get.toNamed(type == 'NEW_ORDER' || type == 'DISPUTE' ? AppRoute.soldItems : AppRoute.purchases);
         }
         return;
 
@@ -73,8 +76,21 @@ class NotificationRouter {
         Get.toNamed(AppRoute.purchases);
         return;
 
+      // Outbid in a live auction: back into the show to bid again.
       case 'STREAM_LIVE':
+      case 'OUTBID':
         return _openStream(s('streamId'), sellerId: s('sellerId'));
+
+      // Seller application approved, rejected or access removed.
+      case 'SELLER_UPDATE':
+        Get.toNamed(AppRoute.sellerOnboardingStatus);
+        return;
+
+      // A tip on the host's own show. While they are hosting, stay on the
+      // show; otherwise list it with their other notifications.
+      case 'LIVE_TIP':
+        if (Get.currentRoute == AppRoute.liveStream) return;
+        return _toNotifications();
 
       case 'NEW_FOLLOW':
         final followerId = s('followerId').isNotEmpty ? s('followerId') : s('userId');
@@ -101,31 +117,37 @@ class NotificationRouter {
     _toNotifications();
   }
 
-  /// Joins a show if it is still live; otherwise says so instead of opening
-  /// an empty "Waiting for host" screen.
+  /// Joins a show if it is live. A show that has not started yet (the
+  /// "starts in 15 minutes" reminder) opens the host's profile and says when
+  /// it starts; an ended show says so instead of an empty "Waiting for host".
   static Future<void> _openStream(String streamId, {String sellerId = ''}) async {
     if (streamId.isEmpty) return _toNotifications();
-    Map<String, dynamic>? live;
-    try {
-      final res = await Get.find<ApiClient>().getData("${ApiUrl.liveStreams}?status=live");
-      if (res.statusCode == 200) {
-        final body = jsonDecode(res.body);
-        final list = body['data'] ?? body['streams'] ?? body['result'] ?? [];
-        if (list is List) {
-          for (final item in list) {
-            if (item is Map && item['_id']?.toString() == streamId) {
-              live = Map<String, dynamic>.from(item);
-              break;
-            }
-          }
-        }
-      }
-    } catch (_) {}
 
+    final live = await _findStream(streamId, 'live');
     if (live != null) {
       Get.toNamed(AppRoute.viewerLive, arguments: live);
       return;
     }
+
+    final scheduled = await _findStream(streamId, 'scheduled');
+    if (scheduled != null) {
+      final host = scheduled['sellerId'];
+      final hostId = host is Map ? (host['_id'] ?? '').toString() : (host ?? '').toString();
+      showAppSnackbar(
+        'Starting soon',
+        'This show has not started yet. Check back when it goes live.',
+        backgroundColor: Colors.black87,
+        colorText: Colors.white,
+      );
+      final id = hostId.isNotEmpty ? hostId : sellerId;
+      if (id.isNotEmpty) {
+        Get.toNamed(AppRoute.traderProfile, arguments: {'id': id, '_id': id});
+      } else {
+        Get.toNamed(AppRoute.allShows);
+      }
+      return;
+    }
+
     showAppSnackbar(
       'Show has ended',
       'This live show is over.',
@@ -135,6 +157,23 @@ class NotificationRouter {
     if (sellerId.isNotEmpty) {
       Get.toNamed(AppRoute.traderProfile, arguments: {'id': sellerId, '_id': sellerId});
     }
+  }
+
+  static Future<Map<String, dynamic>?> _findStream(String streamId, String status) async {
+    try {
+      final res = await Get.find<ApiClient>().getData("${ApiUrl.liveStreams}?status=$status");
+      if (res.statusCode != 200) return null;
+      final body = jsonDecode(res.body);
+      final list = body['data'] ?? body['streams'] ?? body['result'] ?? [];
+      if (list is List) {
+        for (final item in list) {
+          if (item is Map && item['_id']?.toString() == streamId) {
+            return Map<String, dynamic>.from(item);
+          }
+        }
+      }
+    } catch (_) {}
+    return null;
   }
 
   static Future<void> _openExternal(String url) async {
