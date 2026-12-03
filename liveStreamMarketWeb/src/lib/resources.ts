@@ -7,8 +7,6 @@
  */
 import { api, type ApiEnvelope } from "./api";
 import { endpoints, type LegalDocType } from "./endpoints";
-// DEMO: temporary stand-in data, see demo.ts for how to remove it.
-import { castDemoVote, DEMO_DATA, demoProductPage, demoReviews, demoSeller, demoVotes, DEMO_PRODUCTS, isDemoId } from "./demo";
 import type {
   AppNotification,
   AuctionItem,
@@ -136,35 +134,15 @@ export interface ProductFilters {
 
 export const products = {
   async list(filters: ProductFilters = {}, signal?: AbortSignal): Promise<Page<Product>> {
-    // DEMO: demo sellers only have demo listings; skip the server for them.
-    if (DEMO_DATA && filters.sellerId && isDemoId(filters.sellerId)) {
-      return demoProductPage(filters);
-    }
     const payload = await api.withMeta<Product[]>(
       `${endpoints.products.list}${query({ ...filters })}`,
       { signal },
     );
-    const page = toPage<Product>(payload, filters.page ?? 1);
-    // DEMO: an empty marketplace shows the demo listings instead. Not for a
-    // real seller's own page, where they would look like that seller's.
-    if (DEMO_DATA && page.total === 0 && page.items.length === 0 && !filters.sellerId) {
-      const categoryName = filters.category
-        ? (await categories.list(signal).catch(() => [])).find((c) => c._id === filters.category)?.name ??
-          "__none__"
-        : undefined;
-      return demoProductPage({ ...filters, categoryName });
-    }
-    return page;
+    return toPage<Product>(payload, filters.page ?? 1);
   },
 
-  get: (id: string, signal?: AbortSignal) => {
-    // DEMO
-    if (DEMO_DATA && isDemoId(id)) {
-      const found = DEMO_PRODUCTS.find((p) => p._id === id);
-      return found ? Promise.resolve(found) : Promise.reject(new Error("This listing could not be found."));
-    }
-    return api.get<Product>(endpoints.products.byId(id), { signal });
-  },
+  get: (id: string, signal?: AbortSignal) =>
+    api.get<Product>(endpoints.products.byId(id), { signal }),
 
   async mine(
     filters: ProductFilters = {},
@@ -186,11 +164,7 @@ export const products = {
   remove: (id: string) => api.delete<unknown>(endpoints.products.byId(id)),
 
   /** Counts a share; the link itself is copied or shared by the browser. */
-  share: (id: string) =>
-    // DEMO
-    DEMO_DATA && isDemoId(id)
-      ? Promise.resolve(undefined)
-      : api.patch<unknown>(endpoints.products.share(id), {}),
+  share: (id: string) => api.patch<unknown>(endpoints.products.share(id), {}),
 };
 
 export const categories = {
@@ -357,10 +331,7 @@ export const trades = {
     senderProductId?: string;
     cashSupplement?: number;
   }) =>
-    // DEMO: demo listings have no owner on the server to send an offer to.
-    DEMO_DATA && isDemoId(body.receiverProductId)
-      ? Promise.reject(new Error("This is a demo listing, so offers are switched off. Try it on a real listing."))
-      : api.post<TradeOffer>(endpoints.trades.offer, body),
+    api.post<TradeOffer>(endpoints.trades.offer, body),
 
   accept: (offerId: string) =>
     api.post<TradeOffer>(endpoints.trades.accept(offerId)),
@@ -392,16 +363,11 @@ export const trades = {
   votesFeed: (signal?: AbortSignal) =>
     api
       .get<unknown>(endpoints.trades.votesFeed, { signal })
-      .then(toArray<TradeVote>)
-      // DEMO: nothing to judge yet, so show the demo trades.
-      .then((votes) => (DEMO_DATA && votes.length === 0 ? demoVotes() : votes)),
+      .then(toArray<TradeVote>),
 
   /** `option` names the side that won, not a fairness score. */
   castVote: (id: string, option: VoteOption) =>
-    // DEMO: votes on demo trades stay in the browser.
-    DEMO_DATA && isDemoId(id)
-      ? Promise.resolve<TradeVoteResult>(castDemoVote(id, option))
-      : api.post<TradeVoteResult>(endpoints.trades.castVote(id), { option }),
+    api.post<TradeVoteResult>(endpoints.trades.castVote(id), { option }),
 };
 
 export const orders = {
@@ -430,6 +396,10 @@ export const orders = {
   /** Buys the carrier label; omit the service for the cheapest. */
   buyLabel: (orderId: string, service?: string) =>
     api.post<Order>(endpoints.shipping.label(orderId), service ? { service } : {}),
+
+  /** The buyer adds the delivery address to an order that has none yet (a giveaway or win). */
+  setAddress: (orderId: string, address: ShipFromAddress) =>
+    api.patch<Order>(endpoints.shipping.orderAddress(orderId), { ...address }),
 
   /** Voids an unused label so the postage is refunded. */
   voidLabel: (orderId: string) => api.post<Order>(endpoints.shipping.voidLabel(orderId), {}),
@@ -531,10 +501,7 @@ export const users = {
     api.get<User>(endpoints.user.profile, { signal }),
 
   byId: (id: string, signal?: AbortSignal) =>
-    // DEMO
-    DEMO_DATA && isDemoId(id)
-      ? Promise.resolve<User>(demoSeller(id))
-      : api.get<User>(endpoints.user.byId(id), { signal }),
+    api.get<User>(endpoints.user.byId(id), { signal }),
 
   updateProfile: (body: Record<string, unknown> | FormData) =>
     api.patch<User>(endpoints.user.profile, body as Record<string, unknown>),
@@ -555,25 +522,13 @@ export const users = {
     api.patch<User>(endpoints.user.switchRole, { role: role.toLowerCase() }),
 
   follow: (id: string) =>
-    // DEMO: following a demo seller only flips the button.
-    DEMO_DATA && isDemoId(id)
-      ? Promise.resolve({ followed: true })
-      : api.post<{ followed: boolean }>(endpoints.follow.toggle(id)),
+    api.post<{ followed: boolean }>(endpoints.follow.toggle(id)),
 
   followStatus: (id: string, signal?: AbortSignal) =>
-    // DEMO
-    DEMO_DATA && isDemoId(id)
-      ? Promise.resolve({ following: false })
-      : api.get<{ following: boolean; followersCount?: number }>(
-          endpoints.follow.status(id),
-          { signal },
-        ),
+    api.get<{ following: boolean; followersCount?: number }>(endpoints.follow.status(id), { signal }),
 
   reviews: (userId: string, signal?: AbortSignal) =>
-    // DEMO
-    DEMO_DATA && isDemoId(userId)
-      ? Promise.resolve(demoReviews(userId))
-      : api
+    api
       .get<unknown>(`${endpoints.reviews.forProvider(userId)}${query({ limit: 50 })}`, { signal })
       .then((payload) => toArray<ServerReview>(payload).map(toReview)),
 };
@@ -630,9 +585,7 @@ export const refunds = {
 export const saved = {
   /** Adds the listing if it is not saved, removes it if it is. */
   toggle: (productId: string) =>
-    DEMO_DATA && isDemoId(productId)
-      ? Promise.reject(new Error("Demo listings can't be saved. Try a real listing."))
-      : api.post<{ status: "added" | "removed" }>(endpoints.favourites.toggle, { favouriteType: "product", product: productId }),
+    api.post<{ status: "added" | "removed" }>(endpoints.favourites.toggle, { favouriteType: "product", product: productId }),
 
   list: async (signal?: AbortSignal): Promise<Product[]> => {
     const payload = await api.get<unknown>(

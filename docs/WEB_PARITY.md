@@ -20,11 +20,12 @@ Status: ✅ done · 🟡 partial · ❌ missing · ➖ not needed
 - ✅ **Host giveaway** ("Give away" on each show item → random signed-in viewer, $0 order) (2026-12-02)
 - ✅ Live room layout at 1024–1279px: the chat panel no longer covers the host's item buttons
 - ✅ **Add a new item during a show** (host Add → "New item": photo, name, price, category, condition, giveaway; goes straight to Start auction or Run giveaway) (2026-12-02)
-- ✅ **Per-show shipping** `/sell/shows` and `/sell/shows/[id]`: one box per buyer, awaiting-payment list, label via the shared ShipDialog (2026-12-02). Known backend issue: giveaway orders get a placeholder address (state "Pending"), so Shippo refuses the label (`address_to` 400).
+- ✅ **Per-show shipping** `/sell/shows` and `/sell/shows/[id]`: one box per buyer, awaiting-payment list, label via the shared ShipDialog (2026-12-02).
+- ✅ **Giveaway winner's address** (2026-12-03): a giveaway uses the winner's saved address; with none, the order starts "N/A" and the winner gets a notification plus a live-room card to add it. Buyers add or change it on `/orders/[id]` (`PATCH /shipping/orders/:id/address`, carrier-verified, applied to every unshipped order from that show, saved for next time). Sellers see "Waiting for address" on the show box and in the ship dialog, get a notification when it is added, and the label cannot be bought before. Also covers older auction wins that never had an address.
 
 ## Selling
 - ✅ Sell, new listing, go live, inventory, sold (labels, journey), seller apply and Stripe onboarding, earnings
-- 🟡 Sold page labels mock-provider shipments "sample label" (`sell/sold/page.tsx`)
+- ✅ Test labels are marked: every label records `shipment.test` (mock, Shippo test token, EasyPost test mode) and the ship dialog says "Test label, not real postage". With live Shippo keys the note disappears on its own.
 
 ## Trades
 - ✅ Trades, offers, trade detail, settlement pay, community vote
@@ -40,10 +41,9 @@ Status: ✅ done · 🟡 partial · ❌ missing · ➖ not needed
 - ✅ Discover: live shows, trades and search exist on the web. ➖ The app's "Top Sellers" list is never filled and "Trending Tags" are hard-coded, so not copied.
 - ➖ The app's Browse screen is static mock data and no route opens it; the web's marketplace category chips cover browsing.
 
-## Turn off demo data
-`src/lib/demo.ts` `DEMO_DATA = true`. Fake data is shown for the marketplace, product, offers,
-votes, seller profile, follow, reviews and favourites (`src/lib/resources.ts`). Turn it off once
-the real data is checked.
+## Demo data
+✅ Removed (2026-12-03): `src/lib/demo.ts` and every `DEMO` branch in `resources.ts` are gone. Empty
+lists now show the real empty states (marketplace, trades, community vote, profiles, saved).
 
 ## Legal documents
 - ✅ Web pages `/legal/terms`, `/legal/privacy`, `/legal/marketplace-rules`, `/legal/seller-policy` (content from Admin → Terms & privacy). App links all four from the profile.

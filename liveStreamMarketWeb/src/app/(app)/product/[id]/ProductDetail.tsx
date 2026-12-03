@@ -100,7 +100,7 @@ export function ProductDetail({ id }: { id: string }) {
           <>
             <span aria-hidden>/</span>
             <Link
-              href={category._id.startsWith("demo-") ? "/marketplace" : `/marketplace?category=${category._id}`}
+              href={`/marketplace?category=${category._id}`}
               className="shrink-0 hover:text-ink"
             >
               {category.name}
