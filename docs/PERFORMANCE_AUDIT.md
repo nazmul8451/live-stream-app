@@ -129,3 +129,34 @@ Every phase follows the same rules:
 | Followers / following | Yes, no limit cap | — | No | — |
 | Profile (other user) | — | — | Small in-memory user cache | Presence |
 | Admin dashboard | Mixed | — | No | — |
+
+## 6. Phase 2 index plan (awaiting approval)
+
+How it is applied: each index is declared in its Mongoose schema. Mongoose `autoIndex` is on, so the server builds missing indexes when it starts after the deploy.
+- All of these are **additive and non-unique**. No data is changed, and no existing index is dropped.
+- MongoDB builds them online; reads and writes keep working during the build.
+- Production data is small today, so each build should take seconds.
+
+| Collection | New index | Query it serves (file) | Today without it |
+|---|---|---|---|
+| subscriptions | `{lastWebhookEventId: 1}` sparse | Dedup check on **every** Stripe event (`subscription/webhook.service.ts:16`) | Full collection scan per event |
+| payments | `{orderId: 1}` | Order history `$or` (`orderHistory.service.ts:87`) | One `$or` branch without an index means the whole query scans |
+| payments | `{"metadata.checkoutSessionId": 1}` sparse | Checkout webhook `$or` (`payment/webhook.service.ts:167,361`) | Full scan on every checkout webhook |
+| orders | `{paymentIntentId: 1}` sparse | Duplicate-order check on every order create (`order.service.ts:157,229`) | Full scan per order |
+| orders | `{buyerId: 1, createdAt: -1}`, `{sellerId: 1, createdAt: -1}` | My orders, order history (`order.service.ts:378`, `orderHistory.service.ts:117`) | Single-field index plus an in-memory sort |
+| users | `{blockedUsers: 1}` | "Who blocked me" on every stream list (`auction.service.ts:386`) | Full users scan per request |
+| reviews | `{reviewee: 1, createdAt: -1}`, `{reviewer: 1}`, `{orderId: 1}`, `{tradeOfferId: 1}` | Seller reviews, rating, "already reviewed?" (`review.service.ts`, `user.service.ts:29`) | No indexes at all on this collection |
+| products | `{createdAt: -1}`, `{sellerId: 1, createdAt: -1}` | Default feed (sorted by newest), "my products" | Default feed filter is `$ne`, so no index fits |
+| tradeoffers | `{senderId: 1, createdAt: -1}`, `{receiverId: 1, createdAt: -1}` | Sent and received offers (`trade.service.ts:214`) | Single-field index plus an in-memory sort |
+| follows | `{followingId: 1, createdAt: -1}`, `{followerId: 1, createdAt: -1}` | Follower and following lists | In-memory sort |
+
+**Not in this phase:**
+- `orders.paymentIntentId` is **not** made unique yet. Three code paths create orders with it (normal checkout, the auction webhook and the auction confirm), so production might already hold a duplicate, and a unique build would fail. First run a read-only duplicate count on production, then decide.
+- The P2 indexes (TradeSettlement, AuctionItem, LiveStream, Token TTL, Support) come later.
+
+**Verification before push:**
+- Build the indexes locally.
+- Run `explain()` on each query above and confirm it changes from `COLLSCAN` (or an in-memory `SORT`) to `IXSCAN`.
+- Run the app smoke test.
+
+**After deploy:** check that each index exists in production, from the server logs or a read-only `getIndexes()`.
