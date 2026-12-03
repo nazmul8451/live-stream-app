@@ -476,6 +476,9 @@ class ProfileController extends GetxController {
       await PushNotificationService.instance.clearDeviceToken();
     } catch (_) {}
     resetProfileState();
+    try {
+      Get.find<SocketService>().disconnectSocket();
+    } catch (_) {}
     await SharePrefsHelper.clear();
     AnalyticsService.setUser(null);
     if (Get.isRegistered<MessagesController>()) {

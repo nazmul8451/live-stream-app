@@ -57,6 +57,9 @@ class SocketService extends GetxService {
         IO.OptionBuilder()
             .setTransports(['websocket', 'polling'])
             .enableAutoConnect()
+            // A fresh connection per login: socket_io_client otherwise reuses a
+            // cached socket that still carries the previous user's token.
+            .enableForceNew()
             .enableReconnection() // Enable reconnection to make sockets robust!
             .setReconnectionAttempts(999999)
             .setReconnectionDelay(2000)
@@ -372,6 +375,7 @@ class SocketService extends GetxService {
 
   void disconnectSocket() {
     socket?.disconnect();
+    socket?.dispose();
     socket = null;
     isConnected.value = false;
     _activeChatId = null;

@@ -180,10 +180,7 @@ class MessageDetailsController extends GetxController {
         }
       }
 
-      final createChatRes = await _apiClient.postData(ApiUrl.chat, {
-        'receiverId': targetPartnerId,
-        'participants': [targetPartnerId],
-      });
+      final createChatRes = await _apiClient.postData('${ApiUrl.chat}/$targetPartnerId', {});
       if (createChatRes.statusCode == 200 || createChatRes.statusCode == 201) {
         final resBody = jsonDecode(createChatRes.body);
         final chatData = resBody['data'] ?? resBody;
@@ -445,10 +442,7 @@ class MessageDetailsController extends GetxController {
     try {
       if (chatId.value.isEmpty || chatId.value.startsWith('mock_')) {
         // Create chat room dynamically via API
-        final createChatRes = await _apiClient.postData(ApiUrl.chat, {
-          'receiverId': partnerId.value,
-          'participants': [partnerId.value],
-        });
+        final createChatRes = await _apiClient.postData('${ApiUrl.chat}/${partnerId.value}', {});
         if (createChatRes.statusCode == 200 || createChatRes.statusCode == 201) {
           final resBody = jsonDecode(createChatRes.body);
           final chatData = resBody['data'] ?? resBody;
