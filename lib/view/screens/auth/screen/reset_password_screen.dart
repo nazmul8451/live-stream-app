@@ -47,7 +47,7 @@ class ResetPasswordScreen extends StatelessWidget {
               SizedBox(height: 48.h),
 
               // New Password Field
-              _buildLabel("NEW PASSWORD"),
+              _buildLabel("New password"),
               _buildTextField(
                 controller: controller.passwordController,
                 hintText: "Enter new password",
@@ -57,7 +57,7 @@ class ResetPasswordScreen extends StatelessWidget {
               SizedBox(height: 32.h),
 
               // Confirm Password Field
-              _buildLabel("CONFIRM PASSWORD"),
+              _buildLabel("Confirm password"),
               _buildTextField(
                 controller: controller.confirmPasswordController,
                 hintText: "Confirm your password",
@@ -107,7 +107,6 @@ class ResetPasswordScreen extends StatelessWidget {
           color: Colors.white,
           fontSize: 14.sp,
           fontWeight: FontWeight.w600,
-          letterSpacing: 1,
         ),
       ),
     );

@@ -428,6 +428,16 @@ class TrackOrderController extends GetxController {
     return fallbackModel?.curator ?? '@seller';
   }
 
+  /// "@username" when the seller has one, otherwise their display name.
+  String get sellerHandle {
+    final seller = orderData['sellerId'] ?? orderData['seller'];
+    if (seller is Map) {
+      final u = (seller['username'] ?? '').toString().replaceAll('@', '').trim();
+      if (u.isNotEmpty) return '@$u';
+    }
+    return sellerName.replaceFirst(RegExp(r'^@'), '');
+  }
+
   String get sellerAvatar {
     final seller = orderData['sellerId'] ?? orderData['seller'];
     if (seller is Map) {

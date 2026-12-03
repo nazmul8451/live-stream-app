@@ -37,7 +37,9 @@ class ProfileInformationController extends GetxController {
       final response = await _apiClient.getData(ApiUrl.profile);
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body)['data'];
-        fullNameController.text = data['fullName'] ?? "";
+        // Older accounts only have `name`; show that rather than a blank.
+        final fullName = (data['fullName'] ?? '').toString().trim();
+        fullNameController.text = fullName.isNotEmpty ? fullName : (data['name'] ?? '').toString().trim();
         usernameController.text = (data['username'] ?? "").replaceAll('@', '');
         emailController.text = data['email'] ?? "";
         phoneController.text = data['phone'] ?? "";

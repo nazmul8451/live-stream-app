@@ -49,21 +49,21 @@ class TrackOrderScreen extends StatelessWidget {
                       SizedBox(height: 22.h),
 
                       // 2. Item & Payment Breakdown
-                      _buildSectionHeader("ITEM & PAYMENT"),
+                      _buildSectionHeader("Item and payment"),
                       SizedBox(height: 10.h),
                       _buildOrderSummaryCard(controller),
 
                       SizedBox(height: 22.h),
 
                       // 3. Journey Updates Timeline
-                      _buildSectionHeader("JOURNEY UPDATES"),
+                      _buildSectionHeader("Tracking"),
                       SizedBox(height: 10.h),
                       _buildJourneyTimelineCard(controller),
 
                       SizedBox(height: 22.h),
 
                       // 4. Delivery Address
-                      _buildSectionHeader("DELIVERY ADDRESS"),
+                      _buildSectionHeader("Delivery address"),
                       SizedBox(height: 10.h),
                       _buildShippingAddressCard(controller),
 
@@ -200,10 +200,9 @@ class TrackOrderScreen extends StatelessWidget {
         Text(
           title,
           style: TextStyle(
-            color: Colors.white.withValues(alpha: 0.55),
-            fontSize: 11.sp,
-            fontWeight: FontWeight.w800,
-            letterSpacing: 1.2,
+            color: Colors.white.withValues(alpha: 0.7),
+            fontSize: 14.sp,
+            fontWeight: FontWeight.w600,
           ),
         ),
       ],
@@ -237,7 +236,7 @@ class TrackOrderScreen extends StatelessWidget {
     if (s.contains('transit') || s.contains('arriving')) return 'In Transit';
     if (s.contains('ship')) return 'Shipped';
     if (s.contains('processing')) return 'Processing';
-    if (s.contains('pending')) return 'Pending Seller';
+    if (s.contains('pending')) return 'Awaiting shipment';
     return rawStatus.replaceAll('_', ' ').capitalizeFirst ?? 'Pending';
   }
 
@@ -301,12 +300,11 @@ class TrackOrderScreen extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      "ORDER STATUS",
+                      "Order status",
                       style: TextStyle(
-                        color: Colors.white.withValues(alpha: 0.42),
-                        fontSize: 9.5.sp,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 1.0,
+                        color: Colors.white.withValues(alpha: 0.5),
+                        fontSize: 11.5.sp,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
                     SizedBox(height: 2.h),
@@ -326,12 +324,11 @@ class TrackOrderScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Text(
-                    isDelivered ? "COMPLETED" : "EST. DELIVERY",
+                    isDelivered ? "Completed" : "Est. delivery",
                     style: TextStyle(
-                      color: Colors.white.withValues(alpha: 0.42),
-                      fontSize: 9.5.sp,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 0.8,
+                      color: Colors.white.withValues(alpha: 0.5),
+                      fontSize: 11.5.sp,
+                      fontWeight: FontWeight.w500,
                     ),
                   ),
                   SizedBox(height: 2.h),
@@ -521,9 +518,7 @@ class TrackOrderScreen extends StatelessWidget {
 
   Widget _buildOrderSummaryCard(TrackOrderController controller) {
     final rawImg = controller.productImage;
-    final sellerHandle = controller.sellerName.startsWith('@')
-        ? controller.sellerName
-        : "@${controller.sellerName}";
+    final sellerHandle = controller.sellerHandle;
 
     return Container(
       padding: EdgeInsets.all(16.r),
@@ -610,7 +605,7 @@ class TrackOrderScreen extends StatelessWidget {
           _summaryRow(
             "Shipping",
             controller.isBundled
-                ? "Free (Bundled 12h)"
+                ? "Free (combined order)"
                 : "\$${controller.shipping.toStringAsFixed(2)}",
             valueColor: controller.isBundled ? const Color(0xFF34D399) : Colors.white,
           ),
@@ -1834,7 +1829,7 @@ class TrackOrderScreen extends StatelessWidget {
 
                       // Status Selection Chips
                       Text(
-                        "DELIVERY STATUS",
+                        "Delivery status",
                         style: TextStyle(
                           color: Colors.white54,
                           fontSize: 10.5.sp,
@@ -1905,13 +1900,13 @@ class TrackOrderScreen extends StatelessWidget {
                       SizedBox(height: 16.h),
 
                       _buildSheetField(
-                        label: "CHECKPOINT TITLE",
+                        label: "Checkpoint title",
                         controller: statusTextController,
                         hint: "e.g. In Transit / Shipped",
                       ),
                       SizedBox(height: 14.h),
                       _buildSheetField(
-                        label: "DESCRIPTION",
+                        label: "Description",
                         controller: descTextController,
                         hint: "e.g. Package handed over to USPS",
                         maxLines: 2,

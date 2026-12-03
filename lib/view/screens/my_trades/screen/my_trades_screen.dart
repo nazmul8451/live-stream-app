@@ -166,7 +166,7 @@ class MyTradesScreen extends GetView<MyTradesController> {
     final (statusText, statusColor) = _statusOf(trade);
     final needsAnswer = trade.status == MyTradeStatus.pending && trade.isUserSender == false;
     final needsPayment = trade.stage == 'awaiting_payment';
-    final code = trade.tradeId.startsWith('OFFER') ? 'Offer' : trade.tradeId;
+    final code = trade.tradeId.startsWith('OFFER') ? 'Offer' : 'Trade ${trade.tradeId}';
     final trader = trade.traderName.replaceAll('@', '').trim();
 
     return GestureDetector(
@@ -320,6 +320,26 @@ class MyTradesScreen extends GetView<MyTradesController> {
           ),
           child: _buildTradeProductImage(url),
         );
+    // A cash offer has only one item: show it alone, not next to an empty tile.
+    final images = [trade.item1Image, trade.item2Image].where((u) => u.trim().isNotEmpty).toList();
+    if (images.length < 2) {
+      return SizedBox(
+        width: 64.r,
+        height: 62.r,
+        child: Center(
+          child: Container(
+            width: 56.r,
+            height: 56.r,
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(
+              color: const Color(0xFF1F1F2C),
+              borderRadius: BorderRadius.circular(12.r),
+            ),
+            child: _buildTradeProductImage(images.isEmpty ? '' : images.first),
+          ),
+        ),
+      );
+    }
     return SizedBox(
       width: 64.r,
       height: 62.r,

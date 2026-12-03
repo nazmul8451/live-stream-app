@@ -189,7 +189,7 @@ class AccountSettingsScreen extends StatelessWidget {
                   SizedBox(height: 24.h),
 
                   // ── Account Details Section ──
-                  _buildSectionTitle("ACCOUNT DETAILS"),
+                  _buildSectionTitle("Account details"),
                   _buildCardGroup(
                     children: [
                       _buildSettingsTile(
@@ -203,7 +203,7 @@ class AccountSettingsScreen extends StatelessWidget {
                       _buildCardDivider(),
                       _buildSettingsTile(
                         icon: Icons.lock_outline_rounded,
-                        iconColor: const Color(0xFF38BDF8),
+                        iconColor: const Color(0xFF8B9BFF),
                         title: "Security & Password",
                         subtitle: "Update your account password",
                         showArrow: true,
@@ -217,7 +217,7 @@ class AccountSettingsScreen extends StatelessWidget {
                         final partner = pCtrl.partnerName.value;
                         return _buildSettingsTile(
                           icon: Icons.local_offer_outlined,
-                          iconColor: const Color(0xFFF59E0B),
+                          iconColor: const Color(0xFF8B9BFF),
                           title: "Partner / Promo Code",
                           subtitle: hasPromo
                               ? "Linked to: ${partner.isNotEmpty ? partner : pCtrl.promoCode.value}"
@@ -253,12 +253,12 @@ class AccountSettingsScreen extends StatelessWidget {
                   SizedBox(height: 22.h),
 
                   // ── Preferences & Privacy Section ──
-                  _buildSectionTitle("PREFERENCES & PRIVACY"),
+                  _buildSectionTitle("Preferences and privacy"),
                   _buildCardGroup(
                     children: [
                       _buildSettingsTile(
                         icon: Icons.account_balance_wallet_outlined,
-                        iconColor: const Color(0xFF10B981),
+                        iconColor: const Color(0xFF8B9BFF),
                         title: "Payment Methods",
                         subtitle: "Manage saved cards & billing",
                         showArrow: true,
@@ -267,16 +267,16 @@ class AccountSettingsScreen extends StatelessWidget {
                       _buildCardDivider(),
                       _buildSettingsTile(
                         icon: Icons.local_shipping_outlined,
-                        iconColor: const Color(0xFF38BDF8),
+                        iconColor: const Color(0xFF8B9BFF),
                         title: "Shipping Address",
-                        subtitle: "Where your packages ship from",
+                        subtitle: "Where orders are delivered and shipped from",
                         showArrow: true,
                         onTap: () => Get.toNamed(AppRoute.shipFromAddress),
                       ),
                       _buildCardDivider(),
                       _buildSettingsTile(
                         icon: Icons.tune_rounded,
-                        iconColor: const Color(0xFFA78BFA),
+                        iconColor: const Color(0xFF8B9BFF),
                         title: "Preferences",
                         subtitle: "Interests, categories & notifications",
                         showArrow: true,
@@ -285,7 +285,7 @@ class AccountSettingsScreen extends StatelessWidget {
                       _buildCardDivider(),
                       _buildSettingsTile(
                         icon: Icons.block_rounded,
-                        iconColor: const Color(0xFFFB923C),
+                        iconColor: const Color(0xFF8B9BFF),
                         title: "Blocked Users",
                         subtitle: "Manage accounts you have blocked",
                         showArrow: true,
@@ -294,7 +294,7 @@ class AccountSettingsScreen extends StatelessWidget {
                       _buildCardDivider(),
                       Obx(() => _buildSettingsTile(
                             icon: Icons.visibility_outlined,
-                            iconColor: const Color(0xFF818CF8),
+                            iconColor: const Color(0xFF8B9BFF),
                             title: "Public Profile",
                             subtitle: _isPublicProfile.value
                                 ? "Visible to other collectors & bidders"
@@ -315,7 +315,7 @@ class AccountSettingsScreen extends StatelessWidget {
                   SizedBox(height: 22.h),
 
                   // ── App & Updates Section ──
-                  _buildSectionTitle("APP & UPDATES"),
+                  _buildSectionTitle("App and updates"),
                   _buildCardGroup(
                     children: [
                       Obx(() {
@@ -341,7 +341,7 @@ class AccountSettingsScreen extends StatelessWidget {
 
                         return _buildSettingsTile(
                           icon: Icons.system_update_alt_rounded,
-                          iconColor: const Color(0xFF2DD4BF),
+                          iconColor: const Color(0xFF8B9BFF),
                           title: "Check for Updates",
                           subtitle: subtitleText,
                           showArrow: true,
@@ -381,7 +381,7 @@ class AccountSettingsScreen extends StatelessWidget {
                   SizedBox(height: 22.h),
 
                   // ── Danger Zone / Account Safety ──
-                  _buildSectionTitle("ACCOUNT SAFETY", accentColor: const Color(0xFFEF4444)),
+                  _buildSectionTitle("Account safety", accentColor: const Color(0xFFEF4444)),
                   _buildCardGroup(
                     borderColor: const Color(0xFFEF4444).withValues(alpha: 0.28),
                     backgroundColor: const Color(0xFF1A121B),
@@ -475,10 +475,9 @@ class AccountSettingsScreen extends StatelessWidget {
           Text(
             title,
             style: TextStyle(
-              color: Colors.white54,
-              fontSize: 11.sp,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 1.1,
+              color: Colors.white70,
+              fontSize: 14.sp,
+              fontWeight: FontWeight.w600,
             ),
           ),
         ],
@@ -1095,7 +1094,7 @@ class AccountSettingsScreen extends StatelessWidget {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Text("🏷️", style: TextStyle(fontSize: 16.sp)),
+                          Icon(Icons.local_offer_outlined, color: const Color(0xFF8B9BFF), size: 18.sp),
                           SizedBox(width: 6.w),
                         ],
                       ),
@@ -1136,7 +1135,7 @@ class AccountSettingsScreen extends StatelessWidget {
                   );
                 }
                 return Text(
-                  "💡 Enter the code provided by an approved CultureCards partner.",
+                  "Enter the code an approved partner gave you.",
                   style: TextStyle(color: Colors.white38, fontSize: 12.sp),
                 );
               }),

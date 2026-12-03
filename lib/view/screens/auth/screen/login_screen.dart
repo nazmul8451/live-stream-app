@@ -50,7 +50,7 @@ class LoginScreen extends StatelessWidget {
                   SizedBox(height: 48.h),
                   
                   // Email Field
-                  _buildLabel("EMAIL OR USERNAME"),
+                  _buildLabel("Email or username"),
                   TextField(
                     controller: controller.emailController,
                     style: TextStyle(color: Colors.white, fontSize: 16.sp),
@@ -68,7 +68,7 @@ class LoginScreen extends StatelessWidget {
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      _buildLabel("PASSWORD"),
+                      _buildLabel("Password"),
                       GestureDetector(
                         onTap: () => controller.onForgotPassword(),
                         child: Text(
@@ -238,9 +238,8 @@ class LoginScreen extends StatelessWidget {
         text,
         style: TextStyle(
           color: const Color(0xFF8B9BFF),
-          fontSize: 10.sp,
-          fontWeight: FontWeight.bold,
-          letterSpacing: 1.0,
+          fontSize: 13.sp,
+          fontWeight: FontWeight.w600,
         ),
       ),
     );

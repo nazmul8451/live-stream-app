@@ -155,13 +155,16 @@ class MyInventoryScreen extends StatelessWidget {
         title: Text('My Inventory', style: TextStyle(color: Colors.white, fontSize: 16.sp, fontWeight: FontWeight.w900)),
       ),
       floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: const Color(0xFF10B981),
+        // The app's primary colour, same as every other main action.
+        backgroundColor: const Color(0xFF8B9BFF),
+        elevation: 0,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15.r)),
         onPressed: () async {
           await Get.toNamed('/create_trade', arguments: {'mode': 1});
           c.load();
         },
-        icon: const Icon(Icons.add_rounded, color: Colors.white),
-        label: Text('Add Item', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 13.sp)),
+        icon: const Icon(Icons.add_rounded, color: Color(0xFF0F0B1E)),
+        label: Text('Add item', style: TextStyle(color: const Color(0xFF0F0B1E), fontWeight: FontWeight.w700, fontSize: 14.sp)),
       ),
       body: Column(
         children: [

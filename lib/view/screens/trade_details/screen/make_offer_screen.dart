@@ -262,7 +262,7 @@ class MakeOfferScreen extends GetView<MakeOfferController> {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text("VALUE", style: TextStyle(color: Colors.white38, fontSize: 10.sp, fontWeight: FontWeight.w900, letterSpacing: 0.8)),
+                  Text("Value", style: TextStyle(color: Colors.white54, fontSize: 12.sp, fontWeight: FontWeight.w500)),
                   SizedBox(height: 2.h),
                   Text(
                     basePrice > 0 ? "\$${basePrice.toInt()}" : "Open",
@@ -414,10 +414,10 @@ class MakeOfferScreen extends GetView<MakeOfferController> {
             children: [
               Flexible(
                 child: Text(
-                  "YOUR CASH OFFER",
+                  "Your cash offer",
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: TextStyle(color: Colors.white70, fontSize: 12.sp, fontWeight: FontWeight.w900, letterSpacing: 1),
+                  style: TextStyle(color: Colors.white70, fontSize: 14.sp, fontWeight: FontWeight.w600),
                 ),
               ),
               SizedBox(width: 8.w),
@@ -494,8 +494,8 @@ class MakeOfferScreen extends GetView<MakeOfferController> {
           // Quick Discount Preset Chips
           if (basePrice > 0) ...[
             Text(
-              "QUICK PRESETS",
-              style: TextStyle(color: Colors.white38, fontSize: 10.sp, fontWeight: FontWeight.w800, letterSpacing: 0.8),
+              "Quick picks",
+              style: TextStyle(color: Colors.white54, fontSize: 12.sp, fontWeight: FontWeight.w500),
             ),
             SizedBox(height: 10.h),
             Row(
@@ -682,12 +682,11 @@ class MakeOfferScreen extends GetView<MakeOfferController> {
                       borderRadius: BorderRadius.circular(11.r),
                     ),
                     child: Text(
-                      "MY COLLECTION",
+                      "My collection",
                       style: TextStyle(
                         color: !controller.isCustomOffer.value ? Colors.white : Colors.white38,
-                        fontSize: 11.sp,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 0.5,
+                        fontSize: 13.sp,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
@@ -703,12 +702,11 @@ class MakeOfferScreen extends GetView<MakeOfferController> {
                       borderRadius: BorderRadius.circular(11.r),
                     ),
                     child: Text(
-                      "NEW CARD OFFER",
+                      "New card offer",
                       style: TextStyle(
                         color: controller.isCustomOffer.value ? Colors.white : Colors.white38,
-                        fontSize: 11.sp,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 0.5,
+                        fontSize: 13.sp,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
@@ -757,8 +755,8 @@ class MakeOfferScreen extends GetView<MakeOfferController> {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text(
-                "CARD TO SWAP",
-                style: TextStyle(color: Colors.white70, fontSize: 12.sp, fontWeight: FontWeight.w900, letterSpacing: 1),
+                "Card to swap",
+                style: TextStyle(color: Colors.white70, fontSize: 14.sp, fontWeight: FontWeight.w600),
               ),
               GestureDetector(
                 onTap: () => _showProductSelectionBottomSheet(context),
@@ -882,7 +880,7 @@ class MakeOfferScreen extends GetView<MakeOfferController> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text("NEW ITEM DETAILS", style: TextStyle(color: Colors.white70, fontSize: 12.sp, fontWeight: FontWeight.w900, letterSpacing: 1)),
+          Text("New item details", style: TextStyle(color: Colors.white70, fontSize: 14.sp, fontWeight: FontWeight.w600)),
           SizedBox(height: 18.h),
           _buildCustomTextField(
             controller: controller.customTitleController,
@@ -968,7 +966,7 @@ class MakeOfferScreen extends GetView<MakeOfferController> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text("OFFER VALUE COMPARISON", style: TextStyle(color: Colors.white38, fontSize: 10.sp, fontWeight: FontWeight.w900, letterSpacing: 0.8)),
+                    Text("Offer value comparison", style: TextStyle(color: Colors.white54, fontSize: 12.sp, fontWeight: FontWeight.w500)),
                     SizedBox(height: 6.h),
                     Obx(() {
                       final delta = controller.valueDelta;
@@ -1120,18 +1118,18 @@ class MakeOfferScreen extends GetView<MakeOfferController> {
             final isSubmitting = controller.isSubmitting.value;
 
             bool canSubmit = true;
-            String buttonText = "SEND OFFER";
+            String buttonText = "Send offer";
 
             if (isCash) {
               canSubmit = controller.isCashOfferValid;
-              buttonText = "Send \$${controller.cashOfferAmount.value.toInt()} Cash Offer";
+              buttonText = "Send \$${controller.cashOfferAmount.value.toInt()} cash offer";
             } else {
               if (controller.isCustomOffer.value) {
                 canSubmit = true;
-                buttonText = "Send Custom Trade Offer";
+                buttonText = "Send trade offer";
               } else {
                 canSubmit = controller.selectedUserProduct.value != null;
-                buttonText = canSubmit ? "Send Trade Proposal" : "Select Card to Continue";
+                buttonText = canSubmit ? "Send trade proposal" : "Pick a card to continue";
               }
             }
 

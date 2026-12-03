@@ -606,12 +606,11 @@ class MessageDetailsScreen extends GetView<MessageDetailsController> {
                         ),
                         SizedBox(width: 8.w),
                         Text(
-                          isCashOnlyOffer ? "CASH OFFER" : "TRADE PROPOSAL",
+                          isCashOnlyOffer ? "Cash offer" : "Trade proposal",
                           style: TextStyle(
                             color: Colors.white,
-                            fontSize: 10.sp,
-                            fontWeight: FontWeight.w900,
-                            letterSpacing: 1,
+                            fontSize: 13.sp,
+                            fontWeight: FontWeight.w600,
                           ),
                         ),
                       ],
@@ -656,7 +655,7 @@ class MessageDetailsScreen extends GetView<MessageDetailsController> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                isMe ? "YOU OFFER" : "THEY OFFER",
+                                isMe ? "You offer" : "They offer",
                                 style: TextStyle(color: Colors.white38, fontSize: 9.sp, fontWeight: FontWeight.w900, letterSpacing: 0.5),
                               ),
                               SizedBox(height: 8.h),
@@ -741,7 +740,7 @@ class MessageDetailsScreen extends GetView<MessageDetailsController> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                isMe ? "YOU RECEIVE" : "THEY REQUEST",
+                                isMe ? "You get" : "They want",
                                 style: TextStyle(color: Colors.white38, fontSize: 9.sp, fontWeight: FontWeight.w900, letterSpacing: 0.5),
                               ),
                               SizedBox(height: 8.h),

@@ -275,7 +275,7 @@ class OrderHistoryView extends StatelessWidget {
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: selected ? _accent.withValues(alpha: 0.14) : Colors.transparent,
-                  borderRadius: BorderRadius.circular(16.r),
+                  borderRadius: BorderRadius.circular(10.r),
                   border: Border.all(color: selected ? _accent.withValues(alpha: 0.5) : _border),
                 ),
                 child: Text(
@@ -394,6 +394,9 @@ class OrderHistoryView extends StatelessWidget {
                 ),
               ],
             ),
+            // The breakdown only earns its row when it says more than the
+            // price above: seller fees, or shipping and tax on a purchase.
+            if (_seller || breakdown.length > 1) ...[
             SizedBox(height: 10.h),
             Divider(height: 1, color: _border),
             SizedBox(height: 8.h),
@@ -412,6 +415,7 @@ class OrderHistoryView extends StatelessWidget {
                 ),
               ],
             ),
+            ],
             if (_seller && row.status == 'paid' && row.shipByDate != null) ...[
               SizedBox(height: 8.h),
               _shipBy(row.shipByDate!),
@@ -452,7 +456,9 @@ class OrderHistoryView extends StatelessWidget {
       'refunded' => const Color(0xFFF87171),
       _ => const Color(0xFFFBBF24),
     };
-    final label = _seller && row.status == 'paid' ? 'To ship' : row.statusLabel;
+    // "Paid" is true but not useful: say where the order is, matching the
+    // filter chips ("Awaiting shipment").
+    final label = row.status == 'paid' ? (_seller ? 'To ship' : 'Awaiting shipment') : row.statusLabel;
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [

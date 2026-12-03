@@ -189,7 +189,7 @@ class SignUpScreen extends StatelessWidget {
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Text("🏷️", style: TextStyle(fontSize: 16.sp)),
+                            Icon(Icons.local_offer_outlined, color: const Color(0xFF8B9BFF), size: 18.sp),
                             SizedBox(width: 6.w),
                           ],
                         ),
@@ -255,7 +255,7 @@ class SignUpScreen extends StatelessWidget {
                     );
                   }
                   return Text(
-                    "💡 Enter an influencer promo code",
+                    "Have a partner code? Enter it here.",
                     style: TextStyle(
                       color: Colors.white38,
                       fontSize: 12.sp,
