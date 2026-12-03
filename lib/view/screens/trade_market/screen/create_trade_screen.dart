@@ -72,9 +72,10 @@ class CreateTradeScreen extends GetView<CreateTradeController> {
                   _buildTextField(
                     "Describe condition, authenticity, year, or included accessories...",
                     controller.descriptionController,
-                    maxLines: 3,
+                    maxLines: 4,
                     prefixIcon: Icon(Icons.notes_rounded, color: const Color(0xFF8B9BFF), size: 18.sp),
                   ),
+                  _descriptionHint(),
                   SizedBox(height: 18.h),
                   Row(
                     children: [
@@ -1029,6 +1030,41 @@ class CreateTradeScreen extends GetView<CreateTradeController> {
           ),
         ],
       ),
+    );
+  }
+
+  /// A gentle, non-blocking nudge under the description: listings that say
+  /// what the item is, its condition and any flaws get more serious offers.
+  Widget _descriptionHint() {
+    const goodLength = 40;
+    return ValueListenableBuilder<TextEditingValue>(
+      valueListenable: controller.descriptionController,
+      builder: (_, value, __) {
+        final n = value.text.trim().length;
+        final good = n >= goodLength;
+        return Padding(
+          padding: EdgeInsets.only(top: 8.h, left: 4.w, right: 4.w),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(
+                good ? Icons.check_circle_rounded : Icons.lightbulb_outline_rounded,
+                size: 14.sp,
+                color: good ? const Color(0xFF34D399) : Colors.white38,
+              ),
+              SizedBox(width: 6.w),
+              Expanded(
+                child: Text(
+                  good
+                      ? 'Good detail. Buyers can tell what they are getting.'
+                      : 'Mention the year, condition and any flaws. Detailed listings get better offers.',
+                  style: TextStyle(color: good ? const Color(0xFF34D399) : Colors.white38, fontSize: 11.5.sp, height: 1.35),
+                ),
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 

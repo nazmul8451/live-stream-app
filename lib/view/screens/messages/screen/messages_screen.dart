@@ -139,6 +139,12 @@ class MessagesScreen extends GetView<MessagesController> {
                           }
 
                           final newUpdatesCount = updates.where((u) => u['hasNew'] == true).length;
+                          // Messages is for conversations; the full update history
+                          // lives on the notifications screen. On "All" with no
+                          // search, show only the latest few.
+                          final onAllTab = msgCtrl.selectedFilter.value == 0 && msgCtrl.searchQuery.value.isEmpty;
+                          final capUpdates = onAllTab && updates.length > 3;
+                          final shownUpdates = capUpdates ? updates.take(3).toList() : updates;
 
                           return Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -158,9 +164,13 @@ class MessagesScreen extends GetView<MessagesController> {
                                 if (updates.isNotEmpty) SizedBox(height: 28.h),
                               ],
                               if (updates.isNotEmpty) ...[
-                                _buildSectionHeader("Updates", badge: newUpdatesCount > 0 ? "$newUpdatesCount new" : null),
+                                _buildSectionHeader(
+                                  "Updates",
+                                  badge: newUpdatesCount > 0 ? "$newUpdatesCount new" : null,
+                                  onSeeAll: onAllTab ? () => Get.toNamed(AppRoute.notifications) : null,
+                                ),
                                 SizedBox(height: 16.h),
-                                ...updates.map((up) => _buildUpdateCard(
+                                ...shownUpdates.map((up) => _buildUpdateCard(
                                   name: up['name'] ?? '',
                                   message: up['message'] ?? '',
                                   time: up['time'] ?? '',
@@ -264,13 +274,24 @@ class MessagesScreen extends GetView<MessagesController> {
     );
   }
 
-  Widget _buildSectionHeader(String title, {String? badge}) {
+  Widget _buildSectionHeader(String title, {String? badge, VoidCallback? onSeeAll}) {
     return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text(title, style: TextStyle(color: Colors.white, fontSize: 17.sp, fontWeight: FontWeight.w600)),
-        if (badge != null)
+        if (badge != null) ...[
+          SizedBox(width: 8.w),
           Text(badge, style: TextStyle(color: const Color(0xFF8B9BFF), fontSize: 13.sp, fontWeight: FontWeight.w500)),
+        ],
+        const Spacer(),
+        if (onSeeAll != null)
+          GestureDetector(
+            onTap: onSeeAll,
+            behavior: HitTestBehavior.opaque,
+            child: Padding(
+              padding: EdgeInsets.symmetric(vertical: 4.h),
+              child: Text('See all', style: TextStyle(color: Colors.white60, fontSize: 13.sp, fontWeight: FontWeight.w600)),
+            ),
+          ),
       ],
     );
   }

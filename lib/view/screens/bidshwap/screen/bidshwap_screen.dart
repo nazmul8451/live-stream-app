@@ -9,7 +9,6 @@ import '../../../../global/widgets/user_avatar.dart';
 import '../controller/bidshwap_controller.dart';
 import '../model/trade_model.dart';
 import '../../../../data/services/api_url.dart';
-import '../../../../global/helper/auth_guard.dart';
 
 class BidShwapScreen extends GetView<BidShwapController> {
   const BidShwapScreen({super.key});
@@ -58,21 +57,19 @@ class BidShwapScreen extends GetView<BidShwapController> {
                     // Search Bar
                     _buildSearchBar(context),
                     
-                    SizedBox(height: 32.h),
+                    SizedBox(height: 20.h),
                     
                     // Filters
                     _buildFilters(),
                     
-                    SizedBox(height: 32.h),
+                    SizedBox(height: 20.h),
                     
                     // Trade List
                     Obx(() {
                       if (controller.isLoading.value && controller.trades.isEmpty) {
-                        return Column(
-                          children: List.generate(
-                            3,
-                            (index) => _buildTradeCardShimmer(),
-                          ),
+                        return _buildTradeGrid(
+                          List.generate(4, (_) => TradeModel(userName: '', userAvatar: '', userRating: '', tradesCount: '', offeredItemName: '', offeredItemValue: '', offeredItemImage: '', lookingForItemName: '', lookingForItemValue: '')),
+                          (_) => _buildGridShimmer(),
                         );
                       }
 
@@ -118,9 +115,7 @@ class BidShwapScreen extends GetView<BidShwapController> {
                         );
                       }
 
-                      return Column(
-                        children: controller.trades.map((trade) => _buildTradeCard(trade)).toList(),
-                      );
+                      return _buildTradeGrid(controller.trades, _buildTradeCard);
                     }),
                     
                     SizedBox(height: 190.h),
@@ -243,283 +238,158 @@ class BidShwapScreen extends GetView<BidShwapController> {
     );
   }
 
+  /// Two cards per row, the way people browse a marketplace: photo, title,
+  /// price, seller. Offers and buying happen on the listing itself.
+  Widget _buildTradeGrid(List<TradeModel> trades, Widget Function(TradeModel) card) {
+    final rows = <Widget>[];
+    for (var i = 0; i < trades.length; i += 2) {
+      rows.add(Padding(
+        padding: EdgeInsets.only(bottom: 12.h),
+        child: IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(child: card(trades[i])),
+              SizedBox(width: 12.w),
+              Expanded(child: i + 1 < trades.length ? card(trades[i + 1]) : const SizedBox()),
+            ],
+          ),
+        ),
+      ));
+    }
+    return Column(children: rows);
+  }
+
   Widget _buildTradeCard(TradeModel trade) {
     final bool hasBuyNow = trade.hasBuyNow;
-    final bool canOffer = trade.allowTrade || trade.allowOffers;
     const Color green = Color(0xFF34D399);
     const Color indigo = Color(0xFF8B9BFF);
-    // The label under the price already says "Est. value", so drop the prefix.
-    final String priceText =
-        trade.offeredItemValue.replaceFirst(RegExp(r'^Est\.\s*'), '');
 
-    // One quiet line under the title: category, and whether the seller trades.
-    final meta = <String>[
-      if (trade.categoryName.isNotEmpty) trade.categoryName,
-      if (trade.allowTrade && !trade.hasLookingFor) "Open to trades",
-    ].join("  ·  ");
-
-    void openDetails() => Get.toNamed(AppRoute.tradeDetails, arguments: trade.rawProduct);
-    void makeOffer() => AuthGuard.check(
-          title: "Sign in to Make an Offer",
-          message:
-              "Guest mode is browse-only. Sign in or create an account to make custom trade offers.",
-          onAuthorized: () => Get.toNamed('/make_offer', arguments: trade.rawProduct),
-        );
-    void buyNow() => AuthGuard.check(
-          title: "Sign in to Buy Now",
-          message: "Sign in or create an account to complete your purchase securely.",
-          onAuthorized: () => Get.toNamed(AppRoute.checkout, arguments: trade.rawProduct),
-        );
+    // Every card has a price line, so the grid scans evenly: the buy-now
+    // price, else the seller's estimate, else an invitation to offer.
+    final String price;
+    final String priceNote;
+    final Color priceColor;
+    if (hasBuyNow) {
+      price = trade.offeredItemValue;
+      priceNote = 'Buy now';
+      priceColor = green;
+    } else if (trade.estValue > 0) {
+      price = trade.offeredItemValue.replaceFirst(RegExp(r'^Est\.\s*'), '');
+      priceNote = 'Est. value';
+      priceColor = Colors.white;
+    } else {
+      price = trade.allowTrade ? 'Open to trades' : 'Make an offer';
+      priceNote = '';
+      priceColor = indigo;
+    }
 
     return GestureDetector(
-      onTap: openDetails,
+      onTap: () => Get.toNamed(AppRoute.tradeDetails, arguments: trade.rawProduct),
       behavior: HitTestBehavior.opaque,
       child: Container(
-        margin: EdgeInsets.only(bottom: 16.h),
         decoration: BoxDecoration(
           color: const Color(0xFF161624),
-          borderRadius: BorderRadius.circular(20.r),
+          borderRadius: BorderRadius.circular(15.r),
           border: Border.all(color: Colors.white.withValues(alpha: 0.07)),
         ),
         clipBehavior: Clip.antiAlias,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Photo, with only the card's condition on it.
-            SizedBox(
-              height: 200.h,
-              width: double.infinity,
+            AspectRatio(
+              aspectRatio: 1,
               child: Stack(
                 fit: StackFit.expand,
                 children: [
                   _buildTradeItemImageWidget(trade.offeredItemImage, fit: BoxFit.cover),
                   if (trade.condition.isNotEmpty)
                     Positioned(
-                      top: 12.h,
-                      left: 12.w,
+                      top: 8.h,
+                      left: 8.w,
                       child: Container(
-                        padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.h),
+                        padding: EdgeInsets.symmetric(horizontal: 7.w, vertical: 3.h),
                         decoration: BoxDecoration(
-                          color: Colors.black.withValues(alpha: 0.55),
-                          borderRadius: BorderRadius.circular(8.r),
-                          border: Border.all(color: Colors.white.withValues(alpha: 0.12)),
+                          color: Colors.black.withValues(alpha: 0.6),
+                          borderRadius: BorderRadius.circular(6.r),
                         ),
                         child: Text(
                           trade.condition,
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 11.sp,
-                            fontWeight: FontWeight.w600,
-                          ),
+                          style: TextStyle(color: Colors.white, fontSize: 10.sp, fontWeight: FontWeight.w600),
                         ),
                       ),
                     ),
                 ],
               ),
             ),
-
-            Padding(
-              padding: EdgeInsets.fromLTRB(16.w, 14.h, 16.w, 16.h),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // Title and price side by side: the two things people scan for.
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Expanded(
-                        child: Text(
-                          trade.offeredItemName,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 16.sp,
-                            fontWeight: FontWeight.w700,
-                            height: 1.25,
-                          ),
-                        ),
-                      ),
-                      if (trade.offeredItemValue.isNotEmpty) ...[
-                        SizedBox(width: 12.w),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.end,
-                          children: [
-                            Text(
-                              priceText,
-                              style: TextStyle(
-                                color: hasBuyNow ? green : Colors.white,
-                                fontSize: 18.sp,
-                                fontWeight: FontWeight.w800,
-                                height: 1.1,
-                              ),
-                            ),
-                            SizedBox(height: 2.h),
-                            Text(
-                              hasBuyNow ? "Buy now" : "Est. value",
-                              style: TextStyle(
-                                color: Colors.white38,
-                                fontSize: 10.5.sp,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ],
-                  ),
-
-                  if (meta.isNotEmpty) ...[
-                    SizedBox(height: 4.h),
+            Expanded(
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(10.w, 10.h, 10.w, 12.h),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                     Text(
-                      meta,
-                      maxLines: 1,
+                      trade.offeredItemName,
+                      maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        color: Colors.white54,
-                        fontSize: 12.sp,
-                        fontWeight: FontWeight.w500,
+                        color: Colors.white,
+                        fontSize: 13.5.sp,
+                        fontWeight: FontWeight.w600,
+                        height: 1.25,
                       ),
                     ),
-                  ],
-
-                  SizedBox(height: 12.h),
-
-                  // Seller
-                  Row(
-                    children: [
-                      UserAvatar(
-                        imageUrl: trade.userAvatar,
-                        radius: 11.r,
-                        backgroundColor: const Color(0xFF23223A),
-                        iconColor: const Color(0xFF9EA8FF),
-                        iconSize: 13.sp,
-                      ),
-                      SizedBox(width: 8.w),
-                      Flexible(
-                        child: Text(
-                          trade.userName,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: Colors.white70,
-                            fontSize: 12.5.sp,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
-                      if (trade.isVerified) ...[
-                        SizedBox(width: 4.w),
-                        Icon(Icons.verified_rounded, color: indigo, size: 14.sp),
-                      ],
-                      const Spacer(),
-                      if (trade.userRating.isNotEmpty) ...[
-                        Icon(Icons.star_rounded, color: const Color(0xFFFFC107), size: 14.sp),
-                        SizedBox(width: 3.w),
-                        Text(
-                          trade.userRating,
-                          style: TextStyle(
-                            color: Colors.white54,
-                            fontSize: 11.5.sp,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                      if (trade.tradesCount.isNotEmpty) ...[
-                        SizedBox(width: 6.w),
-                        Text(
-                          trade.tradesCount,
-                          style: TextStyle(color: Colors.white38, fontSize: 11.5.sp),
-                        ),
-                      ],
-                    ],
-                  ),
-
-                  // What the seller would take in trade, when they said.
-                  if (trade.hasLookingFor) ...[
-                    SizedBox(height: 12.h),
-                    Container(
-                      width: double.infinity,
-                      padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 10.h),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: 0.03),
-                        borderRadius: BorderRadius.circular(12.r),
-                        border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
-                      ),
-                      child: Row(
-                        children: [
-                          Icon(Icons.swap_horiz_rounded, color: indigo, size: 18.sp),
-                          SizedBox(width: 10.w),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  "Open to trade for",
-                                  style: TextStyle(
-                                    color: Colors.white38,
-                                    fontSize: 11.sp,
-                                    fontWeight: FontWeight.w500,
-                                  ),
-                                ),
-                                SizedBox(height: 2.h),
-                                Text(
-                                  trade.lookingForItemName.isNotEmpty
-                                      ? trade.lookingForItemName
-                                      : "Trade offers",
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 13.sp,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                              ],
+                    SizedBox(height: 6.h),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            price,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: priceColor,
+                              fontSize: priceNote.isEmpty ? 13.sp : 16.sp,
+                              fontWeight: FontWeight.w800,
                             ),
                           ),
-                          if (trade.lookingForItemValue.isNotEmpty) ...[
-                            SizedBox(width: 8.w),
-                            Text(
-                              trade.lookingForItemValue,
-                              style: TextStyle(
-                                color: Colors.white70,
-                                fontSize: 12.sp,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ],
+                        ),
+                        if (priceNote.isNotEmpty) ...[
+                          SizedBox(width: 5.w),
+                          Text(priceNote, style: TextStyle(color: Colors.white38, fontSize: 10.5.sp)),
                         ],
-                      ),
+                      ],
+                    ),
+                    const Spacer(),
+                    SizedBox(height: 8.h),
+                    Row(
+                      children: [
+                        UserAvatar(
+                          imageUrl: trade.userAvatar,
+                          radius: 9.r,
+                          backgroundColor: const Color(0xFF23223A),
+                          iconColor: const Color(0xFF9EA8FF),
+                          iconSize: 11.sp,
+                        ),
+                        SizedBox(width: 6.w),
+                        Flexible(
+                          child: Text(
+                            trade.userName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(color: Colors.white54, fontSize: 11.5.sp, fontWeight: FontWeight.w500),
+                          ),
+                        ),
+                        if (trade.isVerified) ...[
+                          SizedBox(width: 3.w),
+                          Icon(Icons.verified_rounded, color: indigo, size: 12.sp),
+                        ],
+                      ],
                     ),
                   ],
-
-                  SizedBox(height: 14.h),
-
-                  // Actions: the main one filled, the other quiet.
-                  Row(
-                    children: [
-                      Expanded(
-                        child: hasBuyNow && !canOffer
-                            ? _buildActionButton("View details", Colors.transparent, Colors.white,
-                                outlined: true, onTap: openDetails)
-                            : hasBuyNow
-                                ? _buildActionButton("Make offer", Colors.transparent, Colors.white,
-                                    outlined: true, onTap: makeOffer)
-                                : _buildActionButton("View details", Colors.transparent, Colors.white,
-                                    outlined: true, onTap: openDetails),
-                      ),
-                      SizedBox(width: 10.w),
-                      Expanded(
-                        child: hasBuyNow
-                            ? _buildActionButton("Buy now", const Color(0xFF10B981), Colors.black,
-                                onTap: buyNow)
-                            : _buildActionButton("Make offer", indigo, Colors.black,
-                                onTap: makeOffer),
-                      ),
-                    ],
-                  ),
-                ],
+                ),
               ),
             ),
           ],
@@ -709,51 +579,6 @@ class BidShwapScreen extends GetView<BidShwapController> {
   //   );
   // }
 
-  Widget _buildActionButton(
-    String text,
-    Color bg,
-    Color textCol, {
-    IconData? icon,
-    VoidCallback? onTap,
-    bool outlined = false,
-  }) {
-    return SizedBox(
-      height: 44.h,
-      child: ElevatedButton(
-        onPressed: onTap ?? () {},
-        style: ElevatedButton.styleFrom(
-          backgroundColor: bg,
-          foregroundColor: textCol,
-          shadowColor: Colors.transparent,
-          side: outlined
-              ? BorderSide(color: Colors.white.withValues(alpha: 0.14))
-              : BorderSide.none,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
-          elevation: 0,
-          padding: EdgeInsets.symmetric(horizontal: 10.w),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            if (icon != null) ...[
-              Icon(icon, color: textCol, size: 16.sp),
-              SizedBox(width: 6.w),
-            ],
-            Flexible(
-              child: Text(
-                text,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(fontSize: 13.5.sp, fontWeight: FontWeight.w700),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   Widget _buildTradeItemImageWidget(String imgStr, {BoxFit fit = BoxFit.cover}) {
     final Widget placeholder = Container(
       decoration: const BoxDecoration(
@@ -815,85 +640,17 @@ class BidShwapScreen extends GetView<BidShwapController> {
     );
   }
 
-  Widget _buildTradeCardShimmer() {
-    return Container(
-      margin: EdgeInsets.only(bottom: 20.h),
-      padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 18.h),
-      decoration: BoxDecoration(
-        color: const Color(0xFF161622),
-        borderRadius: BorderRadius.circular(28.r),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // User row shimmer
-          Row(
-            children: [
-              CustomShimmer.circular(width: 36.r, height: 36.r),
-              SizedBox(width: 12.w),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    CustomShimmer.rectangular(height: 14.h, width: 120.w),
-                    SizedBox(height: 6.h),
-                    CustomShimmer.rectangular(height: 10.h, width: 70.w),
-                  ],
-                ),
-              ),
-              CustomShimmer.rectangular(
-                height: 24.h,
-                width: 110.w,
-                shapeBorder: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10.r),
-                ),
-              ),
-            ],
-          ),
-          SizedBox(height: 16.h),
-
-          // Main image shimmer
-          CustomShimmer.rectangular(
-            height: 200.h,
-            shapeBorder: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(20.r),
-            ),
-          ),
-          SizedBox(height: 16.h),
-
-          // Looking for box shimmer
-          CustomShimmer.rectangular(
-            height: 64.h,
-            shapeBorder: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16.r),
-            ),
-          ),
-          SizedBox(height: 16.h),
-
-          // Action buttons shimmer
-          Row(
-            children: [
-              Expanded(
-                child: CustomShimmer.rectangular(
-                  height: 48.h,
-                  shapeBorder: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(15.r),
-                  ),
-                ),
-              ),
-              SizedBox(width: 12.w),
-              Expanded(
-                child: CustomShimmer.rectangular(
-                  height: 48.h,
-                  shapeBorder: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(15.r),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
+  Widget _buildGridShimmer() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        AspectRatio(aspectRatio: 1, child: CustomShimmer.rectangular(width: double.infinity, height: double.infinity, shapeBorder: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15.r)))),
+        SizedBox(height: 10.h),
+        CustomShimmer.rectangular(width: 120.w, height: 12.h, shapeBorder: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4.r))),
+        SizedBox(height: 8.h),
+        CustomShimmer.rectangular(width: 60.w, height: 14.h, shapeBorder: RoundedRectangleBorder(borderRadius: BorderRadius.circular(4.r))),
+        SizedBox(height: 14.h),
+      ],
     );
   }
 
