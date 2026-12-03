@@ -93,6 +93,8 @@ class MessageDetailsScreen extends GetView<MessageDetailsController> {
 
                       final bool isMe = msg['isMe'] == true;
                       final bool isRead = msg['isRead'] == true;
+                      final bool isDelivered = msg['isDelivered'] == true;
+                      final bool isPending = msg['pending'] == true;
                       final String messageText = msg['message'] ?? '';
                       final Map<String, dynamic>? rawMsg = msg['raw'] is Map
                           ? Map<String, dynamic>.from(msg['raw'])
@@ -109,6 +111,8 @@ class MessageDetailsScreen extends GetView<MessageDetailsController> {
                         time: msg['time'] ?? 'Now',
                         isMe: isMe,
                         isRead: isRead,
+                        isDelivered: isDelivered,
+                        isPending: isPending,
                       );
                     },
                   );
@@ -191,15 +195,31 @@ class MessageDetailsScreen extends GetView<MessageDetailsController> {
               ),
               SizedBox(width: 12.w),
               Flexible(
-                child: Text(
-                  (name.isNotEmpty && name.toLowerCase() != 'user') ? name : "Chat",
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 16.sp,
-                    fontWeight: FontWeight.w900,
-                  ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      (name.isNotEmpty && name.toLowerCase() != 'user') ? name : "Chat",
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 16.sp,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    // Live "typing…" under the name while the other person types.
+                    if (controller.partnerTyping.value)
+                      Text(
+                        'typing…',
+                        style: TextStyle(
+                          color: const Color(0xFF8B9BFF),
+                          fontSize: 12.sp,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                  ],
                 ),
               ),
             ],
@@ -323,6 +343,21 @@ class MessageDetailsScreen extends GetView<MessageDetailsController> {
     );
   }
 
+  /// Sending (clock) → Sent (one tick) → Delivered (two grey ticks) →
+  /// Seen (two indigo ticks).
+  Widget _receiptIcon({required bool isPending, required bool isDelivered, required bool isRead}) {
+    if (isPending) {
+      return Icon(Icons.schedule_rounded, color: Colors.white30, size: 13.sp, semanticLabel: 'Sending');
+    }
+    if (isRead) {
+      return Icon(Icons.done_all_rounded, color: const Color(0xFF8B9BFF), size: 15.sp, semanticLabel: 'Seen');
+    }
+    if (isDelivered) {
+      return Icon(Icons.done_all_rounded, color: Colors.white38, size: 15.sp, semanticLabel: 'Delivered');
+    }
+    return Icon(Icons.done_rounded, color: Colors.white38, size: 15.sp, semanticLabel: 'Sent');
+  }
+
   Widget _buildDateSeparator(String label) {
     return Padding(
       padding: EdgeInsets.symmetric(vertical: 24.h),
@@ -336,7 +371,14 @@ class MessageDetailsScreen extends GetView<MessageDetailsController> {
     );
   }
 
-  Widget _buildMessageBubble({required String message, required String time, required bool isMe, bool isRead = false}) {
+  Widget _buildMessageBubble({
+    required String message,
+    required String time,
+    required bool isMe,
+    bool isRead = false,
+    bool isDelivered = false,
+    bool isPending = false,
+  }) {
     return Align(
       alignment: isMe ? Alignment.centerRight : Alignment.centerLeft,
       child: Column(
@@ -370,9 +412,9 @@ class MessageDetailsScreen extends GetView<MessageDetailsController> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 Text(time, style: TextStyle(color: Colors.white30, fontSize: 10.sp, fontWeight: FontWeight.w700)),
-                if (isMe && isRead) ...[
+                if (isMe) ...[
                   SizedBox(width: 4.w),
-                  Icon(Icons.done_all_rounded, color: const Color(0xFF929BF5), size: 14.sp),
+                  _receiptIcon(isPending: isPending, isDelivered: isDelivered, isRead: isRead),
                 ],
               ],
             ),
@@ -1064,6 +1106,7 @@ class MessageDetailsScreen extends GetView<MessageDetailsController> {
                   Expanded(
                     child: TextField(
                       controller: controller.chatInputController,
+                      onChanged: controller.onInputChanged,
                       style: TextStyle(color: Colors.white, fontSize: 14.sp),
                       decoration: InputDecoration(
                         hintText: "Type a message...",

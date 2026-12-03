@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -39,6 +40,13 @@ class MessageDetailsController extends GetxController {
   final Set<String> _sentMessageIds = {};
   // Active backend room event name: getMessage::<chatId>
   String? _activeChatEvent;
+
+  // Live "typing…" from the other person, and our own typing signal.
+  final partnerTyping = false.obs;
+  Timer? _partnerTypingTimer;
+  Timer? _myTypingStopTimer;
+  DateTime? _lastTypingSentAt;
+  bool _iAmTyping = false;
 
   @override
   void onInit() {
@@ -120,10 +128,7 @@ class MessageDetailsController extends GetxController {
     try {
       if (Get.isRegistered<SocketService>()) {
         final socket = Get.find<SocketService>();
-        final currentUserId = SharePrefsHelper.getString(SharePrefsHelper.userIdKey);
-        socket.emitEvent('mark-as-read', {'chatId': chatId.value, 'userId': currentUserId});
-        socket.emitEvent('read-message', {'chatId': chatId.value, 'userId': currentUserId});
-        socket.emitEvent('seen', {'chatId': chatId.value, 'userId': currentUserId});
+        socket.emitEvent('chat-seen', {'chatId': chatId.value});
       }
     } catch (_) {}
 
@@ -233,6 +238,12 @@ class MessageDetailsController extends GetxController {
       socketService.on('messageReceived', _onSocketMessage);
       socketService.on('newMessage', _onSocketMessage);
       socketService.on('new message', _onSocketMessage);
+      socketService.off('chat-typing', _onPartnerTyping);
+      socketService.off('chat-seen', _onSeenReceipt);
+      socketService.off('chat-delivered', _onDeliveredReceipt);
+      socketService.on('chat-typing', _onPartnerTyping);
+      socketService.on('chat-seen', _onSeenReceipt);
+      socketService.on('chat-delivered', _onDeliveredReceipt);
       socketService.initSocket();
       Get.log('🔧 [MessageCtrl] Socket listening on $_activeChatEvent');
     } catch (e) {
@@ -287,6 +298,7 @@ class MessageDetailsController extends GetxController {
             'message': text,
             'time': _formatTime(msgMap['createdAt']?.toString() ?? ''),
             'isRead': msgMap['isRead'] == true || msgMap['seen'] == true,
+            'isDelivered': msgMap['delivered'] == true,
             'raw': msgMap,
           };
           messages.refresh();
@@ -306,6 +318,7 @@ class MessageDetailsController extends GetxController {
         'message': text,
         'time': _formatTime(msgMap['createdAt']?.toString() ?? ''),
         'isRead': msgMap['isRead'] == true || msgMap['seen'] == true,
+        'isDelivered': msgMap['delivered'] == true,
         'raw': msgMap,
       });
       if (msgMap['messageType'] == 'trade_proposal' ||
@@ -314,7 +327,8 @@ class MessageDetailsController extends GetxController {
         fetchAssociatedTrades();
       }
       if (!isMe) {
-        markAsSeen();
+        _setPartnerTyping(false);
+        markAsSeen(force: true);
       }
       _scrollToBottom();
     } catch (e) {
@@ -371,7 +385,8 @@ class MessageDetailsController extends GetxController {
             'isMe': isMe,
             'message': msg['text'] ?? '',
             'time': _formatTime(msg['createdAt'] ?? ''),
-            'isRead': msg['isRead'] == true,
+            'isRead': msg['isRead'] == true || msg['seen'] == true,
+            'isDelivered': msg['delivered'] == true,
             'raw': msg,
           });
         }
@@ -397,14 +412,19 @@ class MessageDetailsController extends GetxController {
     if (text.trim().isEmpty) return;
     final msgText = text.trim();
 
-    // Optimistic bubble — appears immediately on the RIGHT (isMe: true)
+    // Optimistic bubble — appears immediately on the RIGHT (isMe: true).
+    // 'pending' shows a clock until the server has the message.
+    final localKey = 'local_${DateTime.now().microsecondsSinceEpoch}';
     messages.add({
+      'localKey': localKey,
       'isMe': true,
       'message': msgText,
       'time': 'Now',
       'isRead': false,
+      'pending': true,
     });
     chatInputController.clear();
+    _sendTyping(false);
     _scrollToBottom();
 
     try {
@@ -439,6 +459,20 @@ class MessageDetailsController extends GetxController {
               _sentMessageIds.add(msgId);
               _knownMessageIds.add(msgId); // prevent polling from re-adding
             }
+            // Sent: one tick (two if they're online and it was delivered).
+            final idx = messages.indexWhere((m) => m['localKey'] == localKey);
+            if (idx != -1) {
+              messages[idx] = {
+                '_id': msgId,
+                'isMe': true,
+                'message': msgText,
+                'time': _formatTime(messageData['createdAt']?.toString() ?? ''),
+                'isRead': messageData['seen'] == true,
+                'isDelivered': messageData['delivered'] == true,
+                'raw': messageData,
+              };
+              messages.refresh();
+            }
             // Emit to socket so the OTHER user gets it instantly
             try {
               final socketService = Get.find<SocketService>();
@@ -452,6 +486,84 @@ class MessageDetailsController extends GetxController {
     } catch (e) {
       Get.log('❌ [MessageCtrl] sendMessage error: $e');
     }
+  }
+
+  // ─── TYPING & RECEIPTS (live) ───────────────────────────────────────────────
+
+  String _eventChatId(dynamic data) {
+    if (data is Map) return (data['chatId'] ?? '').toString();
+    return '';
+  }
+
+  /// Called on every keystroke in the message box.
+  void onInputChanged(String text) {
+    if (text.trim().isEmpty) {
+      _sendTyping(false);
+      return;
+    }
+    final now = DateTime.now();
+    // Re-announce at most every 2s while typing; the other side times out at 5s.
+    if (!_iAmTyping || _lastTypingSentAt == null || now.difference(_lastTypingSentAt!) > const Duration(seconds: 2)) {
+      _sendTyping(true);
+    }
+    _myTypingStopTimer?.cancel();
+    _myTypingStopTimer = Timer(const Duration(seconds: 3), () => _sendTyping(false));
+  }
+
+  void _sendTyping(bool typing) {
+    if (chatId.value.isEmpty || chatId.value.startsWith('mock_')) return;
+    if (!typing && !_iAmTyping) return;
+    _iAmTyping = typing;
+    _lastTypingSentAt = typing ? DateTime.now() : null;
+    if (!typing) _myTypingStopTimer?.cancel();
+    try {
+      Get.find<SocketService>().emitEvent('chat-typing', {'chatId': chatId.value, 'typing': typing});
+    } catch (_) {}
+  }
+
+  void _setPartnerTyping(bool typing) {
+    _partnerTypingTimer?.cancel();
+    partnerTyping.value = typing;
+    if (typing) {
+      // If "stopped" never arrives (they lost signal), clear it ourselves.
+      _partnerTypingTimer = Timer(const Duration(seconds: 5), () => partnerTyping.value = false);
+    }
+  }
+
+  void _onPartnerTyping(dynamic data) {
+    if (_eventChatId(data) != chatId.value) return;
+    final from = (data is Map ? data['userId'] : null)?.toString() ?? '';
+    final me = SharePrefsHelper.getString(SharePrefsHelper.userIdKey);
+    if (from.isEmpty || from == me) return;
+    _setPartnerTyping(data['typing'] != false);
+  }
+
+  /// They opened the chat: every message I sent so far is seen.
+  void _onSeenReceipt(dynamic data) {
+    if (_eventChatId(data) != chatId.value) return;
+    var changed = false;
+    for (var i = 0; i < messages.length; i++) {
+      final m = messages[i];
+      if (m['isMe'] == true && m['pending'] != true && m['isRead'] != true) {
+        messages[i] = {...m, 'isRead': true, 'isDelivered': true};
+        changed = true;
+      }
+    }
+    if (changed) messages.refresh();
+  }
+
+  /// Their phone came online and received my messages.
+  void _onDeliveredReceipt(dynamic data) {
+    if (_eventChatId(data) != chatId.value) return;
+    var changed = false;
+    for (var i = 0; i < messages.length; i++) {
+      final m = messages[i];
+      if (m['isMe'] == true && m['pending'] != true && m['isDelivered'] != true) {
+        messages[i] = {...m, 'isDelivered': true};
+        changed = true;
+      }
+    }
+    if (changed) messages.refresh();
   }
 
   // ─── HELPERS ────────────────────────────────────────────────────────────────
@@ -492,10 +604,16 @@ class MessageDetailsController extends GetxController {
         socketService.off('messageReceived', _onSocketMessage);
         socketService.off('newMessage', _onSocketMessage);
         socketService.off('new message', _onSocketMessage);
+        socketService.off('chat-typing', _onPartnerTyping);
+        socketService.off('chat-seen', _onSeenReceipt);
+        socketService.off('chat-delivered', _onDeliveredReceipt);
       } catch (e) {
         Get.log('❌ [MessageCtrl] onClose cleanup error: $e');
       }
     }
+    _sendTyping(false);
+    _partnerTypingTimer?.cancel();
+    _myTypingStopTimer?.cancel();
     chatInputController.dispose();
     scrollController.dispose();
     super.onClose();
