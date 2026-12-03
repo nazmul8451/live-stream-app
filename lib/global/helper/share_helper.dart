@@ -234,7 +234,7 @@ class ShareHelper {
                       foregroundColor: const Color(0xFF0F0B1E),
                       elevation: 0,
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(26.r),
+                        borderRadius: BorderRadius.circular(15.r),
                       ),
                     ),
                   ),
@@ -268,7 +268,7 @@ class ShareHelper {
                       foregroundColor: Colors.white,
                       side: BorderSide(color: Colors.white.withOpacity(0.2)),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(26.r),
+                        borderRadius: BorderRadius.circular(15.r),
                       ),
                     ),
                   ),

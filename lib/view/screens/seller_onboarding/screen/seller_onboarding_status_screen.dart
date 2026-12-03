@@ -413,7 +413,7 @@ class _SellerOnboardingStatusScreenState
               backgroundColor: _accent,
               padding: EdgeInsets.symmetric(vertical: 16.h),
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16.r),
+                borderRadius: BorderRadius.circular(15.r),
               ),
             ),
             child: Text(
@@ -457,7 +457,7 @@ class _SellerOnboardingStatusScreenState
                 disabledBackgroundColor: _card,
                 padding: EdgeInsets.symmetric(vertical: 16.h),
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16.r),
+                  borderRadius: BorderRadius.circular(15.r),
                 ),
               ),
             ),
@@ -480,7 +480,7 @@ class _SellerOnboardingStatusScreenState
               side: BorderSide(color: Colors.white.withOpacity(0.12)),
               padding: EdgeInsets.symmetric(vertical: 14.h),
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16.r),
+                borderRadius: BorderRadius.circular(15.r),
               ),
             ),
             child: Text(
@@ -518,7 +518,7 @@ class _SellerOnboardingStatusScreenState
               side: BorderSide(color: Colors.white.withOpacity(0.10)),
               padding: EdgeInsets.symmetric(vertical: 15.h),
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16.r),
+                borderRadius: BorderRadius.circular(15.r),
               ),
             ),
           ),
@@ -537,7 +537,7 @@ class _SellerOnboardingStatusScreenState
               backgroundColor: _accent,
               padding: EdgeInsets.symmetric(vertical: 16.h),
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16.r),
+                borderRadius: BorderRadius.circular(15.r),
               ),
             ),
             child: Text(
@@ -573,7 +573,7 @@ class _SellerOnboardingStatusScreenState
               backgroundColor: _green,
               padding: EdgeInsets.symmetric(vertical: 16.h),
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16.r),
+                borderRadius: BorderRadius.circular(15.r),
               ),
             ),
             child: Text(

@@ -244,7 +244,7 @@ class AllLiveShowsScreen extends StatelessWidget {
                     foregroundColor: Colors.black,
                     elevation: 0,
                     padding: EdgeInsets.symmetric(horizontal: 18.w, vertical: 8.h),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.r)),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15.r)),
                   ),
                   child: Text(
                     "Join",

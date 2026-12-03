@@ -434,7 +434,7 @@ class SafetyController extends GetxController {
                       style: TextButton.styleFrom(
                         padding: EdgeInsets.symmetric(vertical: 14.h),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16.r),
+                          borderRadius: BorderRadius.circular(15.r),
                           side: const BorderSide(color: Colors.white12),
                         ),
                       ),
@@ -463,7 +463,7 @@ class SafetyController extends GetxController {
                         backgroundColor: const Color(0xFFFF4B4B),
                         foregroundColor: Colors.white,
                         padding: EdgeInsets.symmetric(vertical: 14.h),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.r)),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15.r)),
                         elevation: 0,
                       ),
                       child: controller.isActionLoading.value
@@ -528,7 +528,7 @@ class SafetyController extends GetxController {
                       style: TextButton.styleFrom(
                         padding: EdgeInsets.symmetric(vertical: 14.h),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16.r),
+                          borderRadius: BorderRadius.circular(15.r),
                           side: const BorderSide(color: Colors.white12),
                         ),
                       ),
@@ -551,7 +551,7 @@ class SafetyController extends GetxController {
                         backgroundColor: const Color(0xFFFF4B4B),
                         foregroundColor: Colors.white,
                         padding: EdgeInsets.symmetric(vertical: 14.h),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.r)),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15.r)),
                         elevation: 0,
                       ),
                       child: controller.isActionLoading.value
@@ -648,7 +648,7 @@ class SafetyController extends GetxController {
                       style: TextButton.styleFrom(
                         padding: EdgeInsets.symmetric(vertical: 14.h),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16.r),
+                          borderRadius: BorderRadius.circular(15.r),
                           side: const BorderSide(color: Colors.white12),
                         ),
                       ),
@@ -667,7 +667,7 @@ class SafetyController extends GetxController {
                         backgroundColor: const Color(0xFFFF334B),
                         foregroundColor: Colors.white,
                         padding: EdgeInsets.symmetric(vertical: 14.h),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.r)),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15.r)),
                         elevation: 0,
                       ),
                       child: controller.isActionLoading.value
@@ -799,7 +799,7 @@ class SafetyController extends GetxController {
                   backgroundColor: const Color(0xFF8B9BFF),
                   foregroundColor: Colors.white,
                   padding: EdgeInsets.symmetric(vertical: 14.h),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.r)),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15.r)),
                   elevation: 0,
                 ),
                 child: Text(
@@ -878,7 +878,7 @@ class SafetyController extends GetxController {
                     backgroundColor: const Color(0xFF8B9BFF),
                     foregroundColor: Colors.white,
                     padding: EdgeInsets.symmetric(vertical: 14.h),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.r)),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15.r)),
                     elevation: 0,
                   ),
                   child: Text(

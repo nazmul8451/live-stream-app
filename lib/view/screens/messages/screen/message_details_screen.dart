@@ -821,7 +821,7 @@ class MessageDetailsScreen extends GetView<MessageDetailsController> {
                               alignment: Alignment.center,
                               decoration: BoxDecoration(
                                 color: Colors.white.withOpacity(0.05),
-                                borderRadius: BorderRadius.circular(22.r),
+                                borderRadius: BorderRadius.circular(15.r),
                                 border: Border.all(color: Colors.white.withOpacity(0.05)),
                               ),
                               child: Text(
@@ -844,14 +844,7 @@ class MessageDetailsScreen extends GetView<MessageDetailsController> {
                                   begin: Alignment.topLeft,
                                   end: Alignment.bottomRight,
                                 ),
-                                borderRadius: BorderRadius.circular(22.r),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: const Color(0xFF8B9BFF).withOpacity(0.2),
-                                    blurRadius: 8.r,
-                                    offset: const Offset(0, 3),
-                                  ),
-                                ],
+                                borderRadius: BorderRadius.circular(15.r),
                               ),
                               child: Text(
                                 "Accept Offer",
@@ -894,14 +887,7 @@ class MessageDetailsScreen extends GetView<MessageDetailsController> {
                                 begin: Alignment.topLeft,
                                 end: Alignment.bottomRight,
                               ),
-                              borderRadius: BorderRadius.circular(22.r),
-                              boxShadow: [
-                                BoxShadow(
-                                  color: const Color(0xFF8B9BFF).withOpacity(0.2),
-                                  blurRadius: 8.r,
-                                  offset: const Offset(0, 3),
-                                ),
-                              ],
+                              borderRadius: BorderRadius.circular(15.r),
                             ),
                             child: Row(
                               mainAxisAlignment: MainAxisAlignment.center,

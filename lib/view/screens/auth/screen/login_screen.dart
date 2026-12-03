@@ -121,7 +121,7 @@ class LoginScreen extends StatelessWidget {
                           disabledBackgroundColor: const Color(0xFF8B9BFF).withOpacity(0.7),
                           foregroundColor: const Color(0xFF0F0B1E),
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(30.r),
+                            borderRadius: BorderRadius.circular(15.r),
                           ),
                           elevation: 0,
                         ),
@@ -190,7 +190,7 @@ class LoginScreen extends StatelessWidget {
                       padding: EdgeInsets.symmetric(vertical: 12.h, horizontal: 20.w),
                       decoration: BoxDecoration(
                         color: Colors.white.withOpacity(0.04),
-                        borderRadius: BorderRadius.circular(24.r),
+                        borderRadius: BorderRadius.circular(15.r),
                         border: Border.all(color: Colors.white.withOpacity(0.08)),
                       ),
                       child: Row(

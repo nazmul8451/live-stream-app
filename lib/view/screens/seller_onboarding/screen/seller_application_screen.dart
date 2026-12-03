@@ -202,7 +202,7 @@ class _SellerApplicationScreenState extends State<SellerApplicationScreen> {
                     disabledBackgroundColor: _card,
                     padding: EdgeInsets.symmetric(vertical: 16.h),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16.r),
+                      borderRadius: BorderRadius.circular(15.r),
                     ),
                   ),
                   child: controller.isSubmitting.value

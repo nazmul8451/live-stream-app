@@ -439,7 +439,7 @@ class PostShowSummaryScreen extends StatelessWidget {
                     style: ElevatedButton.styleFrom(
                       backgroundColor: const Color(0xFF6366F1),
                       foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14.r)),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15.r)),
                       elevation: 4,
                     ),
                   ),
@@ -464,7 +464,7 @@ class PostShowSummaryScreen extends StatelessWidget {
                   style: OutlinedButton.styleFrom(
                     foregroundColor: const Color(0xFF8B9BFF),
                     side: const BorderSide(color: Color(0xFF8B9BFF)),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14.r)),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15.r)),
                   ),
                 ),
               ),

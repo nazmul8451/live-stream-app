@@ -316,7 +316,7 @@ class MakeOfferScreen extends GetView<MakeOfferController> {
       padding: EdgeInsets.all(4.r),
       decoration: BoxDecoration(
         color: const Color(0xFF151424),
-        borderRadius: BorderRadius.circular(26.r),
+        borderRadius: BorderRadius.circular(15.r),
         border: Border.all(color: Colors.white.withValues(alpha: 0.06)),
       ),
       child: Obx(() {
@@ -331,16 +331,7 @@ class MakeOfferScreen extends GetView<MakeOfferController> {
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: isCash ? const Color(0xFF8B9BFF) : Colors.transparent,
-                    borderRadius: BorderRadius.circular(22.r),
-                    boxShadow: isCash
-                        ? [
-                            BoxShadow(
-                              color: const Color(0xFF8B9BFF).withValues(alpha: 0.3),
-                              blurRadius: 10,
-                              offset: const Offset(0, 2),
-                            ),
-                          ]
-                        : null,
+                    borderRadius: BorderRadius.circular(11.r),
                   ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -676,7 +667,7 @@ class MakeOfferScreen extends GetView<MakeOfferController> {
           padding: EdgeInsets.all(4.r),
           decoration: BoxDecoration(
             color: const Color(0xFF151424),
-            borderRadius: BorderRadius.circular(22.r),
+            borderRadius: BorderRadius.circular(15.r),
             border: Border.all(color: Colors.white.withValues(alpha: 0.05)),
           ),
           child: Obx(() => Row(
@@ -688,7 +679,7 @@ class MakeOfferScreen extends GetView<MakeOfferController> {
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       color: !controller.isCustomOffer.value ? const Color(0xFF282C36) : Colors.transparent,
-                      borderRadius: BorderRadius.circular(18.r),
+                      borderRadius: BorderRadius.circular(11.r),
                     ),
                     child: Text(
                       "MY COLLECTION",
@@ -709,7 +700,7 @@ class MakeOfferScreen extends GetView<MakeOfferController> {
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       color: controller.isCustomOffer.value ? const Color(0xFF282C36) : Colors.transparent,
-                      borderRadius: BorderRadius.circular(18.r),
+                      borderRadius: BorderRadius.circular(11.r),
                     ),
                     child: Text(
                       "NEW CARD OFFER",
@@ -1155,7 +1146,7 @@ class MakeOfferScreen extends GetView<MakeOfferController> {
                     width: double.infinity,
                     padding: EdgeInsets.symmetric(horizontal: 16.w),
                     decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(28.r),
+                      borderRadius: BorderRadius.circular(15.r),
                       gradient: canSubmit
                           ? const LinearGradient(
                               colors: [Color(0xFF8B9BFF), Color(0xFFBD8BFF)],

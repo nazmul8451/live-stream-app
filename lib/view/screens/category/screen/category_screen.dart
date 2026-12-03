@@ -112,7 +112,7 @@ class CategoryScreen extends GetView<CategoryController> {
                       backgroundColor: const Color(0xFF8B9BFF),
                       foregroundColor: const Color(0xFF0F0B1E),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(30.r),
+                        borderRadius: BorderRadius.circular(15.r),
                       ),
                       elevation: 0,
                     ),

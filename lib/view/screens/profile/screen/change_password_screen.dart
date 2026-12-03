@@ -97,14 +97,7 @@ class ChangePasswordScreen extends StatelessWidget {
                       height: 64.h,
                       decoration: BoxDecoration(
                         color: const Color(0xFF8B9BFF),
-                        borderRadius: BorderRadius.circular(32.r),
-                        boxShadow: [
-                          BoxShadow(
-                            color: const Color(0xFF8B9BFF).withOpacity(0.3),
-                            blurRadius: 20.r,
-                            offset: const Offset(0, 10),
-                          ),
-                        ],
+                        borderRadius: BorderRadius.circular(15.r),
                       ),
                       alignment: Alignment.center,
                       child: Text(

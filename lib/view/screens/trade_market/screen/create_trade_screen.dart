@@ -1601,14 +1601,7 @@ class CreateTradeScreen extends GetView<CreateTradeController> {
             width: double.infinity,
             height: 56.h,
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(28.r),
-              boxShadow: [
-                BoxShadow(
-                  color: const Color(0xFF8B9BFF).withOpacity(0.35),
-                  blurRadius: 18.r,
-                  offset: const Offset(0, 8),
-                ),
-              ],
+              borderRadius: BorderRadius.circular(15.r),
             ),
             child: ElevatedButton.icon(
               onPressed: isLoading
@@ -1625,7 +1618,7 @@ class CreateTradeScreen extends GetView<CreateTradeController> {
                 disabledBackgroundColor: const Color(0xFF8B9BFF).withOpacity(0.6),
                 foregroundColor: Colors.black,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(28.r),
+                  borderRadius: BorderRadius.circular(15.r),
                 ),
                 elevation: 0,
               ),

@@ -877,7 +877,7 @@ class BidShwapScreen extends GetView<BidShwapController> {
                 child: CustomShimmer.rectangular(
                   height: 48.h,
                   shapeBorder: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(24.r),
+                    borderRadius: BorderRadius.circular(15.r),
                   ),
                 ),
               ),
@@ -886,7 +886,7 @@ class BidShwapScreen extends GetView<BidShwapController> {
                 child: CustomShimmer.rectangular(
                   height: 48.h,
                   shapeBorder: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(24.r),
+                    borderRadius: BorderRadius.circular(15.r),
                   ),
                 ),
               ),
@@ -1149,7 +1149,7 @@ class BidShwapScreen extends GetView<BidShwapController> {
                       },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFF8B9BFF),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26.r)),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15.r)),
                         elevation: 4,
                       ),
                       child: Text(

@@ -85,22 +85,22 @@ class ProfileScreen extends GetView<ProfileController> {
                         // Profile Info — Facebook-style cover
                         _buildProfileHeader(),
 
-                        SizedBox(height: 24.h),
+                        SizedBox(height: 16.h),
 
                         // Stats Row
                         _buildStatsRow(),
 
-                        SizedBox(height: 24.h),
+                        SizedBox(height: 16.h),
 
                         // Upcoming Shows Section (Feature 5)
                         _buildMyUpcomingShowsSection(context),
 
-                        SizedBox(height: 24.h),
+                        SizedBox(height: 16.h),
 
                         // Tabs
                         _buildTabBar(),
 
-                        SizedBox(height: 24.h),
+                        SizedBox(height: 16.h),
 
                         // Content Section
                         if (controller.selectedTab.value == 1)
@@ -613,7 +613,7 @@ class ProfileScreen extends GetView<ProfileController> {
         // Same quiet card as "No shows scheduled" above, plus the one
         // thing to do next.
         return Padding(
-          padding: EdgeInsets.fromLTRB(24.w, 4.h, 24.w, 24.h),
+          padding: EdgeInsets.fromLTRB(24.w, 0, 24.w, 16.h),
           child: Container(
             width: double.infinity,
             padding: EdgeInsets.all(14.r),
@@ -651,7 +651,7 @@ class ProfileScreen extends GetView<ProfileController> {
                     padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 8.h),
                     minimumSize: Size.zero,
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.r)),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10.r)),
                   ),
                   child: Text("List an item", style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w600)),
                 ),
@@ -1545,7 +1545,7 @@ class ProfileScreen extends GetView<ProfileController> {
                         backgroundColor: const Color(0xFFFFB800),
                         foregroundColor: const Color(0xFF0F0B1E),
                         padding: EdgeInsets.symmetric(vertical: 12.h),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14.r)),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15.r)),
                       ),
                       icon: Icon(Icons.open_in_new_rounded, size: 16.sp),
                       label: Text('Set up payouts', style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w800)),
@@ -1649,7 +1649,7 @@ class ProfileScreen extends GetView<ProfileController> {
                       },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFF8B9BFF),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.r)),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15.r)),
                         padding: EdgeInsets.symmetric(vertical: 14.h),
                       ),
                       child: Text('Apply Now', style: TextStyle(color: Colors.white, fontSize: 14.sp, fontWeight: FontWeight.w700)),
@@ -2255,7 +2255,7 @@ class ProfileScreen extends GetView<ProfileController> {
                 backgroundColor: const Color(0xFF8B9BFF),
                 foregroundColor: const Color(0xFF0F0B1E),
                 elevation: 0,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26.r)),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15.r)),
               ),
               child: Text(
                 "Log In",
@@ -2273,7 +2273,7 @@ class ProfileScreen extends GetView<ProfileController> {
               style: OutlinedButton.styleFrom(
                 foregroundColor: Colors.white,
                 side: BorderSide(color: Colors.white.withOpacity(0.2)),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26.r)),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15.r)),
               ),
               child: Text(
                 "Create Account",
@@ -2362,7 +2362,7 @@ class ProfileScreen extends GetView<ProfileController> {
       final screenWidth = MediaQuery.of(context).size.width;
 
       return Padding(
-        padding: EdgeInsets.only(bottom: 8.h),
+        padding: EdgeInsets.zero,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -2419,7 +2419,7 @@ class ProfileScreen extends GetView<ProfileController> {
                       padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 5.h),
                       decoration: BoxDecoration(
                         color: const Color(0xFF8B9BFF),
-                        borderRadius: BorderRadius.circular(12.r),
+                        borderRadius: BorderRadius.circular(10.r),
                       ),
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
@@ -3002,7 +3002,7 @@ class ProfileScreen extends GetView<ProfileController> {
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFF8B9BFF),
                     foregroundColor: Colors.black,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(27.r)),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15.r)),
                   ),
                   child: isSaving.value
                       ? const CircularProgressIndicator(color: Colors.white)

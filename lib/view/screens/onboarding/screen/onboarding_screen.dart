@@ -126,7 +126,7 @@ class OnboardingScreen extends GetView<OnboardingController> {
                             foregroundColor: const Color(0xFF0F0B1E),
                             elevation: 0,
                             padding: EdgeInsets.symmetric(horizontal: 26.w),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14.r)),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15.r)),
                           ),
                           child: Text(
                             controller.isLastPage ? "Get started" : "Next",

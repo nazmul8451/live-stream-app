@@ -510,7 +510,7 @@ class LiveStreamScreen extends StatelessWidget {
         padding: EdgeInsets.symmetric(horizontal: 4.w),
         decoration: BoxDecoration(
             color: const Color(0xFFA6B4FF),
-            borderRadius: BorderRadius.circular(26.r)),
+            borderRadius: BorderRadius.circular(15.r)),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -637,7 +637,7 @@ class LiveStreamScreen extends StatelessWidget {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFFBD8BFF),
                   foregroundColor: Colors.white,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26.r)),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15.r)),
                 ),
                 child: Text("SEND CUSTOM OFFER", style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.bold)),
               ),
@@ -777,7 +777,7 @@ class LiveStreamScreen extends StatelessWidget {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF8B9BFF),
                   foregroundColor: Colors.black,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28.r)),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15.r)),
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,

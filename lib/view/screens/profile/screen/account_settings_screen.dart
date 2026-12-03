@@ -677,7 +677,7 @@ class AccountSettingsScreen extends StatelessWidget {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF8B9BFF),
                   foregroundColor: const Color(0xFF0F0B1E),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.r)),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15.r)),
                 ),
                 child: Text("Got It", style: TextStyle(fontSize: 16.sp, fontWeight: FontWeight.bold)),
               ),
@@ -730,7 +730,7 @@ class AccountSettingsScreen extends StatelessWidget {
                       style: TextButton.styleFrom(
                         padding: EdgeInsets.symmetric(vertical: 14.h),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16.r),
+                          borderRadius: BorderRadius.circular(15.r),
                           side: const BorderSide(color: Colors.white12),
                         ),
                       ),
@@ -764,7 +764,7 @@ class AccountSettingsScreen extends StatelessWidget {
                         foregroundColor: const Color(0xFF0F0B1E),
                         padding: EdgeInsets.symmetric(vertical: 14.h),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16.r),
+                          borderRadius: BorderRadius.circular(15.r),
                         ),
                         elevation: 0,
                       ),
@@ -910,7 +910,7 @@ class AccountSettingsScreen extends StatelessWidget {
                       style: OutlinedButton.styleFrom(
                         side: const BorderSide(color: Color(0xFF8B9BFF)),
                         padding: EdgeInsets.symmetric(vertical: 14.h),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14.r)),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15.r)),
                       ),
                     ),
                   ),
@@ -930,7 +930,7 @@ class AccountSettingsScreen extends StatelessWidget {
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFF8B9BFF),
                         padding: EdgeInsets.symmetric(vertical: 14.h),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14.r)),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15.r)),
                       ),
                     ),
                   ),
@@ -1161,7 +1161,7 @@ class AccountSettingsScreen extends StatelessWidget {
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFF8B9BFF),
                     foregroundColor: const Color(0xFF0F0B1E),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.r)),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15.r)),
                   ),
                   child: pCtrl.isApplyingPromo.value
                       ? ButtonLoader()

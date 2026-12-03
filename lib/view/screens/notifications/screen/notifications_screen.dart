@@ -485,7 +485,7 @@ class NotificationsScreen extends GetView<NotificationController> {
         width: double.infinity,
         decoration: BoxDecoration(
           color: isPrimary ? const Color(0xFF8B9BFF) : (isPurple ? const Color(0xFF6B4BFF) : const Color(0xFF252535)),
-          borderRadius: BorderRadius.circular(25.r),
+          borderRadius: BorderRadius.circular(15.r),
         ),
         alignment: Alignment.center,
         child: Row(

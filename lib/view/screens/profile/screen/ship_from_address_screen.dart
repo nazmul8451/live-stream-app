@@ -137,7 +137,7 @@ class ShipFromAddressScreen extends StatelessWidget {
                     style: ElevatedButton.styleFrom(
                       backgroundColor: _accent,
                       disabledBackgroundColor: _accent.withOpacity(0.6),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.r)),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15.r)),
                       elevation: 0,
                     ),
                     child: controller.isSaving.value

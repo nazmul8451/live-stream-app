@@ -544,7 +544,7 @@ class TraderProfileScreen extends GetView<TraderProfileController> {
                         height: 48.h,
                         decoration: BoxDecoration(
                           color: Colors.white.withOpacity(0.06),
-                          borderRadius: BorderRadius.circular(24.r),
+                          borderRadius: BorderRadius.circular(15.r),
                         ),
                         alignment: Alignment.center,
                         child: Text('Cancel',
@@ -566,7 +566,7 @@ class TraderProfileScreen extends GetView<TraderProfileController> {
                         height: 48.h,
                         decoration: BoxDecoration(
                           color: const Color(0xFFEF4444),
-                          borderRadius: BorderRadius.circular(24.r),
+                          borderRadius: BorderRadius.circular(15.r),
                         ),
                         alignment: Alignment.center,
                         child: Text('Unfollow',
@@ -627,7 +627,7 @@ class TraderProfileScreen extends GetView<TraderProfileController> {
                 height: 52.h,
                 decoration: BoxDecoration(
                   color: const Color(0xFF8B9BFF),
-                  borderRadius: BorderRadius.circular(28.r),
+                  borderRadius: BorderRadius.circular(15.r),
                 ),
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -656,7 +656,7 @@ class TraderProfileScreen extends GetView<TraderProfileController> {
                   color: controller.isFollowing.value
                       ? const Color(0xFF1C1C28)
                       : const Color(0xFF8B9BFF).withOpacity(0.15),
-                  borderRadius: BorderRadius.circular(28.r),
+                  borderRadius: BorderRadius.circular(15.r),
                   border: Border.all(
                     color: controller.isFollowing.value
                         ? Colors.white12

@@ -421,7 +421,7 @@ class MakeOfferController extends GetxController {
                       },
                       style: OutlinedButton.styleFrom(
                         side: BorderSide(color: Colors.white.withValues(alpha: 0.15)),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
                         padding: const EdgeInsets.symmetric(vertical: 14),
                       ),
                       child: const Text("Done", style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
@@ -465,7 +465,7 @@ class MakeOfferController extends GetxController {
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFF8B9BFF),
                         foregroundColor: Colors.black,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
                         padding: const EdgeInsets.symmetric(vertical: 14),
                       ),
                       child: const Text("Open Chat", style: TextStyle(fontWeight: FontWeight.w900)),

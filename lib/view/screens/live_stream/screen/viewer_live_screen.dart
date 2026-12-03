@@ -898,7 +898,7 @@ class _ViewerLiveScreenState extends State<ViewerLiveScreen> with WidgetsBinding
                           backgroundColor: const Color(0xFFFFB800),
                           foregroundColor: const Color(0xFF0F0B1E),
                           padding: EdgeInsets.symmetric(vertical: 14.h),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.r)),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15.r)),
                         ),
                         icon: Icon(Icons.shopping_bag_rounded, size: 18.sp),
                         label: Text(
@@ -921,7 +921,7 @@ class _ViewerLiveScreenState extends State<ViewerLiveScreen> with WidgetsBinding
                       foregroundColor: Colors.white,
                       side: BorderSide(color: Colors.white.withValues(alpha: 0.2)),
                       padding: EdgeInsets.symmetric(vertical: 12.h),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.r)),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15.r)),
                     ),
                     icon: Icon(Icons.local_shipping_rounded, color: const Color(0xFF8B9BFF), size: 16.sp),
                     label: Text(
@@ -967,7 +967,7 @@ class _ViewerLiveScreenState extends State<ViewerLiveScreen> with WidgetsBinding
                           backgroundColor: const Color(0xFF8B9BFF),
                           foregroundColor: const Color(0xFF0F0B1E),
                           padding: EdgeInsets.symmetric(vertical: 14.h),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.r)),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15.r)),
                         ),
                         child: Text(
                           "Browse Products",
@@ -986,7 +986,7 @@ class _ViewerLiveScreenState extends State<ViewerLiveScreen> with WidgetsBinding
                           foregroundColor: Colors.redAccent,
                           side: const BorderSide(color: Colors.redAccent, width: 1.2),
                           padding: EdgeInsets.symmetric(vertical: 14.h),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.r)),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15.r)),
                         ),
                         icon: Icon(Icons.logout_rounded, color: Colors.redAccent, size: 16.sp),
                         label: Text(
@@ -1018,7 +1018,7 @@ class _ViewerLiveScreenState extends State<ViewerLiveScreen> with WidgetsBinding
                           backgroundColor: const Color(0xFF8B9BFF),
                           foregroundColor: const Color(0xFF0F0B1E),
                           padding: EdgeInsets.symmetric(vertical: 14.h),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.r)),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15.r)),
                         ),
                         child: Text(
                           "Browse Products",
@@ -1037,7 +1037,7 @@ class _ViewerLiveScreenState extends State<ViewerLiveScreen> with WidgetsBinding
                           foregroundColor: Colors.redAccent,
                           side: const BorderSide(color: Colors.redAccent, width: 1.2),
                           padding: EdgeInsets.symmetric(vertical: 14.h),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.r)),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15.r)),
                         ),
                         icon: Icon(Icons.logout_rounded, color: Colors.redAccent, size: 16.sp),
                         label: Text(
@@ -1135,7 +1135,7 @@ class _ViewerLiveScreenState extends State<ViewerLiveScreen> with WidgetsBinding
                       backgroundColor: const Color(0xFF8B9BFF),
                       foregroundColor: Colors.white,
                       padding: EdgeInsets.symmetric(vertical: 14.h),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.r)),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15.r)),
                       elevation: 0,
                     ),
                     child: Text(
@@ -1272,7 +1272,7 @@ class _ViewerLiveScreenState extends State<ViewerLiveScreen> with WidgetsBinding
                       backgroundColor: Colors.amber,
                       foregroundColor: const Color(0xFF0F0B1E),
                       padding: EdgeInsets.symmetric(vertical: 14.h),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.r)),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15.r)),
                     ),
                     child: isPaying.value
                         ? ButtonLoader()
@@ -1384,7 +1384,7 @@ class _ViewerLiveScreenState extends State<ViewerLiveScreen> with WidgetsBinding
                         backgroundColor: const Color(0xFF8B9BFF),
                         foregroundColor: const Color(0xFF0F0B1E),
                         padding: EdgeInsets.symmetric(vertical: 12.h),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.r)),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15.r)),
                       ),
                       child: Text("View Purchases", style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w700)),
                     ),
@@ -2450,7 +2450,7 @@ class _ViewerLiveScreenState extends State<ViewerLiveScreen> with WidgetsBinding
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: const Color(0xFF8B9BFF),
-                  borderRadius: BorderRadius.circular(28.r),
+                  borderRadius: BorderRadius.circular(15.r),
                 ),
                 child: Text("Confirm Bid", style: TextStyle(color: Colors.white, fontSize: 16.sp, fontWeight: FontWeight.w700)),
               ),
@@ -2586,7 +2586,7 @@ class _ViewerLiveScreenState extends State<ViewerLiveScreen> with WidgetsBinding
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: const Color(0xFF8B9BFF),
-                  borderRadius: BorderRadius.circular(27.r),
+                  borderRadius: BorderRadius.circular(15.r),
                 ),
                 child: Text("Send Custom Offer", style: TextStyle(color: Colors.white, fontSize: 16.sp, fontWeight: FontWeight.w700)),
               ),
@@ -2723,7 +2723,7 @@ class _ViewerLiveScreenState extends State<ViewerLiveScreen> with WidgetsBinding
                       backgroundColor: const Color(0xFF8B9BFF),
                       foregroundColor: const Color(0xFF0F0B1E),
                       padding: EdgeInsets.symmetric(vertical: 14.h),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.r)),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15.r)),
                     ),
                     child: Obx(() => Text(
                       "Place Bid (\$${(ctrl.currentBidPrice.value + ctrl.bidIncrement.value).toStringAsFixed(0)})",
@@ -2742,7 +2742,7 @@ class _ViewerLiveScreenState extends State<ViewerLiveScreen> with WidgetsBinding
                       backgroundColor: const Color(0xFFBD8BFF),
                       foregroundColor: Colors.white,
                       padding: EdgeInsets.symmetric(vertical: 14.h),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.r)),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15.r)),
                     ),
                     child: Text(
                       "Make Offer",

@@ -415,7 +415,7 @@ class _CelebritySpotlightCardState extends State<CelebritySpotlightCard>
                                 shadowColor: Colors.transparent,
                                 elevation: 0,
                                 shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(22.r),
+                                  borderRadius: BorderRadius.circular(15.r),
                                 ),
                                 padding: EdgeInsets.zero,
                               ),

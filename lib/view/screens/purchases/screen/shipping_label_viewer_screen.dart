@@ -123,7 +123,7 @@ class ShippingLabelViewerScreen extends StatelessWidget {
                     backgroundColor: const Color(0xFF8B9BFF),
                     foregroundColor: const Color(0xFF0F172A),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(18.r),
+                      borderRadius: BorderRadius.circular(15.r),
                     ),
                     elevation: 0,
                   ),
@@ -146,7 +146,7 @@ class ShippingLabelViewerScreen extends StatelessWidget {
                     foregroundColor: Colors.white,
                     side: BorderSide(color: Colors.white.withValues(alpha: 0.15)),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(18.r),
+                      borderRadius: BorderRadius.circular(15.r),
                     ),
                   ),
                   icon: Icon(Icons.picture_as_pdf_rounded, color: const Color(0xFF8B9BFF), size: 20.sp),

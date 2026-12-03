@@ -357,7 +357,7 @@ class _HostLiveScreenState extends State<HostLiveScreen> {
                           backgroundColor: const Color(0xFF8B9BFF),
                           foregroundColor: const Color(0xFF0F0B1E),
                           padding: EdgeInsets.symmetric(vertical: 14.h),
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.r)),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15.r)),
                         ),
                         icon: Icon(Icons.gavel_rounded, size: 20.sp),
                         label: Text(
@@ -725,7 +725,7 @@ class _HostLiveScreenState extends State<HostLiveScreen> {
                       backgroundColor: const Color(0xFFFF6584),
                       foregroundColor: Colors.white,
                       padding: EdgeInsets.symmetric(vertical: 12.h),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.r)),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15.r)),
                     ),
                     icon: Icon(Icons.casino_rounded, color: Colors.white, size: 18.sp),
                     label: Text(
@@ -750,7 +750,7 @@ class _HostLiveScreenState extends State<HostLiveScreen> {
                       foregroundColor: Colors.white,
                       side: BorderSide(color: Colors.white.withOpacity(0.2)),
                       padding: EdgeInsets.symmetric(vertical: 12.h),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.r)),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15.r)),
                     ),
                     icon: Icon(Icons.chat_bubble_outline_rounded, color: const Color(0xFF8B9BFF), size: 18.sp),
                     label: Text(
@@ -770,7 +770,7 @@ class _HostLiveScreenState extends State<HostLiveScreen> {
                         backgroundColor: const Color(0xFF8B9BFF),
                         foregroundColor: const Color(0xFF0F0B1E),
                         padding: EdgeInsets.symmetric(vertical: 14.h),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.r)),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15.r)),
                       ),
                       icon: Icon(Icons.play_arrow_rounded, size: 20.sp),
                       label: Text(
@@ -794,7 +794,7 @@ class _HostLiveScreenState extends State<HostLiveScreen> {
                         foregroundColor: Colors.redAccent,
                         side: const BorderSide(color: Colors.redAccent, width: 1.2),
                         padding: EdgeInsets.symmetric(vertical: 12.h),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.r)),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15.r)),
                       ),
                       icon: Icon(Icons.stop_circle_outlined, color: Colors.redAccent, size: 18.sp),
                       label: Text(
@@ -892,7 +892,7 @@ class _HostLiveScreenState extends State<HostLiveScreen> {
                       backgroundColor: const Color(0xFF8B9BFF),
                       foregroundColor: Colors.white,
                       padding: EdgeInsets.symmetric(vertical: 14.h),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.r)),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15.r)),
                       elevation: 0,
                     ),
                     child: Text(
@@ -2557,7 +2557,7 @@ class _HostLiveScreenState extends State<HostLiveScreen> {
                       style: OutlinedButton.styleFrom(
                         side: const BorderSide(color: Color(0xFF8B9BFF)),
                         padding: EdgeInsets.symmetric(vertical: 12.h),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14.r)),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15.r)),
                       ),
                       child: Text(
                         "Minimize",
@@ -2575,7 +2575,7 @@ class _HostLiveScreenState extends State<HostLiveScreen> {
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.red,
                         padding: EdgeInsets.symmetric(vertical: 12.h),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14.r)),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15.r)),
                       ),
                       child: Text(
                         "End & Exit",
@@ -2983,7 +2983,7 @@ class _HostLiveScreenState extends State<HostLiveScreen> {
                             style: ElevatedButton.styleFrom(
                               backgroundColor: isGiveaway.value ? const Color(0xFFFFB800) : const Color(0xFF10B981),
                               foregroundColor: isGiveaway.value ? Colors.black : Colors.white,
-                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14.r)),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15.r)),
                             ),
                             icon: isSubmitting.value
                                 ? ButtonLoader(size: 16)
@@ -3430,7 +3430,7 @@ class _HostLiveScreenState extends State<HostLiveScreen> {
                             backgroundColor: const Color(0xFFFFB800),
                             foregroundColor: Colors.black,
                             padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 12.h),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14.r)),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15.r)),
                           ),
                         ),
                       ],
@@ -3555,7 +3555,7 @@ class _HostLiveScreenState extends State<HostLiveScreen> {
                 label: Text("+ Add More Giveaway Spots from Inventory", style: TextStyle(color: const Color(0xFFFFB800), fontSize: 12.5.sp, fontWeight: FontWeight.w600)),
                 style: OutlinedButton.styleFrom(
                   side: BorderSide(color: const Color(0xFFFFB800).withValues(alpha: 0.5)),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14.r)),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15.r)),
                 ),
               ),
             ),
@@ -4421,7 +4421,7 @@ class _SpinWheelSheetWidgetState extends State<_SpinWheelSheetWidget> with Singl
                     backgroundColor: const Color(0xFFFF6584),
                     foregroundColor: Colors.white,
                     padding: EdgeInsets.symmetric(vertical: 13.h),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14.r)),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15.r)),
                   ),
                   icon: Icon(Icons.casino_rounded, size: 18.sp),
                   label: Text(
@@ -4440,7 +4440,7 @@ class _SpinWheelSheetWidgetState extends State<_SpinWheelSheetWidget> with Singl
                     foregroundColor: const Color(0xFF8B9BFF),
                     side: const BorderSide(color: Color(0xFF8B9BFF), width: 1.2),
                     padding: EdgeInsets.symmetric(vertical: 13.h),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14.r)),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15.r)),
                   ),
                   icon: Icon(Icons.shuffle_rounded, size: 18.sp),
                   label: Text(

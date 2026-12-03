@@ -90,16 +90,7 @@ class _CustomAnimatedButtonState extends State<CustomAnimatedButton> with Single
           height: widget.height ?? 54.h,
           decoration: BoxDecoration(
             color: widget.onTap == null ? bgColor.withValues(alpha: 0.5) : bgColor,
-            borderRadius: BorderRadius.circular(28.r),
-            boxShadow: widget.onTap != null && !widget.isLoading
-                ? [
-                    BoxShadow(
-                      color: bgColor.withValues(alpha: 0.45),
-                      blurRadius: 16.r,
-                      offset: const Offset(0, 6),
-                    ),
-                  ]
-                : null,
+            borderRadius: BorderRadius.circular(15.r),
           ),
           child: Center(
             child: widget.isLoading

@@ -320,7 +320,7 @@ class _InAppWebViewScreenState extends State<InAppWebViewScreen> {
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFF8B9BFF),
                     padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 12.h),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.r)),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15.r)),
                   ),
                 ),
                 SizedBox(width: 14.w),
@@ -336,7 +336,7 @@ class _InAppWebViewScreenState extends State<InAppWebViewScreen> {
                   style: OutlinedButton.styleFrom(
                     side: const BorderSide(color: Colors.white24),
                     padding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 12.h),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.r)),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15.r)),
                   ),
                 ),
               ],

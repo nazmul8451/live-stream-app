@@ -1727,14 +1727,7 @@ class TradeDetailsScreen extends GetView<TradeDetailsController> {
                   width: double.infinity,
                   decoration: BoxDecoration(
                     color: const Color(0xFF8B9BFF),
-                    borderRadius: BorderRadius.circular(27.r),
-                    boxShadow: [
-                      BoxShadow(
-                        color: const Color(0xFF8B9BFF).withOpacity(0.35),
-                        blurRadius: 16.r,
-                        offset: const Offset(0, 4),
-                      ),
-                    ],
+                    borderRadius: BorderRadius.circular(15.r),
                   ),
                   alignment: Alignment.center,
                   child: controller.isSubmittingOffer.value
@@ -1848,7 +1841,7 @@ class TradeDetailsScreen extends GetView<TradeDetailsController> {
                   height: 48.h,
                   decoration: BoxDecoration(
                     color: const Color(0xFF8B9BFF),
-                    borderRadius: BorderRadius.circular(24.r),
+                    borderRadius: BorderRadius.circular(15.r),
                   ),
                   alignment: Alignment.center,
                   child: Text(
@@ -2044,7 +2037,7 @@ class TradeDetailsScreen extends GetView<TradeDetailsController> {
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFF8B9BFF),
                     foregroundColor: Colors.black,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(27.r)),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15.r)),
                   ),
                   child: isSaving.value
                       ? const CircularProgressIndicator(color: Colors.white)

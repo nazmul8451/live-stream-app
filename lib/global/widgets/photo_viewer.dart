@@ -119,7 +119,7 @@ class PhotoViewer extends StatelessWidget {
                       backgroundColor: const Color(0xFF8B9BFF),
                       foregroundColor: const Color(0xFF0F0B1E),
                       elevation: 0,
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(25.r)),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15.r)),
                     ),
                   ),
                 ),

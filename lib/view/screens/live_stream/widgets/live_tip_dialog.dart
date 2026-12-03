@@ -570,7 +570,7 @@ class _LiveTipBottomSheetState extends State<LiveTipBottomSheet> {
                     elevation: 4,
                     shadowColor: const Color(0xFFFFB800).withValues(alpha: 0.5),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16.r),
+                      borderRadius: BorderRadius.circular(15.r),
                     ),
                   ),
                   child: isSending

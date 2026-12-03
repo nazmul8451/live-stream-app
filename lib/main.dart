@@ -143,6 +143,26 @@ class MyApp extends StatelessWidget {
               surfaceTintColor: Colors.transparent,
               scrolledUnderElevation: 0,
             ),
+            // One button shape everywhere: a 15pt rounded rectangle with no
+            // shadow (the Order Details buttons), not Material's pill.
+            elevatedButtonTheme: ElevatedButtonThemeData(
+              style: ElevatedButton.styleFrom(
+                elevation: 0,
+                shadowColor: Colors.transparent,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+              ),
+            ),
+            outlinedButtonTheme: OutlinedButtonThemeData(
+              style: OutlinedButton.styleFrom(
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+              ),
+            ),
+            filledButtonTheme: FilledButtonThemeData(
+              style: FilledButton.styleFrom(
+                elevation: 0,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15)),
+              ),
+            ),
             textSelectionTheme: const TextSelectionThemeData(
               cursorColor: Color(0xFF8B9BFF),
               selectionColor: Color(0x668B9BFF),

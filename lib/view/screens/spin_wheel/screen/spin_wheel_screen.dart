@@ -176,7 +176,7 @@ class SpinWheelScreen extends StatelessWidget {
                     foregroundColor: const Color(0xFF0F172A),
                     disabledBackgroundColor: const Color(0xFF8B9BFF).withValues(alpha: 0.4),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(29.r),
+                      borderRadius: BorderRadius.circular(15.r),
                     ),
                     elevation: 0,
                   ),
@@ -293,7 +293,7 @@ class SpinWheelScreen extends StatelessWidget {
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF8B9BFF),
                   foregroundColor: Colors.black,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24.r)),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15.r)),
                 ),
                 child: Text("Understood", style: TextStyle(fontSize: 14.sp, fontWeight: FontWeight.w800)),
               ),
@@ -395,7 +395,7 @@ class SpinWheelScreen extends StatelessWidget {
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFF8B9BFF),
                     foregroundColor: const Color(0xFF0F172A),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26.r)),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15.r)),
                   ),
                   child: Text("Claim & Add to Vault", style: TextStyle(fontSize: 15.sp, fontWeight: FontWeight.w900)),
                 ),

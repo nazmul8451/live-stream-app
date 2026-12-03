@@ -98,7 +98,7 @@ class MyTradesScreen extends GetView<MyTradesController> {
       padding: EdgeInsets.all(4.r),
       decoration: BoxDecoration(
         color: const Color(0xFF161622),
-        borderRadius: BorderRadius.circular(28.r),
+        borderRadius: BorderRadius.circular(15.r),
       ),
       child: Row(
         children: List.generate(controller.filters.length, (index) {
@@ -111,7 +111,7 @@ class MyTradesScreen extends GetView<MyTradesController> {
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: isSelected ? const Color(0xFF282C36) : Colors.transparent,
-                    borderRadius: BorderRadius.circular(24.r),
+                    borderRadius: BorderRadius.circular(11.r),
                   ),
                   child: Text(
                     controller.filters[index],

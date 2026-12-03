@@ -114,14 +114,7 @@ class _TradeOfferScreenState extends State<TradeOfferScreen> {
                     begin: Alignment.centerLeft,
                     end: Alignment.centerRight,
                   ),
-                  borderRadius: BorderRadius.circular(32.r),
-                  boxShadow: [
-                    BoxShadow(
-                      color: const Color(0xFF8B9BFF).withOpacity(0.4),
-                      blurRadius: 24.r,
-                      offset: const Offset(0, 10),
-                    ),
-                  ],
+                  borderRadius: BorderRadius.circular(15.r),
                 ),
                 alignment: Alignment.center,
                 child: Text(

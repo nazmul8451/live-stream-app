@@ -202,7 +202,7 @@ class HomeScreen extends StatelessWidget {
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    SizedBox(height: 36.h),
+                    SizedBox(height: 20.h),
                     Text(
                       "For sale and trade",
                       style: TextStyle(
@@ -609,7 +609,7 @@ class HomeScreen extends StatelessWidget {
         onTap: () => _showGiveawayDetailsSheet(controller, context),
         child: Container(
           width: double.infinity,
-          margin: EdgeInsets.only(top: 8.h, bottom: 24.h),
+          margin: EdgeInsets.only(top: 8.h, bottom: 20.h),
           padding: EdgeInsets.all(12.r),
           decoration: _homeCard(),
           child: Row(
@@ -1347,7 +1347,7 @@ class HomeScreen extends StatelessWidget {
             },
           ),
 
-          SizedBox(height: 32.h),
+          SizedBox(height: 20.h),
         ],
       );
     });

@@ -128,7 +128,7 @@ class DiscoverScreen extends GetView<DiscoverController> {
                 style: TextButton.styleFrom(
                   padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
                   backgroundColor: Colors.white.withValues(alpha: 0.05),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16.r)),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15.r)),
                 ),
               ),
             ],
@@ -244,7 +244,7 @@ class DiscoverScreen extends GetView<DiscoverController> {
               foregroundColor: Colors.black,
               padding: EdgeInsets.symmetric(horizontal: 24.w, vertical: 12.h),
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(20.r),
+                borderRadius: BorderRadius.circular(15.r),
               ),
               elevation: 0,
             ),
@@ -575,7 +575,7 @@ class DiscoverScreen extends GetView<DiscoverController> {
                           alignment: Alignment.center,
                           decoration: BoxDecoration(
                             color: isSelected ? const Color(0xFF8B9BFF) : const Color(0xFF161622).withValues(alpha: 0.6),
-                            borderRadius: BorderRadius.circular(26.r),
+                            borderRadius: BorderRadius.circular(15.r),
                           ),
                           child: Text(
                             controller.filters[index],
@@ -661,7 +661,7 @@ class DiscoverScreen extends GetView<DiscoverController> {
                   onPressed: () => Get.toNamed(AppRoute.liveStream),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFF8B9BFF),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.r)),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15.r)),
                     elevation: 0,
                   ),
                   child: Text("Join", style: TextStyle(color: Colors.black, fontWeight: FontWeight.w700)),
@@ -764,7 +764,7 @@ class DiscoverScreen extends GetView<DiscoverController> {
                     height: 52.h,
                     child: ElevatedButton(
                       onPressed: () => Get.toNamed(AppRoute.tradeDetails, arguments: item['raw']),
-                      style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF8B9BFF), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26.r))),
+                      style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF8B9BFF), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(15.r))),
                       child: Text("Inquire Trade", style: TextStyle(color: Colors.black, fontWeight: FontWeight.w700)),
                     ),
                   ),

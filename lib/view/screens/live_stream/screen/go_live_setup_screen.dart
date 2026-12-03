@@ -880,7 +880,7 @@ class _GoLiveSetupScreenState extends State<GoLiveSetupScreen> {
                   height: 60.h,
                   decoration: BoxDecoration(
                     color: const Color(0xFF8B9BFF),
-                    borderRadius: BorderRadius.circular(30.r),
+                    borderRadius: BorderRadius.circular(15.r),
                   ),
                   child: Center(
                     child: _isStarting
