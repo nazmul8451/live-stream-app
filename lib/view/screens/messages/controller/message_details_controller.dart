@@ -48,6 +48,13 @@ class MessageDetailsController extends GetxController {
   DateTime? _lastTypingSentAt;
   bool _iAmTyping = false;
 
+  // "Active now" / "Active 4m ago" for the other person (Messenger-style).
+  final partnerOnline = false.obs;
+  final partnerLastActive = Rxn<DateTime>();
+  final _presenceTick = 0.obs; // bumps every 30s so "4m ago" keeps counting
+  Timer? _presenceTimer;
+  Worker? _connectionWorker;
+
   @override
   void onInit() {
     super.onInit();
@@ -244,7 +251,15 @@ class MessageDetailsController extends GetxController {
       socketService.on('chat-typing', _onPartnerTyping);
       socketService.on('chat-seen', _onSeenReceipt);
       socketService.on('chat-delivered', _onDeliveredReceipt);
+      socketService.off('user-presence', _onPresence);
+      socketService.on('user-presence', _onPresence);
       socketService.initSocket();
+      // Ask for their status now, and again whenever our socket reconnects.
+      _requestPresence();
+      _connectionWorker ??= ever<bool>(socketService.isConnected, (connected) {
+        if (connected) _requestPresence();
+      });
+      _presenceTimer ??= Timer.periodic(const Duration(seconds: 30), (_) => _presenceTick.value++);
       Get.log('🔧 [MessageCtrl] Socket listening on $_activeChatEvent');
     } catch (e) {
       Get.log('❌ [MessageCtrl] Socket setup error: $e');
@@ -566,6 +581,43 @@ class MessageDetailsController extends GetxController {
     if (changed) messages.refresh();
   }
 
+  // ─── PRESENCE ("Active now" / "Active 4m ago") ──────────────────────────────
+
+  Future<void> _requestPresence() async {
+    final pid = partnerId.value;
+    if (pid.isEmpty || pid.startsWith('mock_')) return;
+    try {
+      final socketService = Get.find<SocketService>();
+      if (await socketService.ensureConnected()) {
+        socketService.emitEvent('presence-get', {'userId': pid});
+      }
+    } catch (_) {}
+  }
+
+  void _onPresence(dynamic data) {
+    if (data is! Map) return;
+    if ((data['userId'] ?? '').toString() != partnerId.value) return;
+    partnerOnline.value = data['isOnline'] == true;
+    final raw = data['lastActive']?.toString();
+    if (raw != null && raw.isNotEmpty) {
+      partnerLastActive.value = DateTime.tryParse(raw)?.toLocal() ?? partnerLastActive.value;
+    }
+  }
+
+  /// Text under the name. Empty when we don't know or it was over a week ago.
+  String get presenceLabel {
+    _presenceTick.value; // re-evaluate as time passes
+    if (partnerOnline.value) return 'Active now';
+    final last = partnerLastActive.value;
+    if (last == null) return '';
+    final ago = DateTime.now().difference(last);
+    if (ago.inMinutes < 1) return 'Active just now';
+    if (ago.inMinutes < 60) return 'Active ${ago.inMinutes}m ago';
+    if (ago.inHours < 24) return 'Active ${ago.inHours}h ago';
+    if (ago.inDays < 7) return 'Active ${ago.inDays}d ago';
+    return '';
+  }
+
   // ─── HELPERS ────────────────────────────────────────────────────────────────
 
   String _formatTime(String timeStr) {
@@ -607,6 +659,7 @@ class MessageDetailsController extends GetxController {
         socketService.off('chat-typing', _onPartnerTyping);
         socketService.off('chat-seen', _onSeenReceipt);
         socketService.off('chat-delivered', _onDeliveredReceipt);
+        socketService.off('user-presence', _onPresence);
       } catch (e) {
         Get.log('❌ [MessageCtrl] onClose cleanup error: $e');
       }
@@ -614,6 +667,8 @@ class MessageDetailsController extends GetxController {
     _sendTyping(false);
     _partnerTypingTimer?.cancel();
     _myTypingStopTimer?.cancel();
+    _presenceTimer?.cancel();
+    _connectionWorker?.dispose();
     chatInputController.dispose();
     scrollController.dispose();
     super.onClose();

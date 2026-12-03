@@ -158,6 +158,9 @@ class MessageDetailsScreen extends GetView<MessageDetailsController> {
           },
           child: Row(
             children: [
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
               Container(
                 width: 38.r,
                 height: 38.r,
@@ -193,6 +196,23 @@ class MessageDetailsScreen extends GetView<MessageDetailsController> {
                   ),
                 ),
               ),
+                  // Green dot while they're active, like Messenger.
+                  if (controller.partnerOnline.value)
+                    Positioned(
+                      right: -1,
+                      bottom: -1,
+                      child: Container(
+                        width: 12.r,
+                        height: 12.r,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF31D158),
+                          shape: BoxShape.circle,
+                          border: Border.all(color: const Color(0xFF0D0B1A), width: 2),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
               SizedBox(width: 12.w),
               Flexible(
                 child: Column(
@@ -209,7 +229,8 @@ class MessageDetailsScreen extends GetView<MessageDetailsController> {
                         fontWeight: FontWeight.w900,
                       ),
                     ),
-                    // Live "typing…" under the name while the other person types.
+                    // Live "typing…" under the name while the other person types,
+                    // otherwise "Active now" / "Active 4m ago".
                     if (controller.partnerTyping.value)
                       Text(
                         'typing…',
@@ -217,6 +238,16 @@ class MessageDetailsScreen extends GetView<MessageDetailsController> {
                           color: const Color(0xFF8B9BFF),
                           fontSize: 12.sp,
                           fontWeight: FontWeight.w600,
+                        ),
+                      )
+                    else if (controller.presenceLabel.isNotEmpty)
+                      Text(
+                        controller.presenceLabel,
+                        maxLines: 1,
+                        style: TextStyle(
+                          color: controller.partnerOnline.value ? const Color(0xFF31D158) : Colors.white54,
+                          fontSize: 12.sp,
+                          fontWeight: FontWeight.w500,
                         ),
                       ),
                   ],
