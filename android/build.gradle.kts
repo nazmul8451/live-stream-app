@@ -34,6 +34,15 @@ subprojects {
     }
 }
 
+// The bundled Android lint crashes (NoSuchMethodError in JavaDocParser) while
+// analysing plugin modules such as firebase_core, which fails release builds.
+// lintVital* only runs lint checks; skipping it does not change the app.
+subprojects {
+    tasks.matching { it.name.startsWith("lintVital") }.configureEach {
+        enabled = false
+    }
+}
+
 subprojects {
     project.evaluationDependsOn(":app")
 }
