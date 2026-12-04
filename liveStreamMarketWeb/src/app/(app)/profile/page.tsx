@@ -9,6 +9,7 @@ import { ProductCard, ProductCardSkeleton } from "@/components/market/ProductCar
 import { RequireAuth, useSession } from "@/components/providers/SessionProvider";
 import { Alert } from "@/components/ui/Alert";
 import { Avatar } from "@/components/ui/Avatar";
+import { FollowCounts } from "@/components/profile/FollowList";
 import { Button } from "@/components/ui/Button";
 import { Badge, Card, EmptyState, SectionLabel, Skeleton } from "@/components/ui/Card";
 import {
@@ -28,7 +29,7 @@ import {
 import { useAction } from "@/hooks/useAction";
 import { useApi } from "@/hooks/useApi";
 import { cn } from "@/lib/cn";
-import { formatCount, timeAgo } from "@/lib/format";
+import { timeAgo } from "@/lib/format";
 import { legalPaths } from "@/lib/endpoints";
 import { CoverPhoto } from "@/components/profile/CoverPhoto";
 import {
@@ -287,8 +288,7 @@ function ProfileHeader({ onUpdated }: { onUpdated: () => Promise<void> }) {
             ) : (
               <span>No reviews yet</span>
             )}
-            <span>{formatCount(user?.followersCount)} followers</span>
-            <span>{formatCount(user?.followingCount)} following</span>
+            <FollowCounts userId={user?._id ?? ""} />
           </div>
         </div>
 

@@ -527,6 +527,28 @@ export const users = {
   followStatus: (id: string, signal?: AbortSignal) =>
     api.get<{ following: boolean; followersCount?: number }>(endpoints.follow.status(id), { signal }),
 
+  /**
+   * Who follows this account, or whom it follows, a page at a time. A
+   * follower whose account was deleted populates as null, so those drop out.
+   */
+  followList: (
+    userId: string,
+    kind: "followers" | "following",
+    page = 1,
+    signal?: AbortSignal,
+  ) =>
+    api
+      .withMeta<(UserSummary | null)[]>(`${endpoints.follow[kind](userId)}${query({ page, limit: 30 })}`, { signal })
+      .then((payload) => {
+        const result = toPage<UserSummary | null>(payload, page);
+        return { ...result, items: result.items.filter((u): u is UserSummary => Boolean(u?._id)) };
+      }),
+
+  followTotal: (userId: string, kind: "followers" | "following", signal?: AbortSignal) =>
+    api
+      .withMeta<unknown[]>(`${endpoints.follow[kind](userId)}${query({ limit: 1 })}`, { signal })
+      .then((payload) => toPage<unknown>(payload).total),
+
   reviews: (userId: string, signal?: AbortSignal) =>
     api
       .get<unknown>(`${endpoints.reviews.forProvider(userId)}${query({ limit: 50 })}`, { signal })

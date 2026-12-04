@@ -33,6 +33,7 @@ Status: ✅ done · 🟡 partial · ❌ missing · ➖ not needed
 
 ## Social / account
 - ✅ Messages, notifications (read and mark all), public profile (follow, reviews), settings
+- ✅ **Followers / following lists** (2026-12-04): the counts on `/profile` and `/u/[id]` open a dialog with both lists (`GET /follow/:id/followers|following`, paged, links to each profile). The counts now come from those lists' totals; the user record has no follower counts, so they used to read 0.
 - ✅ **Notifications: remove and clear read** (archive, like the app; hard delete is admin-only on the backend) (2026-12-02)
 - ➖ Subscriptions: not an ARIES feature. The backend plans are template leftovers ("for photographers", "services", EUR) and the app has no subscription screen, so nothing to build. Worth removing from the backend.
 - ✅ User preferences: Settings → Preferences (same 16 categories as the app) plus notification and privacy toggles.

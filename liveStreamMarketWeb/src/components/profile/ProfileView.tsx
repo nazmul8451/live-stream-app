@@ -14,8 +14,9 @@ import { IconBox, IconStar } from "@/components/ui/icons";
 import { useAction } from "@/hooks/useAction";
 import { useApi } from "@/hooks/useApi";
 import { CoverPhoto } from "@/components/profile/CoverPhoto";
+import { FollowCounts } from "@/components/profile/FollowList";
 import { cn } from "@/lib/cn";
-import { formatCount, timeAgo } from "@/lib/format";
+import { timeAgo } from "@/lib/format";
 import { products, streams, users } from "@/lib/resources";
 import { displayName } from "@/lib/types";
 
@@ -115,11 +116,10 @@ export function ProfileView({ userId }: { userId: string }) {
             {person.sellerVerified ? <Badge tone="success">Verified</Badge> : null}
             {person.isCelebrity ? <Badge tone="violet">Featured</Badge> : null}
           </div>
-          <p className="pt-1 text-xs font-medium text-ink-dim">
-            {formatCount(person.followersCount)} followers ·{" "}
-            {formatCount(person.followingCount)} following
+          <div className="pt-1 text-xs font-medium text-ink-dim">
+            <FollowCounts userId={userId} version={following === undefined ? 0 : following ? 1 : 2} />
             {person.createdAt ? ` · joined ${timeAgo(person.createdAt)}` : ""}
-          </p>
+          </div>
         </div>
 
         {isMe ? (
