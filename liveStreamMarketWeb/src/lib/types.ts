@@ -502,6 +502,8 @@ export interface AppNotification {
   isRead?: boolean;
   actionUrl?: string;
   actionText?: string;
+  /** Ids the notification is about: orderId, chatId, tradeId, streamId… */
+  metadata?: Record<string, unknown>;
   createdAt?: string;
 }
 
@@ -550,6 +552,8 @@ export interface Message {
   image?: string;
   file?: string;
   seen?: boolean;
+  /** The other person's device has it (they were online). */
+  delivered?: boolean;
   messageType?: MessageType;
   /** Carried by the order and trade-proposal message types. */
   metadata?: {

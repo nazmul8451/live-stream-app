@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/Button";
 import { EmptyState, Skeleton } from "@/components/ui/Card";
 import { IconChat, IconSearch } from "@/components/ui/icons";
 import { useApi } from "@/hooks/useApi";
+import { useChatLive } from "@/hooks/useChatLive";
 import { mediaUrl } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { timeAgo } from "@/lib/format";
@@ -299,6 +300,8 @@ function Thread({
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string>();
   const endRef = useRef<HTMLDivElement>(null);
+  const liveChat = useChatLive(chat._id, person?._id, meId);
+  const { markSeen } = liveChat;
 
   // Opening a chat marks its messages seen server-side, so the list needs
   // re-reading to drop the unread badge. Once per chat: the refresh changes
@@ -318,13 +321,15 @@ function Thread({
     return onAny(chatEvents.message(chat._id), (payload) => {
       const message = unwrapMessage(payload);
       if (!message) return;
+      // A message from them while the chat is open is seen straight away.
+      if (messageSenderId(message) !== meId) markSeen();
       setLive((previous) =>
         previous.some((item) => item._id === message._id)
           ? previous
           : [...previous, message],
       );
     });
-  }, [chat._id]);
+  }, [chat._id, meId, markSeen]);
 
   const all = useMemo(() => {
     // The API sorts newest first for its own paging; a thread reads oldest at
@@ -340,7 +345,7 @@ function Thread({
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: "end" });
-  }, [all.length]);
+  }, [all.length, liveChat.partnerTyping]);
 
   async function send(event: FormEvent) {
     event.preventDefault();
@@ -348,6 +353,7 @@ function Thread({
     if (!body || sending) return;
     setSending(true);
     setError(undefined);
+    liveChat.stopTyping();
     try {
       const sent = await chats.send(chat._id, { text: body });
       if (sent?._id) {
@@ -396,9 +402,19 @@ function Thread({
           </svg>
         </button>
         <Avatar user={person} size="sm" />
-        <p className="min-w-0 flex-1 truncate text-sm font-semibold text-ink">
-          {displayName(person)}
-        </p>
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-semibold text-ink">{displayName(person)}</p>
+          {liveChat.partnerTyping || liveChat.presence ? (
+            <p
+              className={cn(
+                "truncate text-[11px] font-medium",
+                liveChat.partnerTyping || liveChat.presence === "Active now" ? "text-success" : "text-ink-dim",
+              )}
+            >
+              {liveChat.partnerTyping ? "typing…" : liveChat.presence}
+            </p>
+          ) : null}
+        </div>
       </header>
 
       <div className="min-h-0 flex-1 space-y-2 overflow-y-auto px-3.5 py-4">
@@ -491,13 +507,26 @@ function Thread({
                     )}
                   >
                     {timeAgo(message.createdAt)}
-                    {mine && message.seen ? <span>· Seen</span> : null}
+                    {mine ? <Receipt state={receiptFor(message, liveChat)} /> : null}
                   </p>
                 </div>
               </div>
             );
           })
         )}
+        {liveChat.partnerTyping ? (
+          <div className="flex justify-start pt-2" aria-live="polite">
+            <p className="flex items-center gap-1 rounded-[22px] rounded-bl-[4px] bg-[#1E1E2C] px-3.5 py-3" aria-label={`${displayName(person)} is typing`}>
+              {[0, 150, 300].map((delay) => (
+                <span
+                  key={delay}
+                  className="size-1.5 animate-bounce rounded-full bg-ink-dim"
+                  style={{ animationDelay: `${delay}ms` }}
+                />
+              ))}
+            </p>
+          </div>
+        ) : null}
         <div ref={endRef} />
       </div>
 
@@ -513,7 +542,10 @@ function Thread({
       >
         <input
           value={text}
-          onChange={(event) => setText(event.target.value)}
+          onChange={(event) => {
+            setText(event.target.value);
+            liveChat.onTyped(event.target.value);
+          }}
           placeholder="Write a message…"
           aria-label="Message"
           className="h-11 min-w-0 flex-1 rounded-lg border border-hairline bg-canvas-raised px-4 text-[13px] font-medium text-ink placeholder:text-ink-faint focus:border-accent/50 focus:outline-none"
@@ -523,6 +555,38 @@ function Thread({
         </Button>
       </form>
     </section>
+  );
+}
+
+type ReceiptState = "sent" | "delivered" | "seen";
+
+/**
+ * Where one of my messages has got to. The stored flags cover history; the
+ * live receipts cover everything sent up to the moment they arrived.
+ */
+function receiptFor(
+  message: Message,
+  live: { seenAt: number; deliveredAt: number },
+): ReceiptState {
+  const at = message.createdAt ? Date.parse(message.createdAt) : 0;
+  if (message.seen || (live.seenAt && at <= live.seenAt)) return "seen";
+  if (message.delivered || (live.deliveredAt && at <= live.deliveredAt)) return "delivered";
+  return "sent";
+}
+
+/** One tick sent, two delivered, two in the accent colour seen, like the app. */
+function Receipt({ state }: { state: ReceiptState }) {
+  const label = state === "seen" ? "Seen" : state === "delivered" ? "Delivered" : "Sent";
+  return (
+    <span className={cn("inline-flex items-center gap-0.5", state === "seen" ? "text-accent" : "text-ink-faint")}>
+      <svg width="16" height="10" viewBox="0 0 16 10" fill="none" aria-hidden>
+        <path d="M1 5.2 3.8 8 9.6 1.8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+        {state !== "sent" ? (
+          <path d="M6.6 8 12.4 1.8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+        ) : null}
+      </svg>
+      <span className="sr-only sm:not-sr-only">{label}</span>
+    </span>
   );
 }
 
