@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { notificationHref } from "@/lib/notificationHref";
 import { Container, PageHeader } from "@/components/layout/Page";
 import { RequireAuth } from "@/components/providers/SessionProvider";
 import { Alert } from "@/components/ui/Alert";
@@ -178,9 +179,16 @@ function NotificationRow({
     </Card>
   );
 
-  // The API hands back an in-app path for the ones that point somewhere.
-  return notification.actionUrl?.startsWith("/") ? (
-    <Link href={notification.actionUrl} className="block">
+  // Same destination the app opens for this kind of notification.
+  const href = notificationHref(notification);
+  return href ? (
+    <Link
+      href={href}
+      className="block"
+      onClick={() => {
+        if (!notification.isRead) void read.run();
+      }}
+    >
       {body}
     </Link>
   ) : (
