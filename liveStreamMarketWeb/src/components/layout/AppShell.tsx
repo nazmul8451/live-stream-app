@@ -64,7 +64,9 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className="relative flex min-h-dvh flex-col">
       {/* The bar reads the query string for the search box, so it streams in
           separately from the page under it. */}
-      <Suspense fallback={<div className="h-16 border-b border-hairline" />}>
+      {/* Same height as the bar: phones add a search row under it (128 px),
+          so a 64 px stand-in made the page jump down when the bar arrived. */}
+      <Suspense fallback={<div className="h-32 border-b border-hairline lg:h-[65px]" />}>
         <AppTopBar />
       </Suspense>
       <main className="flex-1 pb-12">{children}</main>
