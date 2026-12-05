@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useAuthGuard } from "@/components/providers/AuthPrompt";
 import { useSession } from "@/components/providers/SessionProvider";
 import { Alert } from "@/components/ui/Alert";
+import { Skeleton } from "@/components/ui/Card";
 import { IconCheck, IconStar } from "@/components/ui/icons";
 import { useAction } from "@/hooks/useAction";
 import { useApi } from "@/hooks/useApi";
@@ -47,7 +48,16 @@ export function GiveawayCard() {
   // A missing `isActive` means a config older than the flag; the app treats
   // that as live, so this does too.
   const active = prize.isActive !== false;
-  if (config.loading || config.error || !active) return null;
+  // Hold the banner's place while it loads. Appearing two seconds late, it
+  // pushed the whole marketplace down (layout shift 0.19 on the live site).
+  if (config.loading) {
+    return (
+      <section className="pb-8" aria-hidden>
+        <Skeleton className="h-[157px] w-full rounded-[22px] sm:h-[160px]" />
+      </section>
+    );
+  }
+  if (config.error || !active) return null;
 
   const image = mediaUrl(prize.prizeImage ?? prize.bannerUrl ?? prize.image);
   const title = prize.title ?? prize.prizeTitle ?? "Exclusive giveaway";
