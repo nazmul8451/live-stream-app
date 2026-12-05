@@ -45,6 +45,27 @@ Status: ✅ done · 🟡 partial · ❌ missing · ➖ not needed
 - ✅ Discover: live shows, trades and search exist on the web. ➖ The app's "Top Sellers" list is never filled and "Trending Tags" are hard-coded, so not copied.
 - ➖ The app's Browse screen is static mock data and no route opens it; the web's marketplace category chips cover browsing.
 
+## Still missing (audit 2026-12-05)
+Every web page was opened as a guest, a buyer and a seller; all load without errors.
+Fixed in the audit: public profiles (`/u/[id]`) and the seller card on product pages
+failed for guests because they read `/users/:id` (needs a login); they now read
+`/users/public/:id`.
+
+App features with no web equivalent yet:
+- ❌ **Edit a listing** (title, description, prices, open to trades/offers) → `PATCH /products/:id`. `products.update` exists in `resources.ts`, unused.
+- ❌ **Open to trades on/off from inventory** → `PATCH /products/:id {allowTrade}`.
+- ❌ **Report a user or a live show** → `POST /support` (`reportedUser` / `reportedStream`, reason, message).
+- 🟡 **Block from a profile or a chat** → `POST /users/block/:id`; the web only has the blocked list in Settings.
+- ❌ **Save / remind me for a show** → `POST /auctions/stream/:id/bookmark`, `GET /auctions/saved-shows` (resources exist, unused).
+- ❌ **Promo code at signup** → `GET /partner/validate-code`, `?promo=` links; the web only applies a code later in Settings.
+- ❌ **Invite friends** (copy/share a `signup?promo=CODE` link).
+- 🟡 **Accept / decline a trade inside the chat**: the web shows "Swap proposal" only; actions are on `/trades/offers`.
+- 🟡 Share a profile or a trade item (the web shares products and shows only).
+
+Not worth porting (broken or unreachable in the app): the spin wheel screen, `TradeOfferScreen`,
+the app's change-password screen (no API call), the live "custom offer" (posts to a route that
+does not exist), `POST /auctions/stream/schedule` fallback.
+
 ## Demo data
 ✅ Removed (2026-12-03): `src/lib/demo.ts` and every `DEMO` branch in `resources.ts` are gone. Empty
 lists now show the real empty states (marketplace, trades, community vote, profiles, saved).

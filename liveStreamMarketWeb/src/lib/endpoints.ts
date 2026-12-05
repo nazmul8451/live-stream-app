@@ -24,7 +24,9 @@ export const endpoints = {
     applyPromoCode: "/users/promo-code",
     block: (userId: string) => `/users/block/${userId}`,
     unblock: (userId: string) => `/users/unblock/${userId}`,
-    byId: (userId: string) => `/users/${userId}`,
+    // The public route: `/users/:id` needs a login, so guests got a 401 on
+    // every profile and on the seller card of every product.
+    byId: (userId: string) => `/users/public/${userId}`,
   },
 
   seller: {
