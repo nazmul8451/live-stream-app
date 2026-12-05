@@ -122,11 +122,14 @@ export const auth = {
     name: string;
     email: string;
     password: string;
+    /** A partner's promo code, checked first with `partners.validate`. */
+    promoCode?: string;
   }): Promise<void> {
     const email = input.email.trim().toLowerCase();
+    const promoCode = input.promoCode?.trim().toUpperCase();
     await api.post(
       endpoints.auth.signUp,
-      { name: input.name.trim(), email, password: input.password },
+      { name: input.name.trim(), email, password: input.password, ...(promoCode ? { promoCode } : {}) },
       { anonymous: true },
     );
     pending.set(email, "createAccount");

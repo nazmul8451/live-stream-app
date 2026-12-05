@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useMemo, useState, type FormEvent } from "react";
+import { Suspense, useEffect, useMemo, useState, type FormEvent } from "react";
 import { AuthHeader } from "@/components/auth/AuthHeader";
 import { Alert, errorMessage } from "@/components/ui/Alert";
 import { auth, pending } from "@/lib/auth";
@@ -10,8 +10,11 @@ import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { legalPageUrls } from "@/lib/endpoints";
 import { MEDIA_BASE_URL } from "@/lib/api";
+import { partners } from "@/lib/resources";
 
-type Errors = Partial<Record<"fullName" | "email" | "password" | "terms", string>>;
+type Errors = Partial<Record<"fullName" | "email" | "password" | "terms" | "promo", string>>;
+
+type PromoCheck = { state: "idle" | "checking" | "error" } | { state: "valid"; partnerName: string };
 
 export default function SignUpPage() {
   return (
@@ -31,8 +34,37 @@ function SignUpForm() {
   const [errors, setErrors] = useState<Errors>({});
   const [formError, setFormError] = useState<string>();
   const [submitting, setSubmitting] = useState(false);
+  // An invite link (`/signup?promo=CODE`, as the app shares it) fills this in.
+  const [promo, setPromo] = useState(
+    () => (searchParams?.get("promo") ?? searchParams?.get("promoCode") ?? "").trim().toUpperCase(),
+  );
+  const [promoCheck, setPromoCheck] = useState<PromoCheck>({ state: "idle" });
 
   const strength = useMemo(() => passwordStrength(password), [password]);
+
+  // Checks the code a moment after typing stops, like the app.
+  useEffect(() => {
+    const code = promo.trim();
+    if (!code) return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(() => {
+      setPromoCheck({ state: "checking" });
+      partners
+        .validate(code, controller.signal)
+        .then((result) =>
+          setPromoCheck(
+            result?.valid ? { state: "valid", partnerName: result.partnerName || "an AREIS partner" } : { state: "error" },
+          ),
+        )
+        .catch((error: Error) => {
+          if (error?.name !== "AbortError") setPromoCheck({ state: "error" });
+        });
+    }, 450);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [promo]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -46,6 +78,11 @@ function SignUpForm() {
       next.password = "Use at least 8 characters.";
     if (!acceptedTerms)
       next.terms = "You need to accept the terms to create an account.";
+    if (promo.trim() && promoCheck.state !== "valid")
+      next.promo =
+        promoCheck.state === "checking"
+          ? "Still checking the code. Try again in a second."
+          : "That code is not valid. Fix it or clear the box.";
 
     setErrors(next);
     if (Object.keys(next).length > 0) return;
@@ -53,7 +90,7 @@ function SignUpForm() {
     setFormError(undefined);
     setSubmitting(true);
     try {
-      await auth.signUp({ name: fullName, email, password });
+      await auth.signUp({ name: fullName, email, password, promoCode: promo.trim() || undefined });
       const next = searchParams?.get("next");
       if (next) pending.setNext(next);
       router.push("/verify");
@@ -109,6 +146,32 @@ function SignUpForm() {
           />
           {password ? <StrengthMeter score={strength.score} label={strength.label} /> : null}
         </div>
+
+        <Field
+          label="Promo code (optional)"
+          name="promoCode"
+          autoComplete="off"
+          autoCapitalize="characters"
+          placeholder="From a partner or a friend"
+          value={promo}
+          onChange={(e) => {
+            const value = e.target.value.toUpperCase();
+            setPromo(value);
+            if (!value.trim()) setPromoCheck({ state: "idle" });
+          }}
+          error={
+            errors.promo ?? (promo.trim() && promoCheck.state === "error" ? "That code is not valid." : undefined)
+          }
+          hint={
+            !promo.trim()
+              ? undefined
+              : promoCheck.state === "valid"
+                ? `Code from ${promoCheck.partnerName}.`
+                : promoCheck.state === "checking"
+                  ? "Checking…"
+                  : undefined
+          }
+        />
 
         <label className="flex cursor-pointer items-start gap-3 rounded-card border border-hairline bg-surface p-4">
           <input

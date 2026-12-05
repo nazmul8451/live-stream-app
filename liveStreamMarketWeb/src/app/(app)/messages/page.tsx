@@ -11,23 +11,27 @@ import {
   type FormEvent,
 } from "react";
 import { Container } from "@/components/layout/Page";
+import { BlockDialog, ReportDialog } from "@/components/safety/SafetyDialogs";
+import { TradeOfferCard } from "@/components/trade/TradeOfferCard";
 import { RequireAuth, useSession } from "@/components/providers/SessionProvider";
 import { Alert, errorMessage } from "@/components/ui/Alert";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { EmptyState, Skeleton } from "@/components/ui/Card";
+import { Menu } from "@/components/ui/Menu";
 import { IconChat, IconSearch } from "@/components/ui/icons";
 import { useApi } from "@/hooks/useApi";
 import { useChatLive } from "@/hooks/useChatLive";
 import { mediaUrl } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { timeAgo } from "@/lib/format";
-import { chats } from "@/lib/resources";
+import { chats, trades } from "@/lib/resources";
 import { chatEvents, onAny } from "@/lib/socket";
 import {
   chatPreview,
   displayName,
   messageSenderId,
+  refId,
   type Chat,
   type Message,
   type UserSummary,
@@ -302,6 +306,28 @@ function Thread({
   const endRef = useRef<HTMLDivElement>(null);
   const liveChat = useChatLive(chat._id, person?._id, meId);
   const { markSeen } = liveChat;
+  const router = useRouter();
+  const [safety, setSafety] = useState<"report" | "block">();
+  const [blocked, setBlocked] = useState(false);
+
+  // Open swap offers between the two of you, answered right here like the
+  // app's chat trade cards. Re-read when a trade message arrives.
+  const offers = useApi((signal) => trades.offers(signal), `chat-trades-${chat._id}`, {
+    enabled: Boolean(person?._id),
+  });
+  const reloadOffers = offers.reload;
+  const openOffers = useMemo(
+    () =>
+      (offers.data ?? []).filter((offer) => {
+        if (offer.status !== "pending") return false;
+        const sender = refId(offer.senderId);
+        const receiver = refId(offer.receiverId);
+        return (
+          (sender === meId && receiver === person?._id) || (sender === person?._id && receiver === meId)
+        );
+      }),
+    [offers.data, meId, person?._id],
+  );
 
   // Opening a chat marks its messages seen server-side, so the list needs
   // re-reading to drop the unread badge. Once per chat: the refresh changes
@@ -323,13 +349,14 @@ function Thread({
       if (!message) return;
       // A message from them while the chat is open is seen straight away.
       if (messageSenderId(message) !== meId) markSeen();
+      if (message.messageType === "trade_proposal") reloadOffers();
       setLive((previous) =>
         previous.some((item) => item._id === message._id)
           ? previous
           : [...previous, message],
       );
     });
-  }, [chat._id, meId, markSeen]);
+  }, [chat._id, meId, markSeen, reloadOffers]);
 
   const all = useMemo(() => {
     // The API sorts newest first for its own paging; a thread reads oldest at
@@ -415,7 +442,57 @@ function Thread({
             </p>
           ) : null}
         </div>
+        {person?._id ? (
+          <Menu
+            label={`More actions for ${displayName(person)}`}
+            items={[
+              { label: "View profile", onSelect: () => router.push(`/u/${person._id}`) },
+              { label: "Report", tone: "danger", onSelect: () => setSafety("report") },
+              { label: "Block", tone: "danger", onSelect: () => setSafety("block") },
+            ]}
+          />
+        ) : null}
       </header>
+
+      {person?._id ? (
+        <>
+          <ReportDialog
+            open={safety === "report"}
+            onClose={() => setSafety(undefined)}
+            target={{ kind: "user", userId: person._id, name: displayName(person) }}
+          />
+          <BlockDialog
+            open={safety === "block"}
+            onClose={() => setSafety(undefined)}
+            userId={person._id}
+            name={displayName(person)}
+            onBlocked={() => setBlocked(true)}
+          />
+        </>
+      ) : null}
+
+      {blocked ? (
+        <Alert tone="info" className="m-3">
+          You blocked {displayName(person)}. Undo it in Settings → Blocked users.
+        </Alert>
+      ) : null}
+
+      {openOffers.length > 0 ? (
+        <div className="max-h-[45%] shrink-0 space-y-3 overflow-y-auto border-b border-hairline px-3.5 py-3">
+          <p className="text-xs font-semibold text-ink-dim">
+            Open trade {openOffers.length === 1 ? "offer" : "offers"}
+          </p>
+          {openOffers.map((offer) => (
+            <TradeOfferCard
+              key={offer._id}
+              offer={offer}
+              perspective={refId(offer.senderId) === meId ? "sender" : "receiver"}
+              onChanged={offers.reload}
+              compact
+            />
+          ))}
+        </div>
+      ) : null}
 
       <div className="min-h-0 flex-1 space-y-2 overflow-y-auto px-3.5 py-4">
         {history.loading ? (

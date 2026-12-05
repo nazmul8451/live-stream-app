@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Container, PageHeader } from "@/components/layout/Page";
+import { SaveShowButton } from "@/components/live/SaveShowButton";
 import { StreamCard } from "@/components/live/StreamCard";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
@@ -102,7 +103,15 @@ export default function LiveShowsPage() {
       ) : (
         <Grid>
           {items.map((stream) => (
-            <StreamCard key={stream._id} stream={stream} />
+            <StreamCard
+              key={stream._id}
+              stream={stream}
+              action={
+                stream.status === "scheduled" || stream.status === "upcoming" ? (
+                  <SaveShowButton streamId={stream._id} compact />
+                ) : undefined
+              }
+            />
           ))}
         </Grid>
       )}

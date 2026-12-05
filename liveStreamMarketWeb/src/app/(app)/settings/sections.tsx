@@ -13,6 +13,7 @@ import { Badge, Card, Skeleton } from "@/components/ui/Card";
 import { Field } from "@/components/ui/Field";
 import { useAction } from "@/hooks/useAction";
 import { useApi } from "@/hooks/useApi";
+import { shareLink } from "@/lib/share";
 import { cn } from "@/lib/cn";
 import { categories, payments, users } from "@/lib/resources";
 import { displayName } from "@/lib/types";
@@ -203,7 +204,56 @@ export function PromoCode() {
       </form>
       {apply.error ? <Alert>{apply.error}</Alert> : null}
       {done ? <Alert tone="success">{done}</Alert> : null}
+      {user?.promoCode ? <InviteLink code={user.promoCode} /> : null}
     </Section>
+  );
+}
+
+/**
+ * Invite friends with your code, like the app's Copy link / Share code: the
+ * link opens signup with the code already filled in and checked.
+ */
+function InviteLink({ code }: { code: string }) {
+  const [note, setNote] = useState<string>();
+  const link = typeof window === "undefined" ? "" : `${window.location.origin}/signup?promo=${encodeURIComponent(code)}`;
+
+  return (
+    <div className="space-y-3 rounded-card border border-hairline bg-white/[0.02] p-4">
+      <div>
+        <p className="text-sm font-semibold text-ink">Invite friends</p>
+        <p className="pt-0.5 text-[13px] text-ink-muted">
+          Anyone who signs up with this link starts with code {code}.
+        </p>
+      </div>
+      <p className="truncate rounded-lg bg-surface px-3 py-2 font-mono text-xs text-ink-muted">{link}</p>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          type="button"
+          variant="secondary"
+          size="sm"
+          onClick={() =>
+            void navigator.clipboard
+              .writeText(link)
+              .then(() => setNote("Link copied."))
+              .catch(() => setNote("Could not copy. Select the link above instead."))
+          }
+        >
+          Copy link
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          onClick={() =>
+            void shareLink(`Join me on AREIS with code ${code}`, link).then((how) =>
+              setNote(how === "copied" ? "Link copied." : how === "failed" ? "Could not share the link." : undefined),
+            )
+          }
+        >
+          Share
+        </Button>
+      </div>
+      {note ? <p className="text-xs text-success">{note}</p> : null}
+    </div>
   );
 }
 

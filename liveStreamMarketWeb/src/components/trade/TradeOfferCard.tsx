@@ -9,6 +9,7 @@ import { Badge, Card } from "@/components/ui/Card";
 import { IconSwap } from "@/components/ui/icons";
 import { useAction } from "@/hooks/useAction";
 import { mediaUrl } from "@/lib/api";
+import { cn } from "@/lib/cn";
 import { formatMoney, timeAgo } from "@/lib/format";
 import { trades } from "@/lib/resources";
 import {
@@ -38,10 +39,13 @@ export function TradeOfferCard({
   offer,
   perspective,
   onChanged,
+  compact = false,
 }: {
   offer: TradeOffer;
   perspective: "sender" | "receiver";
   onChanged: () => void;
+  /** Small thumbnails and tighter spacing, for the card inside a chat. */
+  compact?: boolean;
 }) {
   const router = useRouter();
   const sender = refObject(offer.senderId);
@@ -67,7 +71,7 @@ export function TradeOfferCard({
   const cash = Math.abs(offer.cashSupplement ?? 0);
 
   return (
-    <Card className="space-y-4">
+    <Card padded={!compact} className={compact ? "space-y-3 p-3" : "space-y-4"}>
       <div className="flex items-center gap-3">
         <Avatar user={other} size="sm" />
         <div className="min-w-0 flex-1">
@@ -85,11 +89,13 @@ export function TradeOfferCard({
         <ItemThumb
           label={perspective === "sender" ? "You give" : "You get"}
           product={mineOffered}
+          compact={compact}
         />
         <IconSwap size={22} className="text-ink-dim" />
         <ItemThumb
           label={perspective === "sender" ? "You get" : "You give"}
           product={theirs}
+          compact={compact}
         />
       </div>
 
@@ -145,14 +151,21 @@ export function TradeOfferCard({
 function ItemThumb({
   label,
   product,
+  compact = false,
 }: {
   label: string;
   product: Product | undefined;
+  compact?: boolean;
 }) {
   const image = mediaUrl(product?.images?.[0]);
   const body = (
     <>
-      <span className="block aspect-square overflow-hidden rounded-xl bg-surface-high">
+      <span
+        className={cn(
+          "block overflow-hidden rounded-xl bg-surface-high",
+          compact ? "mx-auto size-16" : "aspect-square",
+        )}
+      >
         {image ? (
           // eslint-disable-next-line @next/next/no-img-element -- remote media host
           <img src={image} alt="" className="size-full object-cover" />
