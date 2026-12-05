@@ -72,6 +72,19 @@ How the changes were checked:
 
 Expected on production (**estimate**): profile pages about 0.8 s faster and your own account about 0.8 s faster. Product and marketplace pages about 0.2 s faster.
 
+## Production after deploy (5 December 2026, from Bangladesh)
+
+Time from request to first byte, after the connection is open (includes one ~0.25 s network round trip), median of 5 (measured):
+
+| Endpoint | Time |
+|---|---|
+| `GET /users/public/:id` | 0.48 s |
+| `GET /products/:id` | 0.70 s |
+| `GET /products?limit=20` | 1.00 s |
+| `GET /category`, `GET /giveaway/config` (one query each) | 0.48 s |
+
+There is no per-endpoint production baseline from before, so these are not a before/after comparison. On the marketplace, the slowest calls are still `/auctions/streams?status=scheduled` (~2 s) and `/giveaway/my-status` (~2 s), which makes them the next candidates.
+
 ## Remaining issues, ranked
 
 | Priority | Issue | Proposed fix | Risk / approval |
@@ -80,7 +93,7 @@ Expected on production (**estimate**): profile pages about 0.8 s faster and your
 | P1 | The auth middleware does one `users.findOne` on every request, which adds ~0.2 s to every signed-in call | A short (5–10 s) per-process cache of the user lookup, cleared on ban, role change or password change | Security-sensitive: it delays the effect of a ban by up to the cache time. Not done; needs a decision. |
 | P1 | Other endpoints still make sequential queries (orders/user ~0.66 s, list endpoints ~0.42 s) | Run them in parallel endpoint by endpoint, or use `$facet` for count plus page | Low |
 | P2 | nginx serves HTTP/1.1 | Enable HTTP/2 and upstream keepalive | Low to medium: server config, needs access and approval. Roll back by restoring the config file. |
-| P2 | The "Upcoming shows" strip appears after the listings and can push them down | Reserve its height while it loads, or show the page once all sections are ready | Low; measure on production first |
+| P2 | The "Upcoming shows" strip arrived last (~2 s) and pushed the page down: CLS 0.187 on production after the first deploy (measured) | A placeholder of the strip's exact height while it loads (319 px phone, 342 px desktop, measured) | Low. Done in a follow-up commit |
 | P3 | No performance monitoring | Response-time logging per route (p50/p95), Vercel Speed Insights for real-user LCP, INP and CLS | Low |
 | P3 | Load testing | Run k6 or Artillery against a staging copy, never production | Needs a staging environment |
 

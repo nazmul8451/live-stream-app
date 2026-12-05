@@ -10,7 +10,7 @@ import { ProductCard, ProductCardSkeleton } from "@/components/market/ProductCar
 import { CommunityVoting } from "@/components/trade/CommunityVoting";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
-import { EmptyState, SectionLabel } from "@/components/ui/Card";
+import { EmptyState, SectionLabel, Skeleton } from "@/components/ui/Card";
 import { IconChevronRight, IconSearch } from "@/components/ui/icons";
 import { ScrollRow } from "@/components/ui/ScrollRow";
 import { useApi } from "@/hooks/useApi";
@@ -121,6 +121,15 @@ function Marketplace() {
               />
             ))}
           </div>
+        </section>
+      ) : null}
+
+      {/* Hold the upcoming strip's place while it loads. It is usually there,
+          and arriving last it pushed the whole page down (layout shift 0.19
+          on the live site). Same height as the strip: label + one card row. */}
+      {!filtering && upcoming.loading ? (
+        <section className="pb-10" aria-hidden>
+          <Skeleton className="h-[279px] w-full rounded-card sm:h-[302px]" />
         </section>
       ) : null}
 
