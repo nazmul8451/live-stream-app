@@ -1,9 +1,10 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { LiveViewers } from "@/components/live/LiveViewers";
 import { Avatar } from "@/components/ui/Avatar";
 import { mediaUrl } from "@/lib/api";
 import { cn } from "@/lib/cn";
-import { formatCount, formatDateTime } from "@/lib/format";
+import { formatDateTime } from "@/lib/format";
 import { displayName, refObject, type LiveStream } from "@/lib/types";
 
 /**
@@ -74,7 +75,7 @@ export function StreamCard({
 
         {live ? (
           <span className="absolute right-3 top-3 rounded-lg bg-black/70 px-2.5 py-1 text-[11px] font-medium text-ink backdrop-blur-sm">
-            {formatCount(stream.viewersCount)} watching
+            <LiveViewers streamId={stream._id} initial={stream.viewersCount} />
           </span>
         ) : null}
       </div>
