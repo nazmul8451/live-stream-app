@@ -31,12 +31,12 @@ export default function TradeOffersPage() {
 
 function TradeOffers() {
   const { user } = useSession();
+  const me = user?._id ?? "";
   const [tab, setTab] = useState<Tab>("incoming");
   const offers = useApi((signal) => trades.offers(signal), "trade-offers");
 
   const { incoming, outgoing, settled } = useMemo(() => {
     const all = offers.data ?? [];
-    const me = user?._id ?? "";
     const open = (status: string) => status === "pending";
     return {
       incoming: all.filter(
@@ -47,7 +47,7 @@ function TradeOffers() {
       ),
       settled: all.filter((offer) => !open(offer.status)),
     };
-  }, [offers.data, user?._id]);
+  }, [offers.data, me]);
 
   const lists: Record<Tab, typeof incoming> = { incoming, outgoing, settled };
   const shown = lists[tab];
@@ -120,7 +120,8 @@ function TradeOffers() {
             <li key={offer._id}>
               <TradeOfferCard
                 offer={offer}
-                perspective={tab === "outgoing" ? "sender" : "receiver"}
+                // Settled holds both directions, so ask the offer, not the tab.
+                perspective={refId(offer.senderId) === me ? "sender" : "receiver"}
                 onChanged={offers.reload}
               />
             </li>
