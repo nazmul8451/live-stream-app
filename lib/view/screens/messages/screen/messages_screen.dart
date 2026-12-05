@@ -29,6 +29,16 @@ class MessagesScreen extends GetView<MessagesController> {
                   child: Stack(
                     alignment: Alignment.center,
                     children: [
+                      // Opened from the home header, so give it a way back.
+                      if (Navigator.of(context).canPop())
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: IconButton(
+                            onPressed: Get.back,
+                            tooltip: 'Back',
+                            icon: Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white, size: 20.sp),
+                          ),
+                        ),
                       Text(
                         "Messages",
                         style: TextStyle(color: Colors.white, fontSize: 18.sp, fontWeight: FontWeight.bold),

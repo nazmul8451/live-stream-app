@@ -14,6 +14,7 @@ import '../view/screens/live_stream/screen/go_live_setup_screen.dart';
 import '../view/screens/live_stream/screen/host_live_screen.dart';
 import '../view/screens/live_stream/screen/viewer_live_screen.dart';
 import '../view/screens/messages/screen/message_details_screen.dart';
+import '../view/screens/messages/screen/messages_screen.dart';
 import '../view/screens/messages/controller/message_details_controller.dart';
 import '../view/screens/purchases/screen/track_order/screen/track_order_screen.dart';
 import '../view/screens/trade_details/screen/trade_details_screen.dart';
@@ -64,6 +65,7 @@ class AppRoute {
   static const String trackOrder = "/trackOrder";
   static const String tradeDetails = "/trade_details";
   static const String messageDetails = "/message_details";
+  static const String messages = "/messages";
   static const String liveStream = "/live_stream";
   static const String goLiveSetup = "/go_live_setup";
   static const String hostLive = "/host_live";
@@ -113,6 +115,7 @@ class AppRoute {
     ),
     GetPage(name: trackOrder, page: () => const TrackOrderScreen()),
     GetPage(name: tradeDetails, page: () => const TradeDetailsScreen()),
+    GetPage(name: messages, page: () => const MessagesScreen()),
     GetPage(
       name: messageDetails,
       page: () => const MessageDetailsScreen(),

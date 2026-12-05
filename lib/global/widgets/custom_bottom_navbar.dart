@@ -76,13 +76,15 @@ class CustomBottomNavbar extends StatelessWidget {
           // 3. Center Sell Button
           _sellNavItem(context),
 
-          // 4. Message (with Badge)
+          // 4. Activity: purchases, bids, offers, sales, saved shows
           _navItem(
             controller: controller,
             index: 2,
-            iconPath: "assets/icons/Messg-navbar.svg",
-            label: "Message",
-            isMessagesTab: true,
+            iconPath: "",
+            icon: Icons.receipt_long_outlined,
+            selectedIcon: Icons.receipt_long_rounded,
+            label: "Activity",
+            isActivityTab: true,
           ),
 
           // 5. Profile
@@ -104,23 +106,25 @@ class CustomBottomNavbar extends StatelessWidget {
     required int index,
     required String iconPath,
     required String label,
-    bool isMessagesTab = false,
+    IconData? icon,
+    IconData? selectedIcon,
+    bool isActivityTab = false,
     bool requiresAuth = false,
   }) {
     return Obx(() {
       final bool isSelected = controller.currentIndex.value == index;
-      final int unreadCount = isMessagesTab
-          ? controller.unreadMessageCount.value
+      final int unreadCount = isActivityTab
+          ? controller.activityBadgeCount.value
           : (label == "Profile" ? controller.pendingShipCount.value : 0);
 
       return Expanded(
         child: InkWell(
           onTap: () {
-            if (requiresAuth || isMessagesTab) {
+            if (requiresAuth || isActivityTab) {
               final allowed = AuthGuard.check(
-                title: isMessagesTab ? "Sign in to access Messages" : "Sign in to view your Profile",
-                message: isMessagesTab
-                    ? "Guest mode is browse-only. Sign in or create an account to message other traders and view offers."
+                title: isActivityTab ? "Sign in to see your Activity" : "Sign in to view your Profile",
+                message: isActivityTab
+                    ? "Guest mode is browse-only. Sign in to see your purchases, bids, offers and saved shows."
                     : "Sign in or create an account to view your trade history, manage listings, and update profile settings.",
                 onAuthorized: () {
                   controller.changeIndex(index);
@@ -157,15 +161,21 @@ class CustomBottomNavbar extends StatelessWidget {
                           : Colors.transparent,
                       borderRadius: BorderRadius.circular(16.r),
                     ),
-                    child: SvgPicture.asset(
-                      iconPath,
-                      width: 21.w,
-                      height: 21.w,
-                      colorFilter: ColorFilter.mode(
-                        isSelected ? const Color(0xFF8B9BFF) : Colors.white.withValues(alpha: 0.55),
-                        BlendMode.srcIn,
-                      ),
-                    ),
+                    child: icon != null
+                        ? Icon(
+                            isSelected ? (selectedIcon ?? icon) : icon,
+                            size: 22.w,
+                            color: isSelected ? const Color(0xFF8B9BFF) : Colors.white.withValues(alpha: 0.55),
+                          )
+                        : SvgPicture.asset(
+                            iconPath,
+                            width: 21.w,
+                            height: 21.w,
+                            colorFilter: ColorFilter.mode(
+                              isSelected ? const Color(0xFF8B9BFF) : Colors.white.withValues(alpha: 0.55),
+                              BlendMode.srcIn,
+                            ),
+                          ),
                   ),
 
                   // Unread badge for Messenger

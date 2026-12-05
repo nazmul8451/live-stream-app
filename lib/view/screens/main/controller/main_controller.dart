@@ -8,13 +8,17 @@ import '../../../../data/services/api_url.dart';
 import '../../../../data/services/socket_service.dart';
 import '../../bidshwap/screen/bidshwap_screen.dart';
 import '../../home/screen/home_screen.dart';
-import '../../messages/screen/messages_screen.dart';
+import '../../activity/controller/activity_controller.dart';
+import '../../activity/screen/activity_screen.dart';
 import '../../messages/controller/messages_controller.dart';
 import '../../profile/screen/profile_screen.dart';
 
 class MainController extends GetxController {
   var currentIndex = 0.obs; // Default to Home
   final RxInt unreadMessageCount = 0.obs;
+
+  /// Things waiting on the user (a win to pay, an offer to answer): badge on Activity.
+  final RxInt activityBadgeCount = 0.obs;
 
   /// Paid sales the seller still has to ship (red badge on Profile).
   final RxInt pendingShipCount = 0.obs;
@@ -24,7 +28,7 @@ class MainController extends GetxController {
   final List<Widget> screens = [
     const HomeScreen(),
     const BidShwapScreen(),
-    const MessagesScreen(),
+    const ActivityScreen(),
     const ProfileScreen(),
   ];
 
@@ -126,8 +130,8 @@ class MainController extends GetxController {
 
   void changeIndex(int index) {
     currentIndex.value = index;
-    if (index == 2 && !Get.isRegistered<MessagesController>()) {
-      fetchUnreadMessageCount();
+    if (index == 2 && Get.isRegistered<ActivityController>()) {
+      Get.find<ActivityController>().load();
     }
   }
 }
