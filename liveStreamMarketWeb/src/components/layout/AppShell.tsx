@@ -98,7 +98,7 @@ function AppTopBar() {
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-[15px] transition-colors",
+                  "inline-flex items-center gap-2 whitespace-nowrap rounded-xl px-3 py-2 text-[15px] transition-colors lg:px-3.5",
                   "focus-visible:outline-2 focus-visible:outline-accent",
                   active
                     ? "bg-[#9d8bff]/15 font-medium text-[#c4b8ff]"

@@ -425,7 +425,7 @@ export function LiveRoom({ streamId }: { streamId: string }) {
 
   return (
     <div className="mx-auto w-full max-w-[1600px] px-4 pb-16 pt-4 sm:px-6 lg:px-8">
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_380px] xl:grid-cols-[300px_minmax(0,1fr)_380px] xl:gap-5">
+      <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_320px] lg:grid-cols-[minmax(0,1fr)_380px] xl:grid-cols-[300px_minmax(0,1fr)_380px] xl:gap-5">
         {/* Left: host and shop (below the video on smaller screens) */}
         <aside className="order-3 space-y-4 xl:order-1">
           <HostCard host={host} hostId={hostId} isHost={isHost} title={stream.title} description={stream.description} streamId={streamId} ended={ended || stream.status === "ended"} />
@@ -544,7 +544,7 @@ export function LiveRoom({ streamId }: { streamId: string }) {
         </section>
 
         {/* Right: bidding and chat */}
-        <aside className="order-2 flex flex-col gap-4 lg:row-span-2 xl:order-3 xl:row-span-1 lg:sticky lg:top-24 lg:h-[calc(100dvh-140px)] lg:max-h-[860px]">
+        <aside className="order-2 flex flex-col gap-4 md:row-span-2 md:sticky md:top-36 md:h-[calc(100dvh-200px)] md:max-h-[860px] lg:top-24 lg:h-[calc(100dvh-140px)] xl:order-3 xl:row-span-1">
           {banner ? <Alert tone="info">{banner}</Alert> : null}
           {win ? <WinCard win={win} onClose={() => setWin(undefined)} /> : null}
           <BidPanel
@@ -1515,7 +1515,7 @@ function messageOf(payload: unknown): string | undefined {
 function LiveRoomSkeleton() {
   return (
     <Container className="pt-4">
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_320px] lg:grid-cols-[minmax(0,1fr)_380px]">
         <Skeleton className="mx-auto aspect-[9/16] w-full max-w-[480px] rounded-2xl" />
         <Skeleton className="h-64 w-full rounded-2xl" />
       </div>
