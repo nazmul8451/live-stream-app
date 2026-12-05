@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 import '../../../../data/helpers/shared_prefe.dart';
 import '../../../../data/services/api_client.dart';
 import '../../../../data/services/api_url.dart';
+import '../../../../data/services/saved_items_service.dart';
 import '../../main/controller/main_controller.dart';
 import '../../purchases/controller/unpaid_wins_controller.dart';
 import '../../purchases/model/order_history_model.dart';
@@ -120,6 +121,7 @@ class ActivityController extends GetxController {
         _trades(),
         _savedShows(),
         unpaid.load().then((_) => null).catchError((_) => null),
+        SavedItemsService.to.load(force: true).then((_) => null).catchError((_) => null),
       ]);
       final bought = results[0] as List<OrderHistoryRow>?;
       final sold = results[1] as List<OrderHistoryRow>?;
@@ -180,6 +182,15 @@ class ActivityController extends GetxController {
     'completed': 'Delivered',
     'refunds': 'Refunds',
   };
+
+  static const savedFilters = {
+    'all': 'All',
+    'items': 'Items',
+    'shows': 'Shows',
+  };
+
+  /// Listings saved with the heart, shared with the product page.
+  SavedItemsService get savedItems => SavedItemsService.to;
 
   static const offerFilters = {
     'all': 'All',

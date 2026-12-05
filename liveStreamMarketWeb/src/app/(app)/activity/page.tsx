@@ -5,17 +5,18 @@ import { useMemo, useState, type ReactNode } from "react";
 import { Container } from "@/components/layout/Page";
 import { SaveShowButton } from "@/components/live/SaveShowButton";
 import { StreamCard } from "@/components/live/StreamCard";
+import { ProductCard } from "@/components/market/ProductCard";
 import { RequireAuth, useSession } from "@/components/providers/SessionProvider";
 import { Alert } from "@/components/ui/Alert";
 import { ButtonLink } from "@/components/ui/Button";
 import { EmptyState, Skeleton } from "@/components/ui/Card";
-import { IconBox, IconChevronRight, IconGavel, IconHeart, IconSwap, IconTag } from "@/components/ui/icons";
+import { IconBox, IconChevronRight, IconGavel, IconHeart, IconLive, IconSwap, IconTag } from "@/components/ui/icons";
 import { useApi } from "@/hooks/useApi";
 import { mediaUrl } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { formatMoney, timeAgo } from "@/lib/format";
-import { orders, streams, trades, wins } from "@/lib/resources";
-import { displayName, refId, refObject, type Order, type Product, type TradeOffer } from "@/lib/types";
+import { orders, saved, streams, trades, wins } from "@/lib/resources";
+import { displayName, refId, refObject, type LiveStream, type Order, type Product, type TradeOffer } from "@/lib/types";
 
 /**
  * Everything you have done on AREIS, split the way people look for it:
@@ -64,6 +65,12 @@ const OFFER_FILTERS = [
   { value: "needs_you", label: "Needs you" },
   { value: "active", label: "Active" },
   { value: "closed", label: "Closed" },
+];
+
+const SAVED_FILTERS = [
+  { value: "all", label: "All" },
+  { value: "items", label: "Items" },
+  { value: "shows", label: "Shows" },
 ];
 
 const time = (value: string | undefined) => (value ? Date.parse(value) || 0 : 0);
@@ -124,6 +131,8 @@ function Activity() {
   const offers = useApi((signal) => trades.offers(signal), "activity-trades");
   const unpaid = useApi((signal) => wins.unpaid(signal), "wins-unpaid");
   const savedShows = useApi((signal) => streams.saved(signal), "activity-saved-shows");
+  // Same key as the heart on the product page, so both stay in step.
+  const savedItems = useApi((signal) => saved.list(signal), "saved-products");
 
   const purchases = useMemo(
     () =>
@@ -328,28 +337,14 @@ function Activity() {
             }
             more={{ href: "/sell/sold", label: "Open sold items" }}
           />
-        ) : savedShows.loading && !savedShows.data ? (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {Array.from({ length: 4 }).map((_, index) => (
-              <Skeleton key={index} className="h-56 w-full rounded-card" />
-            ))}
-          </div>
-        ) : (savedShows.data ?? []).length === 0 ? (
-          <EmptyState
-            icon={<IconHeart size={26} />}
-            title="No saved shows"
-            description="Save an upcoming show and we will remind you before it starts."
-            action={<ButtonLink href="/live">See upcoming shows</ButtonLink>}
-          />
         ) : (
-          <>
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              {(savedShows.data ?? []).map((show) => (
-                <StreamCard key={show._id} stream={show} action={<SaveShowButton streamId={show._id} compact />} />
-              ))}
-            </div>
-            <MoreLink href="/saved" label="Saved listings" />
-          </>
+          <SavedTab
+            filter={filter}
+            onFilter={setFilter}
+            shows={savedShows.data ?? []}
+            items={savedItems.data ?? []}
+            loading={(savedShows.loading && !savedShows.data) || (savedItems.loading && !savedItems.data)}
+          />
         )}
       </div>
     </Container>
@@ -379,23 +374,7 @@ function OrderTab({
 }) {
   return (
     <>
-      <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-5 sm:mx-0 sm:px-0">
-        {filters.map((item) => (
-          <button
-            key={item.value}
-            type="button"
-            aria-pressed={filter === item.value}
-            onClick={() => onFilter(item.value)}
-            className={cn(
-              "shrink-0 rounded-[10px] px-4 py-2 text-[13px] font-semibold transition-colors",
-              "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-              filter === item.value ? "bg-ink text-canvas" : "bg-surface-high text-ink-muted hover:text-ink",
-            )}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
+      <FilterChips filters={filters} filter={filter} onFilter={onFilter} />
       {error && all.length === 0 ? <Alert className="mb-6">{error}</Alert> : null}
       {loading && all.length === 0 ? (
         <RowSkeletons />
@@ -410,6 +389,106 @@ function OrderTab({
         </>
       )}
     </>
+  );
+}
+
+function SavedTab({
+  filter,
+  onFilter,
+  shows,
+  items,
+  loading,
+}: {
+  filter: string;
+  onFilter: (value: string) => void;
+  shows: LiveStream[];
+  items: Product[];
+  loading: boolean;
+}) {
+  const wantShows = filter !== "items";
+  const wantItems = filter !== "shows";
+  const showList = wantShows ? shows : [];
+  const itemList = wantItems ? items : [];
+  return (
+    <>
+      <FilterChips filters={SAVED_FILTERS} filter={filter} onFilter={onFilter} />
+      {loading && shows.length === 0 && items.length === 0 ? (
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+          {Array.from({ length: 5 }).map((_, index) => (
+            <Skeleton key={index} className="aspect-[3/4] w-full rounded-card" />
+          ))}
+        </div>
+      ) : showList.length === 0 && itemList.length === 0 ? (
+        filter === "shows" ? (
+          <EmptyState
+            icon={<IconLive size={26} />}
+            title="No saved shows"
+            description="Save an upcoming show and we will remind you before it starts."
+            action={<ButtonLink href="/live">See upcoming shows</ButtonLink>}
+          />
+        ) : (
+          <EmptyState
+            icon={<IconHeart size={26} />}
+            title={filter === "items" ? "No saved items" : "Nothing saved yet"}
+            description="Tap the heart on a listing, or save an upcoming show. They all show up here."
+            action={<ButtonLink href="/marketplace">Browse the marketplace</ButtonLink>}
+          />
+        )
+      ) : (
+        <div className="space-y-8">
+          {showList.length > 0 ? (
+            <section>
+              {wantItems ? <h2 className="pb-3 text-sm font-semibold text-ink">Shows</h2> : null}
+              <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                {showList.map((show) => (
+                  <StreamCard key={show._id} stream={show} action={<SaveShowButton streamId={show._id} compact />} />
+                ))}
+              </div>
+            </section>
+          ) : null}
+          {itemList.length > 0 ? (
+            <section>
+              {wantShows ? <h2 className="pb-3 text-sm font-semibold text-ink">Items</h2> : null}
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5">
+                {itemList.map((product) => (
+                  <ProductCard key={product._id} product={product} />
+                ))}
+              </div>
+            </section>
+          ) : null}
+        </div>
+      )}
+    </>
+  );
+}
+
+function FilterChips({
+  filters,
+  filter,
+  onFilter,
+}: {
+  filters: { value: string; label: string }[];
+  filter: string;
+  onFilter: (value: string) => void;
+}) {
+  return (
+    <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-5 sm:mx-0 sm:px-0">
+      {filters.map((item) => (
+        <button
+          key={item.value}
+          type="button"
+          aria-pressed={filter === item.value}
+          onClick={() => onFilter(item.value)}
+          className={cn(
+            "shrink-0 rounded-[10px] px-4 py-2 text-[13px] font-semibold transition-colors",
+            "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+            filter === item.value ? "bg-ink text-canvas" : "bg-surface-high text-ink-muted hover:text-ink",
+          )}
+        >
+          {item.label}
+        </button>
+      ))}
+    </div>
   );
 }
 
