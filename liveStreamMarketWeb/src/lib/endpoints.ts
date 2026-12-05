@@ -186,14 +186,6 @@ export type LegalDocType =
   | "seller-policy"
   | "marketplace-rules";
 
-/** Server-rendered legal pages, which live outside `/api/v1`. */
-export const legalPageUrls: Record<LegalDocType, string> = {
-  "privacy-policy": "/privacy-policy",
-  "terms-and-condition": "/terms-and-conditions",
-  "seller-policy": "/seller-policy",
-  "marketplace-rules": "/marketplace-rules",
-};
-
 /** The web's own pages for each document (content from `GET /public/:type`). */
 export const legalPaths: Record<LegalDocType, string> = {
   "terms-and-condition": "/legal/terms",

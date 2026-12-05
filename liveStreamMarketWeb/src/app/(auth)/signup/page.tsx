@@ -8,8 +8,7 @@ import { Alert, errorMessage } from "@/components/ui/Alert";
 import { auth, pending } from "@/lib/auth";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
-import { legalPageUrls } from "@/lib/endpoints";
-import { MEDIA_BASE_URL } from "@/lib/api";
+import { legalPaths } from "@/lib/endpoints";
 import { partners } from "@/lib/resources";
 
 type Errors = Partial<
@@ -247,12 +246,12 @@ function LegalLink({
   doc,
   children,
 }: {
-  doc: keyof typeof legalPageUrls;
+  doc: keyof typeof legalPaths;
   children: string;
 }) {
   return (
     <a
-      href={`${MEDIA_BASE_URL}${legalPageUrls[doc]}`}
+      href={legalPaths[doc]}
       target="_blank"
       rel="noreferrer noopener"
       className="rounded-md font-medium text-accent underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-accent"
