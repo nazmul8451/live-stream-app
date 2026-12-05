@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { SectionLabel, Skeleton } from "@/components/ui/Card";
+import { SectionLabel } from "@/components/ui/Card";
 import { IconChevronRight } from "@/components/ui/icons";
 import { useApi } from "@/hooks/useApi";
 import { trades } from "@/lib/resources";
@@ -21,16 +21,9 @@ export function CommunityVoting() {
 
   const votes = feed.data ?? [];
 
-  if (feed.loading) {
-    return (
-      <section className="pb-10">
-        <SectionLabel className="pb-3.5">Community voting</SectionLabel>
-        <Skeleton className="h-72 w-full rounded-card-lg" />
-      </section>
-    );
-  }
-
-  if (feed.error || votes.length === 0) return null;
+  // No placeholder while it loads: the feed is usually empty, and a 365 px
+  // placeholder that then vanished pulled the whole marketplace up on phones.
+  if (feed.loading || feed.error || votes.length === 0) return null;
 
   return (
     <section className="pb-10">

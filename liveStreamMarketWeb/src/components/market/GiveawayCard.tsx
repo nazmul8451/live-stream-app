@@ -53,7 +53,7 @@ export function GiveawayCard() {
   if (config.loading) {
     return (
       <section className="pb-8" aria-hidden>
-        <Skeleton className="h-[157px] w-full rounded-[22px] sm:h-[160px]" />
+        <Skeleton className="h-[175px] w-full rounded-[22px] sm:h-[192px]" />
       </section>
     );
   }
@@ -66,7 +66,7 @@ export function GiveawayCard() {
     <section className="pb-8">
       <div
         className={cn(
-          "relative flex items-center gap-3.5 overflow-hidden rounded-[22px] border p-3.5 sm:gap-5 sm:p-5",
+          "relative flex min-h-[175px] items-center gap-3.5 overflow-hidden rounded-[22px] border p-3.5 sm:min-h-[192px] sm:gap-5 sm:p-5",
           alreadyIn
             ? "border-success/70 shadow-[0_8px_20px_rgba(16,185,129,0.25)]"
             : "border-violet/60 shadow-[0_8px_20px_rgba(122,64,242,0.22)]",
