@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 import '../../../../core/app_route.dart';
 import '../../../../global/widgets/custom_background.dart';
 import '../../main/controller/main_controller.dart';
+import '../../../../data/services/api_url.dart';
 import '../../purchases/model/order_history_model.dart';
 import '../../purchases/widgets/unpaid_wins_section.dart';
 import '../controller/activity_controller.dart';
@@ -285,18 +286,157 @@ class ActivityScreen extends StatelessWidget {
   }
 
   List<Widget> _saved(ActivityController c) {
-    if (c.saved.isEmpty) {
-      return [
-        _empty(
-          Icons.bookmark_border_rounded,
-          'No saved shows',
-          'Save an upcoming show and we will remind you before it starts.',
-          action: 'See upcoming shows',
-          onAction: () => Get.toNamed(AppRoute.allShows),
-        ),
-      ];
+    final items = c.savedItems.items.toList();
+    final shows = c.saved.toList();
+    final showItems = c.filter.value != 'shows';
+    final showShows = c.filter.value != 'items';
+    final out = <Widget>[
+      _chips(c, ActivityController.savedFilters),
+      SizedBox(height: 16.h),
+    ];
+    final noItems = !showItems || items.isEmpty;
+    final noShows = !showShows || shows.isEmpty;
+    if (noItems && noShows) {
+      out.add(c.filter.value == 'shows'
+          ? _empty(
+              Icons.bookmark_border_rounded,
+              'No saved shows',
+              'Save an upcoming show and we will remind you before it starts.',
+              action: 'See upcoming shows',
+              onAction: () => Get.toNamed(AppRoute.allShows),
+            )
+          : _empty(
+              Icons.favorite_border_rounded,
+              c.filter.value == 'items' ? 'No saved items' : 'Nothing saved yet',
+              'Tap the heart on a listing, or save an upcoming show. They all show up here.',
+              action: 'Browse the marketplace',
+              onAction: () => _goTab(1),
+            ));
+      return out;
     }
-    return c.saved.map(_showRow).toList();
+    if (showShows && shows.isNotEmpty) {
+      if (showItems) out.add(_sectionTitle('Shows'));
+      out.addAll(shows.map(_showRow));
+      if (showItems && items.isNotEmpty) out.add(SizedBox(height: 14.h));
+    }
+    if (showItems && items.isNotEmpty) {
+      if (showShows) out.add(_sectionTitle('Items'));
+      out.add(GridView.builder(
+        shrinkWrap: true,
+        physics: const NeverScrollableScrollPhysics(),
+        padding: EdgeInsets.zero,
+        itemCount: items.length,
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+          crossAxisCount: 2,
+          mainAxisSpacing: 12.h,
+          crossAxisSpacing: 12.w,
+          childAspectRatio: 0.74,
+        ),
+        itemBuilder: (_, i) => _savedItemCard(c, items[i]),
+      ));
+    }
+    return out;
+  }
+
+  Widget _savedItemCard(ActivityController c, Map<String, dynamic> p) {
+    final images = p['images'];
+    final raw = images is List && images.isNotEmpty ? images.first.toString() : (p['image'] ?? '').toString();
+    final image = raw.isEmpty || raw.startsWith('http')
+        ? raw
+        : "${ApiUrl.imageBaseUrl}${raw.startsWith('/') ? raw : '/$raw'}";
+    final priceRaw = p['buyNowPrice'] ?? p['price'] ?? p['startingBid'] ?? p['estValue'];
+    final price = priceRaw is num ? priceRaw.toDouble() : double.tryParse('${priceRaw ?? ''}');
+    final status = (p['status'] ?? '').toString();
+    final gone = status == 'sold' || status == 'inactive' || p['stock'] == 0;
+    final tradeOnly = p['isTradeOnly'] == true;
+    return Material(
+      color: _card,
+      borderRadius: BorderRadius.circular(16.r),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => Get.toNamed(AppRoute.tradeDetails, arguments: p),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  image.isEmpty
+                      ? Container(
+                          color: const Color(0xFF1C1C28),
+                          child: Icon(Icons.image_outlined, color: _dim, size: 28.sp),
+                        )
+                      : Image.network(
+                          image,
+                          fit: BoxFit.cover,
+                          color: gone ? Colors.black.withValues(alpha: 0.45) : null,
+                          colorBlendMode: gone ? BlendMode.darken : null,
+                          errorBuilder: (_, _, _) => Container(color: const Color(0xFF1C1C28)),
+                        ),
+                  Positioned(
+                    top: 8.r,
+                    right: 8.r,
+                    child: GestureDetector(
+                      onTap: () => c.savedItems.toggle(p),
+                      child: Container(
+                        padding: EdgeInsets.all(6.r),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.55),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(Icons.favorite_rounded, color: const Color(0xFFFF5D7A), size: 18.sp),
+                      ),
+                    ),
+                  ),
+                  if (gone)
+                    Positioned(
+                      left: 8.r,
+                      top: 8.r,
+                      child: Container(
+                        padding: EdgeInsets.symmetric(horizontal: 8.w, vertical: 3.h),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.7),
+                          borderRadius: BorderRadius.circular(8.r),
+                        ),
+                        child: Text(
+                          'Sold',
+                          style: TextStyle(color: Colors.white, fontSize: 11.sp, fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: EdgeInsets.fromLTRB(10.w, 8.h, 10.w, 10.h),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    (p['title'] ?? 'Item').toString(),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(color: Colors.white, fontSize: 13.5.sp, fontWeight: FontWeight.w600),
+                  ),
+                  SizedBox(height: 3.h),
+                  Text(
+                    tradeOnly
+                        ? 'Trade only'
+                        : (price != null && price > 0 ? '\$${price.toStringAsFixed(2)}' : 'Make an offer'),
+                    style: TextStyle(
+                      color: tradeOnly ? _accent : Colors.white,
+                      fontSize: 13.sp,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   // ── Rows ──────────────────────────────────────────────────────────────────

@@ -11,6 +11,7 @@ import '../../../../data/helpers/shared_prefe.dart';
 import '../../../../global/helper/auth_guard.dart';
 import '../../../../global/helper/share_helper.dart';
 import '../../../../data/services/api_client.dart';
+import '../../../../data/services/saved_items_service.dart';
 import '../../profile/controller/profile_controller.dart';
 import 'package:live_stream_app/global/helper/app_snackbar.dart';
 import 'package:live_stream_app/global/widgets/button_loader.dart';
@@ -34,6 +35,7 @@ class TradeDetailsScreen extends GetView<TradeDetailsController> {
         }
       });
     }
+    SavedItemsService.to.load();
     return CustomBackground(
       safeAreaBottom: false,
       child: Scaffold(
@@ -48,6 +50,39 @@ class TradeDetailsScreen extends GetView<TradeDetailsController> {
           title: Text("Listing", style: TextStyle(color: Colors.white, fontSize: 17.sp, fontWeight: FontWeight.w600)),
           centerTitle: true,
           actions: [
+            // Save with the heart; saved listings show in Activity > Saved.
+            Obx(() {
+              final saved = SavedItemsService.to;
+              final id = detailsController.productId;
+              final isSaved = id.isNotEmpty && saved.isSaved(id);
+              // Nobody saves their own listing.
+              final me = SharePrefsHelper.getString(SharePrefsHelper.userIdKey);
+              final seller = detailsController.product['sellerId'];
+              final sellerId = (seller is Map ? (seller['_id'] ?? seller['id']) : seller)?.toString() ?? '';
+              if (me.isNotEmpty && (me == sellerId || me == (detailsController.product['userId'] ?? '').toString())) {
+                return const SizedBox.shrink();
+              }
+              return IconButton(
+                tooltip: isSaved ? 'Remove from saved' : 'Save',
+                icon: Icon(
+                  isSaved ? Icons.favorite_rounded : Icons.favorite_border_rounded,
+                  color: isSaved ? const Color(0xFFFF5D7A) : Colors.white,
+                ),
+                onPressed: id.isEmpty
+                    ? null
+                    : () => AuthGuard.check(
+                          title: 'Sign in to save items',
+                          message: 'Guest mode is browse-only. Sign in to save listings and find them later in Activity.',
+                          onAuthorized: () async {
+                            final nowSaved = await saved.toggle(Map<String, dynamic>.from(detailsController.product));
+                            showAppSnackbar(
+                              nowSaved ? 'Saved' : 'Removed from saved',
+                              nowSaved ? 'Find it any time in Activity > Saved.' : 'This listing is no longer saved.',
+                            );
+                          },
+                        ),
+              );
+            }),
             IconButton(
               icon: const Icon(Icons.share_outlined, color: Colors.white),
               onPressed: () {
