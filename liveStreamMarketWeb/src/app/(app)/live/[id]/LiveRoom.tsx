@@ -360,9 +360,16 @@ export function LiveRoom({ streamId }: { streamId: string }) {
         if (winner) setLastWinner(winner);
       })
       .then(() => setBanner(sold ? `Sold to ${lot.leaderName ?? "the top bidder"} for ${formatMoney(lot.currentBid)}` : "No bids, so that lot did not sell"))
-      .catch((failure: unknown) =>
-        setBanner(sold ? `The winner's checkout was not created: ${messageOf(failure) ?? String(failure)}` : "That lot closed without a sale"),
-      )
+      .catch((failure: unknown) => {
+        const message = messageOf(failure) ?? String(failure);
+        // This computer's clock is ahead of the server's: the lot is not over
+        // yet, and the server closes it itself when it is.
+        if (/still running/i.test(message)) {
+          completedRef.current.delete(lot.id);
+          return;
+        }
+        setBanner(sold ? `The winner's checkout was not created: ${message}` : "That lot closed without a sale");
+      })
       .finally(() => reloadLots());
   }, [isHost, lot?.id, lot?.endsAt, lot?.leaderId, lot?.leaderName, lot?.currentBid, lot?.product?.title, hostLotSeconds, reloadLots]);
 
