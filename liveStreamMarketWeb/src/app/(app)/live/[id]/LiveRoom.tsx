@@ -92,8 +92,9 @@ export function LiveRoom({ streamId }: { streamId: string }) {
   });
 
   const [socketLot, setSocketLot] = useState<Lot>();
-  const [viewers, setViewers] = useState<number>();
-  const [likes, setLikes] = useState<number>();
+  // Live counts from the socket; until the first one arrives, the show's own.
+  const [socketViewers, setViewers] = useState<number>();
+  const [socketLikes, setLikes] = useState<number>();
   const [liked, setLiked] = useState(false);
   const [chat, setChat] = useState<ChatLine[]>([]);
   const [hearts, setHearts] = useState<number[]>([]);
@@ -131,10 +132,8 @@ export function LiveRoom({ streamId }: { streamId: string }) {
     leaderRef.current = lot?.leaderId ?? "";
   }, [lot?.leaderId]);
 
-  useEffect(() => {
-    setViewers((v) => v ?? stream?.viewersCount);
-    setLikes((v) => v ?? stream?.likesCount);
-  }, [stream?.viewersCount, stream?.likesCount]);
+  const viewers = socketViewers ?? stream?.viewersCount;
+  const likes = socketLikes ?? stream?.likesCount;
 
   /* Socket ----------------------------------------------------------------- */
 

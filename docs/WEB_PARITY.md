@@ -63,7 +63,7 @@ Built on 2026-12-05, after the audit (tested locally as buyer, seller and guest)
 - ✅ **Share a profile** (··· menu on `/u/[id]`).
 - Fixed: `/trades/offers` "From you" was always empty (the web only read received offers); it now reads both.
 
-Backend issue found, not fixed: `GET /trades/offers?userId=X` lets any signed-in user list another user's trade offers. It should ignore `userId` unless the caller is an admin.
+✅ Backend privacy fix (2026-12-05, backend `fa209ba`): `GET /trades/offers?userId=X` now returns 403 unless `X` is the caller or the caller is an admin.
 
 Not worth porting (broken or unreachable in the app): the spin wheel screen, `TradeOfferScreen`,
 the app's change-password screen (no API call), the live "custom offer" (posts to a route that
@@ -76,6 +76,7 @@ lists now show the real empty states (marketplace, trades, community vote, profi
 ## Legal documents
 - ✅ Web pages `/legal/terms`, `/legal/privacy`, `/legal/marketplace-rules`, `/legal/seller-policy` (content from Admin → Terms & privacy). App links all four from the profile.
 - Drafts for the two unpublished ones: `docs/legal-drafts/` (review, then paste into the dashboard).
+- ✅ The signup page's Terms and Privacy links open these web pages (they used to open api.areisco.com) (2026-12-05).
 
 ## Local setup notes
 - The web's `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` (account `51NJLdJF…`) does not match the local
