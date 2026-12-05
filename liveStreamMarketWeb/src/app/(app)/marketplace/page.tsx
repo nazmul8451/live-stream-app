@@ -272,9 +272,7 @@ function Marketplace() {
               </Button>
             </div>
           ) : (
-            <p className="py-10 text-center text-xs font-medium text-ink-faint">
-              That is everything — {total} {total === 1 ? "listing" : "listings"}.
-            </p>
+            <div className="pb-16" />
           )}
         </>
       )}
