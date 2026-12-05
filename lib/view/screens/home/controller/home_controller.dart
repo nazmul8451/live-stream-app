@@ -385,6 +385,36 @@ class HomeController extends GetxController {
     _liveDebounce = Timer(const Duration(milliseconds: 400), _refreshLiveLists);
   }
 
+  /// The server says how many are watching a show right now: update its card
+  /// in place, so the number is real before anyone taps in.
+  void _onViewerCount(dynamic data) {
+    if (data is! Map) return;
+    final id = (data['streamId'] ?? '').toString();
+    final count = data['viewersCount'];
+    if (id.isEmpty || count is! num) return;
+    LiveItemModel? withCount(LiveItemModel item) {
+      final raw = item.raw;
+      if (raw == null || (raw['_id'] ?? raw['id'])?.toString() != id) return null;
+      if (item.viewers == '${count.toInt()}') return null;
+      return LiveItemModel(
+        title: item.title,
+        curator: item.curator,
+        viewers: '${count.toInt()}',
+        image: item.image,
+        curatorAvatar: item.curatorAvatar,
+        raw: {...raw, 'viewersCount': count.toInt()},
+        isCelebrity: item.isCelebrity,
+        description: item.description,
+      );
+    }
+    for (final list in [liveItems, celebrityLiveItems]) {
+      for (var i = 0; i < list.length; i++) {
+        final next = withCount(list[i]);
+        if (next != null) list[i] = next;
+      }
+    }
+  }
+
   void _refreshLiveLists() {
     fetchLiveStreams().catchError((e) => Get.log("Live auto-refresh error: $e"));
     fetchScheduledShows().catchError((e) => Get.log("Scheduled auto-refresh error: $e"));
@@ -394,6 +424,7 @@ class HomeController extends GetxController {
     try {
       if (Get.isRegistered<SocketService>()) {
         Get.find<SocketService>().on('live-streams-changed', _onLiveListChanged);
+        Get.find<SocketService>().on('live-viewer-count', _onViewerCount);
       }
     } catch (e) {
       Get.log("Live list listener error: $e");
@@ -413,6 +444,7 @@ class HomeController extends GetxController {
     try {
       if (Get.isRegistered<SocketService>()) {
         Get.find<SocketService>().off('live-streams-changed', _onLiveListChanged);
+        Get.find<SocketService>().off('live-viewer-count', _onViewerCount);
       }
     } catch (_) {}
     super.onClose();
