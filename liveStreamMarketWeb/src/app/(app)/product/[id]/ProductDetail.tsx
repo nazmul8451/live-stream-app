@@ -112,17 +112,17 @@ export function ProductDetail({ id }: { id: string }) {
         <span className="truncate text-ink-muted">{product.title}</span>
       </nav>
 
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-12">
+      <div className="grid gap-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:gap-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-12">
         {/* Left: media, then the long-form information on wide screens. */}
         <div className="flex flex-col gap-8">
           <ProductGallery product={product} />
-          <div className="hidden flex-col gap-8 lg:flex">
+          <div className="hidden flex-col gap-8 md:flex">
             <AboutItem product={product} />
           </div>
         </div>
 
         {/* Right: what it is, what it costs, and what you can do. */}
-        <div className="flex flex-col gap-6 lg:sticky lg:top-24 lg:self-start">
+        <div className="flex flex-col gap-6 md:sticky md:top-24 md:self-start">
           <header className="space-y-3">
             <div className="flex flex-wrap items-center gap-2">
               {sold ? (
@@ -145,7 +145,7 @@ export function ProductDetail({ id }: { id: string }) {
             </div>
 
             <div className="flex items-start gap-3">
-              <h1 className="min-w-0 flex-1 text-[1.75rem] font-semibold leading-tight text-ink sm:text-[2.1rem]">
+              <h1 className="min-w-0 flex-1 text-[1.75rem] font-semibold leading-tight text-ink sm:text-[2.1rem] md:text-[1.6rem] lg:text-[2.1rem]">
                 {product.title}
               </h1>
               <div className="mt-1 flex shrink-0 gap-2">
@@ -284,7 +284,7 @@ export function ProductDetail({ id }: { id: string }) {
           </ul>
 
           {/* On phones the long-form part follows the actions. */}
-          <div className="flex flex-col gap-8 lg:hidden">
+          <div className="flex flex-col gap-8 md:hidden">
             <AboutItem product={product} />
           </div>
         </div>
@@ -584,7 +584,7 @@ function ProductDetailSkeleton() {
   return (
     <Container className="pb-16">
       <div className="h-14" />
-      <div className="grid gap-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-12">
+      <div className="grid gap-8 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] md:gap-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-12">
         <Skeleton className="aspect-square rounded-card-lg" />
         <div className="space-y-5">
           <Skeleton className="h-6 w-28" />

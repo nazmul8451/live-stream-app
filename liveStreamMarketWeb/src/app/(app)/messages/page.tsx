@@ -155,14 +155,14 @@ function Messages() {
           // the shell reserves with `pb-24` / `md:pb-16`. Getting this wrong
           // is what puts the composer underneath the tab bar.
           "h-[calc(100dvh-16rem)] md:h-[calc(100dvh-14rem)] lg:h-[calc(100dvh-11rem)]",
-          "lg:grid-cols-[340px_minmax(0,1fr)]",
+          "md:grid-cols-[300px_minmax(0,1fr)] lg:grid-cols-[340px_minmax(0,1fr)]",
         )}
       >
         <section
           aria-label="Conversations"
           className={cn(
             "flex min-h-0 flex-col overflow-hidden rounded-card-lg border border-hairline bg-surface",
-            active ? "hidden lg:flex" : "flex",
+            active ? "hidden md:flex" : "flex",
           )}
         >
           <div className="border-b border-hairline p-3">
@@ -207,7 +207,7 @@ function Messages() {
             onSent={() => list.reload()}
           />
         ) : (
-          <section className="hidden min-h-0 items-center justify-center rounded-card-lg border border-hairline bg-surface lg:flex">
+          <section className="hidden min-h-0 items-center justify-center rounded-card-lg border border-hairline bg-surface md:flex">
             <p className="text-sm text-ink-dim">Pick a conversation.</p>
           </section>
         )}
@@ -408,15 +408,15 @@ function Thread({
         // app: over the search row and the tab bar, with its own header,
         // rather than a short pane squeezed between them.
         "fixed inset-0 z-50 bg-canvas",
-        "lg:static lg:z-auto lg:rounded-card-lg lg:border lg:border-hairline lg:bg-surface",
+        "md:static md:z-auto md:rounded-card-lg md:border md:border-hairline md:bg-surface",
       )}
     >
-      <header className="flex items-center gap-3 border-b border-hairline bg-canvas/90 px-3 py-3 backdrop-blur-xl pt-[max(0.75rem,env(safe-area-inset-top))] lg:bg-transparent lg:px-3.5 lg:pt-3 lg:backdrop-blur-none">
+      <header className="flex items-center gap-3 border-b border-hairline bg-canvas/90 px-3 py-3 backdrop-blur-xl pt-[max(0.75rem,env(safe-area-inset-top))] md:bg-transparent md:px-3.5 md:pt-3 md:backdrop-blur-none">
         <button
           type="button"
           onClick={onBack}
           aria-label="Back to conversations"
-          className="-ml-1 flex size-9 shrink-0 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-white/[0.06] hover:text-ink focus-visible:outline-2 focus-visible:outline-accent lg:hidden"
+          className="-ml-1 flex size-9 shrink-0 items-center justify-center rounded-full text-ink-muted transition-colors hover:bg-white/[0.06] hover:text-ink focus-visible:outline-2 focus-visible:outline-accent md:hidden"
         >
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden>
             <path
@@ -615,7 +615,7 @@ function Thread({
 
       <form
         onSubmit={send}
-        className="flex gap-2 border-t border-hairline p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] lg:pb-3"
+        className="flex gap-2 border-t border-hairline p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:pb-3"
       >
         <input
           value={text}
@@ -680,9 +680,9 @@ function unwrapMessage(payload: unknown): Message | undefined {
 function MessagesSkeleton() {
   return (
     <Container className="pb-6">
-      <div className="grid h-[calc(100dvh-16rem)] gap-4 py-5 md:h-[calc(100dvh-14rem)] lg:h-[calc(100dvh-11rem)] lg:grid-cols-[340px_minmax(0,1fr)]">
+      <div className="grid h-[calc(100dvh-16rem)] gap-4 py-5 md:h-[calc(100dvh-14rem)] lg:h-[calc(100dvh-11rem)] md:grid-cols-[300px_minmax(0,1fr)] lg:grid-cols-[340px_minmax(0,1fr)]">
         <Skeleton className="rounded-card-lg" />
-        <Skeleton className="hidden rounded-card-lg lg:block" />
+        <Skeleton className="hidden rounded-card-lg md:block" />
       </div>
     </Container>
   );
