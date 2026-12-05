@@ -13,7 +13,10 @@ import { Container } from "@/components/layout/Page";
 import { useAuthGuard } from "@/components/providers/AuthPrompt";
 import { useSession } from "@/components/providers/SessionProvider";
 import { Alert } from "@/components/ui/Alert";
+import { SaveShowButton } from "@/components/live/SaveShowButton";
+import { BlockDialog, ReportDialog } from "@/components/safety/SafetyDialogs";
 import { Avatar } from "@/components/ui/Avatar";
+import { Menu } from "@/components/ui/Menu";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { EmptyState, Skeleton } from "@/components/ui/Card";
@@ -425,7 +428,7 @@ export function LiveRoom({ streamId }: { streamId: string }) {
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_380px] xl:grid-cols-[300px_minmax(0,1fr)_380px] xl:gap-5">
         {/* Left: host and shop (below the video on smaller screens) */}
         <aside className="order-3 space-y-4 xl:order-1">
-          <HostCard host={host} hostId={hostId} isHost={isHost} title={stream.title} description={stream.description} />
+          <HostCard host={host} hostId={hostId} isHost={isHost} title={stream.title} description={stream.description} streamId={streamId} ended={ended || stream.status === "ended"} />
           {isHost && isLive ? (
             <HostControls
               streamId={streamId}
@@ -730,13 +733,18 @@ function HostCard({
   isHost,
   title,
   description,
+  streamId,
+  ended,
 }: {
   host?: UserSummary;
   hostId: string;
   isHost: boolean;
   title: string;
   description?: string;
+  streamId: string;
+  ended: boolean;
 }) {
+  const [safety, setSafety] = useState<"report" | "block">();
   const { signedIn } = useSession();
   const { requireAccount } = useAuthGuard();
   const status = useApi((signal) => users.followStatus(hostId, signal), `follow-${hostId}-${signedIn}`, {
@@ -771,9 +779,46 @@ function HostCard({
             {isFollowing ? "Following" : "Follow"}
           </Button>
         ) : null}
+        {!isHost ? (
+          <Menu
+            label="More actions for this show"
+            items={[
+              {
+                label: "Report this show",
+                tone: "danger",
+                onSelect: () => requireAccount(() => setSafety("report"), { title: "Sign in to report" }),
+              },
+              {
+                label: `Block ${displayName(host)}`,
+                tone: "danger",
+                onSelect: () => requireAccount(() => setSafety("block"), { title: "Sign in to block" }),
+              },
+            ]}
+          />
+        ) : null}
       </div>
+      {!isHost ? (
+        <>
+          <ReportDialog
+            open={safety === "report"}
+            onClose={() => setSafety(undefined)}
+            target={{ kind: "stream", streamId, hostId, name: title }}
+          />
+          <BlockDialog
+            open={safety === "block"}
+            onClose={() => setSafety(undefined)}
+            userId={hostId}
+            name={displayName(host)}
+          />
+        </>
+      ) : null}
       <h1 className="pt-4 text-lg font-medium leading-snug text-ink">{title}</h1>
       {description ? <p className="pt-1 text-sm leading-relaxed text-ink-muted">{description}</p> : null}
+      {!isHost && !ended ? (
+        <div className="pt-3">
+          <SaveShowButton streamId={streamId} />
+        </div>
+      ) : null}
       {toggle.error ? <p className="pt-2 text-xs text-danger">{toggle.error}</p> : null}
     </div>
   );

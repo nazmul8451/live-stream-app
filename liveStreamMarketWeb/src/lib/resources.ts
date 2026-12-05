@@ -181,6 +181,8 @@ export const categories = {
   },
 };
 
+let savedShows: { at: number; promise: Promise<LiveStream[]> } | undefined;
+
 export const streams = {
   /** `status` is one of live / scheduled / upcoming / ended. */
   list: (status?: string, signal?: AbortSignal) =>
@@ -211,13 +213,28 @@ export const streams = {
       })
       .then(toArray<LiveStream>),
 
-  saved: (signal?: AbortSignal) =>
-    api
-      .get<unknown>(endpoints.auctions.savedShows, { signal })
-      .then(toArray<LiveStream>),
+  /**
+   * Your saved upcoming shows. Every "Remind me" button on a page asks for
+   * this list, so one request is shared for a few seconds.
+   */
+  saved(signal?: AbortSignal): Promise<LiveStream[]> {
+    void signal; // shared between callers, so one caller leaving must not cancel it
+    const now = Date.now();
+    if (!savedShows || now - savedShows.at > 5000) {
+      const promise = api.get<unknown>(endpoints.auctions.savedShows).then(toArray<LiveStream>);
+      savedShows = { at: now, promise };
+      promise.catch(() => {
+        if (savedShows?.promise === promise) savedShows = undefined;
+      });
+    }
+    return savedShows.promise;
+  },
 
-  toggleBookmark: (streamId: string) =>
-    api.post<{ bookmarked: boolean }>(endpoints.auctions.bookmark(streamId)),
+  /** Saves or un-saves a show. The API answers `{ isBookmarked }`. */
+  async toggleBookmark(streamId: string) {
+    savedShows = undefined;
+    return api.post<{ isBookmarked: boolean }>(endpoints.auctions.bookmark(streamId));
+  },
 
   inventory: (streamId: string, signal?: AbortSignal) =>
     api
@@ -322,8 +339,22 @@ export interface SpinResult {
 }
 
 export const trades = {
-  offers: (signal?: AbortSignal) =>
-    api.get<unknown>(endpoints.trades.offers, { signal }).then(toArray<TradeOffer>),
+  /**
+   * Offers sent and received. The API returns one side per call
+   * (`type=received` by default), so both are read and merged; with only the
+   * default, "From you" on /trades/offers was always empty.
+   */
+  async offers(signal?: AbortSignal): Promise<TradeOffer[]> {
+    const [received, sent] = await Promise.all(
+      (["received", "sent"] as const).map((type) =>
+        api.get<unknown>(`${endpoints.trades.offers}${query({ type })}`, { signal }).then(toArray<TradeOffer>),
+      ),
+    );
+    const seen = new Set<string>();
+    return [...received, ...sent]
+      .filter((offer) => (offer?._id && !seen.has(offer._id) ? (seen.add(offer._id), true) : false))
+      .sort((a, b) => Date.parse(String(b.createdAt ?? 0)) - Date.parse(String(a.createdAt ?? 0)));
+  },
 
   propose: (body: {
     receiverId: string;
@@ -516,6 +547,18 @@ export const users = {
   block: (userId: string) => api.post<unknown>(endpoints.user.block(userId), {}),
 
   unblock: (userId: string) => api.post<unknown>(endpoints.user.unblock(userId), {}),
+
+  /**
+   * Reports a person or a live show to the AREIS team (`POST /support`), the
+   * same report the app files from a profile, a chat or a live room.
+   */
+  report: (body: {
+    contentType: "user" | "stream";
+    reason: ReportReason;
+    message: string;
+    reportedUser?: string;
+    reportedStream?: string;
+  }) => api.post<unknown>(endpoints.support, body),
 
   /** The API takes the role in lower case: "buyer" or "seller". */
   switchRole: (role: "BUYER" | "SELLER") =>
@@ -742,4 +785,15 @@ export const uploads = {
 export const legal = {
   get: (type: LegalDocType, signal?: AbortSignal) =>
     api.get<{ content?: string; updatedAt?: string } | null>(endpoints.public.doc(type), { signal, anonymous: true }),
+};
+
+export type ReportReason = "harassment" | "spam" | "fraud" | "other";
+
+/** Partner promo codes, checked before signup like the app does. */
+export const partners = {
+  validate: (code: string, signal?: AbortSignal) =>
+    api.get<{ valid: boolean; promoCode?: string; partnerName?: string }>(
+      endpoints.partner.validateCode(code.trim()),
+      { signal, anonymous: true },
+    ),
 };

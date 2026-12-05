@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 import { Container } from "@/components/layout/Page";
+import { EditListingDialog } from "@/components/market/EditListingDialog";
 import { ProductCard } from "@/components/market/ProductCard";
 import { OfferDialog } from "@/components/market/OfferDialog";
 import { ProductGallery } from "@/components/market/ProductGallery";
@@ -41,7 +42,7 @@ export function ProductDetail({ id }: { id: string }) {
   const { user } = useSession();
   const { requireAccount } = useAuthGuard();
   const listing = useApi((signal) => products.get(id, signal), `product-${id}`);
-  const [dialog, setDialog] = useState<"swap" | "offer">();
+  const [dialog, setDialog] = useState<"swap" | "offer" | "edit">();
 
   const product = listing.data;
   const seller = refObject(product?.sellerId);
@@ -191,13 +192,26 @@ export function ProductDetail({ id }: { id: string }) {
           </header>
 
           {isMine ? (
-            <Alert tone="info">
-              This is your listing.{" "}
-              <Link href="/inventory" className="font-semibold underline underline-offset-2">
-                Manage it in your inventory
-              </Link>
-              .
-            </Alert>
+            <div className="flex flex-col gap-2.5">
+              <Alert tone="info">
+                This is your listing.{" "}
+                <Link href="/inventory" className="font-semibold underline underline-offset-2">
+                  Manage it in your inventory
+                </Link>
+                .
+              </Alert>
+              {!sold ? (
+                <Button variant="secondary" size="lg" block onClick={() => setDialog("edit")}>
+                  Edit listing
+                </Button>
+              ) : null}
+              <EditListingDialog
+                product={product}
+                open={dialog === "edit"}
+                onClose={() => setDialog(undefined)}
+                onSaved={() => listing.reload()}
+              />
+            </div>
           ) : sold ? (
             <Alert tone="info">This one has sold. Follow the seller to catch the next drop.</Alert>
           ) : pending ? (

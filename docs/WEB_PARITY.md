@@ -51,16 +51,19 @@ Fixed in the audit: public profiles (`/u/[id]`) and the seller card on product p
 failed for guests because they read `/users/:id` (needs a login); they now read
 `/users/public/:id`.
 
-App features with no web equivalent yet:
-- ❌ **Edit a listing** (title, description, prices, open to trades/offers) → `PATCH /products/:id`. `products.update` exists in `resources.ts`, unused.
-- ❌ **Open to trades on/off from inventory** → `PATCH /products/:id {allowTrade}`.
-- ❌ **Report a user or a live show** → `POST /support` (`reportedUser` / `reportedStream`, reason, message).
-- 🟡 **Block from a profile or a chat** → `POST /users/block/:id`; the web only has the blocked list in Settings.
-- ❌ **Save / remind me for a show** → `POST /auctions/stream/:id/bookmark`, `GET /auctions/saved-shows` (resources exist, unused).
-- ❌ **Promo code at signup** → `GET /partner/validate-code`, `?promo=` links; the web only applies a code later in Settings.
-- ❌ **Invite friends** (copy/share a `signup?promo=CODE` link).
-- 🟡 **Accept / decline a trade inside the chat**: the web shows "Swap proposal" only; actions are on `/trades/offers`.
-- 🟡 Share a profile or a trade item (the web shares products and shows only).
+Built on 2026-12-05, after the audit (tested locally as buyer, seller and guest):
+- ✅ **Edit a listing**: "Edit" on `/inventory` and "Edit listing" on your own product page (name, description, condition, value, buy-now price, cash offers, open to trades) → `PATCH /products/:id` with only the changed fields.
+- ✅ **Open to trades on/off from inventory**: a switch on each row.
+- ✅ **Report a user or a live show**: ··· menu on `/u/[id]`, in the chat header and in the live room → `POST /support` (reason + what happened).
+- ✅ **Block from a profile, a chat or the live room** → `POST /users/block/:id`; undo in Settings → Blocked users.
+- ✅ **Save / remind me for a show**: bell on upcoming shows on `/live`, "Remind me" in the live room; `/saved` now lists saved shows above saved listings.
+- ✅ **Promo code at signup**: optional field, filled from `?promo=` links, checked live with `GET /partner/validate-code`.
+- ✅ **Invite friends**: Settings → Partner / promo code shows a `signup?promo=CODE` link with Copy and Share (same as the app: it shares the partner code you applied).
+- ✅ **Accept / decline a trade inside the chat**: open offers between the two of you show as cards above the messages.
+- ✅ **Share a profile** (··· menu on `/u/[id]`).
+- Fixed: `/trades/offers` "From you" was always empty (the web only read received offers); it now reads both.
+
+Backend issue found, not fixed: `GET /trades/offers?userId=X` lets any signed-in user list another user's trade offers. It should ignore `userId` unless the caller is an admin.
 
 Not worth porting (broken or unreachable in the app): the spin wheel screen, `TradeOfferScreen`,
 the app's change-password screen (no API call), the live "custom offer" (posts to a route that

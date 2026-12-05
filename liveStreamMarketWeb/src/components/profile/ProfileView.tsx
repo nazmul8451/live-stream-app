@@ -5,11 +5,14 @@ import { useState } from "react";
 import { StreamCard } from "@/components/live/StreamCard";
 import { ProductCard, ProductCardSkeleton } from "@/components/market/ProductCard";
 import { Container } from "@/components/layout/Page";
+import { useAuthGuard } from "@/components/providers/AuthPrompt";
 import { useSession } from "@/components/providers/SessionProvider";
+import { BlockDialog, ReportDialog } from "@/components/safety/SafetyDialogs";
 import { Alert } from "@/components/ui/Alert";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { Badge, Card, EmptyState, Skeleton } from "@/components/ui/Card";
+import { Menu } from "@/components/ui/Menu";
 import { IconBox, IconStar } from "@/components/ui/icons";
 import { useAction } from "@/hooks/useAction";
 import { useApi } from "@/hooks/useApi";
@@ -17,6 +20,7 @@ import { CoverPhoto } from "@/components/profile/CoverPhoto";
 import { FollowCounts } from "@/components/profile/FollowList";
 import { cn } from "@/lib/cn";
 import { timeAgo } from "@/lib/format";
+import { shareLink } from "@/lib/share";
 import { products, streams, users } from "@/lib/resources";
 import { displayName } from "@/lib/types";
 
@@ -37,7 +41,10 @@ type Tab = (typeof TABS)[number]["value"];
  */
 export function ProfileView({ userId }: { userId: string }) {
   const { user: me } = useSession();
+  const { requireAccount } = useAuthGuard();
   const isMe = Boolean(me?._id && me._id === userId);
+  const [safety, setSafety] = useState<"report" | "block">();
+  const [notice, setNotice] = useState<string>();
 
   const profile = useApi(
     (signal) => users.byId(userId, signal),
@@ -122,23 +129,77 @@ export function ProfileView({ userId }: { userId: string }) {
           </div>
         </div>
 
-        {isMe ? (
-          <Link href="/settings" className="sm:shrink-0">
-            <Button variant="secondary" className="w-full sm:w-auto">
-              Edit profile
+        <div className="flex gap-2 sm:shrink-0">
+          {isMe ? (
+            <Link href="/settings" className="flex-1 sm:flex-none">
+              <Button variant="secondary" className="w-full sm:w-auto">
+                Edit profile
+              </Button>
+            </Link>
+          ) : (
+            <Button
+              variant={isFollowing ? "secondary" : "primary"}
+              className="flex-1 sm:flex-none"
+              loading={toggleFollow.pending}
+              onClick={() => void toggleFollow.run()}
+            >
+              {isFollowing ? "Following" : "Follow"}
             </Button>
-          </Link>
-        ) : (
-          <Button
-            variant={isFollowing ? "secondary" : "primary"}
-            className="w-full sm:w-auto sm:shrink-0"
-            loading={toggleFollow.pending}
-            onClick={() => void toggleFollow.run()}
-          >
-            {isFollowing ? "Following" : "Follow"}
-          </Button>
-        )}
+          )}
+          <Menu
+            label={`More actions for ${displayName(person)}`}
+            items={[
+              {
+                label: "Share profile",
+                onSelect: () =>
+                  void shareLink(displayName(person), `${window.location.origin}/u/${userId}`).then((how) =>
+                    setNotice(how === "copied" ? "Profile link copied." : how === "failed" ? "Could not copy the link." : undefined),
+                  ),
+              },
+              ...(isMe
+                ? []
+                : [
+                    {
+                      label: "Report",
+                      tone: "danger" as const,
+                      onSelect: () => requireAccount(() => setSafety("report"), { title: "Sign in to report" }),
+                    },
+                    {
+                      label: "Block",
+                      tone: "danger" as const,
+                      onSelect: () => requireAccount(() => setSafety("block"), { title: "Sign in to block" }),
+                    },
+                  ]),
+            ]}
+          />
+        </div>
       </header>
+
+      {notice ? (
+        <Alert tone="success" className="mt-4">
+          {notice}
+        </Alert>
+      ) : null}
+
+      {!isMe ? (
+        <>
+          <ReportDialog
+            open={safety === "report"}
+            onClose={() => setSafety(undefined)}
+            target={{ kind: "user", userId, name: displayName(person) }}
+          />
+          <BlockDialog
+            open={safety === "block"}
+            onClose={() => setSafety(undefined)}
+            userId={userId}
+            name={displayName(person)}
+            onBlocked={() => {
+              setFollowing(false);
+              setNotice(`You blocked ${displayName(person)}. Undo it in Settings → Blocked users.`);
+            }}
+          />
+        </>
+      ) : null}
 
       {toggleFollow.error ? (
         <Alert className="mt-4">{toggleFollow.error}</Alert>

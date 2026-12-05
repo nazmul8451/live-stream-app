@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { Avatar } from "@/components/ui/Avatar";
 import { mediaUrl } from "@/lib/api";
 import { cn } from "@/lib/cn";
@@ -15,22 +16,25 @@ import { displayName, refObject, type LiveStream } from "@/lib/types";
 export function StreamCard({
   stream,
   className,
+  action,
 }: {
   stream: LiveStream;
   className?: string;
+  /** A button over the card's corner (e.g. save the show), kept outside the link. */
+  action?: ReactNode;
 }) {
   const host = refObject(stream.sellerId);
   const live = stream.status === "live";
   const scheduled = stream.status === "scheduled" || stream.status === "upcoming";
   const cover = mediaUrl(stream.coverImage);
 
-  return (
+  const card = (
     <Link
       href={`/live/${stream._id}`}
       className={cn(
         "group flex flex-col overflow-hidden rounded-card border border-hairline bg-surface",
         "transition-colors hover:border-hairline-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-        className,
+        action ? "h-full" : className,
       )}
     >
       <div className="relative aspect-video overflow-hidden bg-surface-high">
@@ -93,5 +97,13 @@ export function StreamCard({
         </div>
       </div>
     </Link>
+  );
+
+  if (!action) return card;
+  return (
+    <div className={cn("relative", className)}>
+      {card}
+      <div className="absolute bottom-3 right-3">{action}</div>
+    </div>
   );
 }

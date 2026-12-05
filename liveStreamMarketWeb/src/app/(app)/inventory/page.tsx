@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Container, PageHeader } from "@/components/layout/Page";
+import { EditListingDialog } from "@/components/market/EditListingDialog";
 import { RequireAuth } from "@/components/providers/SessionProvider";
 import { Alert } from "@/components/ui/Alert";
 import { Button, ButtonLink } from "@/components/ui/Button";
@@ -30,7 +31,11 @@ function Inventory() {
 
   const all = list.data?.items ?? [];
   const shown = all.filter((item) =>
-    filter === "all" ? true : filter === "sold" ? item.status === "sold" : item.status !== "sold",
+    filter === "all"
+      ? true
+      : filter === "sold"
+        ? item.status === "sold"
+        : item.status !== "sold",
   );
 
   return (
@@ -39,7 +44,11 @@ function Inventory() {
         title="Your inventory"
         description="Everything you have listed. Items marked open to trades can also be offered in a swap."
         action={
-          <ButtonLink href="/sell/new" size="sm" leading={<IconPlus size={17} />}>
+          <ButtonLink
+            href="/sell/new"
+            size="sm"
+            leading={<IconPlus size={17} />}
+          >
             List an item
           </ButtonLink>
         }
@@ -76,7 +85,9 @@ function Inventory() {
       ) : shown.length === 0 ? (
         <EmptyState
           icon={<IconBox size={26} />}
-          title={all.length === 0 ? "Nothing listed yet" : "Nothing in this view"}
+          title={
+            all.length === 0 ? "Nothing listed yet" : "Nothing in this view"
+          }
           description={
             all.length === 0
               ? "Add your first item. It takes a photo, a title and a price."
@@ -112,6 +123,22 @@ function InventoryRow({
 }) {
   const image = mediaUrl(product.images?.[0]);
   const [confirming, setConfirming] = useState(false);
+  const [editing, setEditing] = useState(false);
+  // Shown at once; put back if the server says no.
+  const [openToTrade, setOpenToTrade] = useState(Boolean(product.allowTrade));
+  const sold = product.status === "sold";
+  const canToggleTrade = !sold && !product.isTradeOnly;
+
+  const toggleTrade = useAction(async () => {
+    const next = !openToTrade;
+    setOpenToTrade(next);
+    try {
+      await products.update(product._id, { allowTrade: next });
+    } catch (error) {
+      setOpenToTrade(!next);
+      throw error;
+    }
+  });
 
   const remove = useAction(async () => {
     await products.remove(product._id);
@@ -143,7 +170,9 @@ function InventoryRow({
           <Badge tone={product.status === "sold" ? "neutral" : "success"}>
             {product.status ?? "available"}
           </Badge>
-          {product.allowTrade ? <Badge tone="violet">Trade</Badge> : null}
+          {product.isTradeOnly || openToTrade ? (
+            <Badge tone="violet">Trade</Badge>
+          ) : null}
           {product.condition ? <Badge>{product.condition}</Badge> : null}
         </div>
       </div>
@@ -152,31 +181,90 @@ function InventoryRow({
         {formatMoney(product.buyNowPrice ?? product.estValue)}
       </p>
 
-      {product.status !== "sold" ? (
-        confirming ? (
-          <div className="flex w-full gap-2 sm:w-auto">
-            <Button variant="ghost" size="sm" onClick={() => setConfirming(false)}>
-              Keep it
-            </Button>
+      {/* On a phone the controls take their own row, so the title keeps its width. */}
+      {!sold ? (
+        <div className="flex w-full flex-wrap items-center justify-end gap-2 border-t border-hairline pt-3 md:w-auto md:border-0 md:pt-0">
+          {canToggleTrade ? (
+            <label className="mr-auto flex cursor-pointer items-center gap-2 text-[13px] font-medium text-ink-muted md:mr-0">
+              <span>Open to trades</span>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={openToTrade}
+                aria-label="Open to trades"
+                disabled={toggleTrade.pending}
+                onClick={() => void toggleTrade.run()}
+                className={cn(
+                  "relative h-6 w-10 shrink-0 rounded-full transition-colors disabled:opacity-60",
+                  "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+                  openToTrade ? "bg-accent" : "bg-white/[0.12]",
+                )}
+              >
+                <span
+                  className={cn(
+                    "absolute left-0 top-0.5 size-5 rounded-full bg-white transition-transform",
+                    openToTrade ? "translate-x-[18px]" : "translate-x-0.5",
+                  )}
+                />
+              </button>
+            </label>
+          ) : null}
+
+          {!sold && !confirming ? (
             <Button
-              variant="danger"
+              variant="secondary"
               size="sm"
-              loading={remove.pending}
-              onClick={() => void remove.run()}
+              onClick={() => setEditing(true)}
             >
-              Delete for good
+              Edit
             </Button>
-          </div>
-        ) : (
-          <Button variant="ghost" size="sm" onClick={() => setConfirming(true)}>
-            Delete
-          </Button>
-        )
+          ) : null}
+
+          {!sold ? (
+            confirming ? (
+              <div className="flex gap-2">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setConfirming(false)}
+                >
+                  Keep it
+                </Button>
+                <Button
+                  variant="danger"
+                  size="sm"
+                  loading={remove.pending}
+                  onClick={() => void remove.run()}
+                >
+                  Delete for good
+                </Button>
+              </div>
+            ) : (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setConfirming(true)}
+              >
+                Delete
+              </Button>
+            )
+          ) : null}
+        </div>
       ) : null}
 
-      {remove.error ? (
-        <Alert className="w-full">{remove.error}</Alert>
+      {remove.error || toggleTrade.error ? (
+        <Alert className="w-full">{remove.error ?? toggleTrade.error}</Alert>
       ) : null}
+
+      <EditListingDialog
+        product={{ ...product, allowTrade: openToTrade }}
+        open={editing}
+        onClose={() => setEditing(false)}
+        onSaved={(saved) => {
+          setOpenToTrade(Boolean(saved.allowTrade));
+          onChanged();
+        }}
+      />
     </Card>
   );
 }
