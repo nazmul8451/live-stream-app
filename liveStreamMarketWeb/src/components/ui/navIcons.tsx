@@ -75,3 +75,19 @@ export const NavProfile = (p: NavIconProps) => (
     />
   </NavIcon>
 );
+
+/** Activity: a pulse line in a rounded frame, drawn in the same stroke style. */
+export const NavActivity = (p: NavIconProps) => (
+  <NavIcon {...p}>
+    <path
+      d="M9 22H15C20 22 22 20 22 15V9C22 4 20 2 15 2H9C4 2 2 4 2 9V15C2 20 4 22 9 22Z"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+    <path
+      d="M6.5 13.5H8.6L10.4 9L12.6 16L14.5 11.5L15.6 13.5H17.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </NavIcon>
+);

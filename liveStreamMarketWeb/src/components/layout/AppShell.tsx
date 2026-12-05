@@ -32,7 +32,7 @@ import {
 import {
   NavBidSwap,
   NavHome,
-  NavMessages,
+  NavActivity,
   NavProfile,
 } from "@/components/ui/navIcons";
 import { Dialog } from "@/components/ui/Dialog";
@@ -41,7 +41,7 @@ import { useSession } from "@/components/providers/SessionProvider";
 import { useApi } from "@/hooks/useApi";
 import { useMounted } from "@/hooks/useMounted";
 import { cn } from "@/lib/cn";
-import { chats, notifications } from "@/lib/resources";
+import { chats, notifications, wins } from "@/lib/resources";
 import { displayName } from "@/lib/types";
 
 const PRIMARY_NAV = [
@@ -117,13 +117,7 @@ function AppTopBar() {
         <SearchBox className="ml-auto hidden max-w-sm flex-1 lg:flex" />
 
         <div className="ml-auto flex items-center gap-1 lg:ml-0">
-          <Link
-            href="/messages"
-            aria-label="Messages"
-            className="hidden rounded-full p-2.5 text-ink-muted transition-colors hover:bg-white/[0.06] hover:text-ink focus-visible:outline-2 focus-visible:outline-accent sm:inline-flex"
-          >
-            <IconChat size={21} />
-          </Link>
+          <MessagesButton />
           <NotificationBell />
           {mounted && signedIn ? (
             <AccountMenu />
@@ -200,6 +194,32 @@ function SearchBox({ className }: { className?: string }) {
   );
 }
 
+/** Messages, beside the bell on every screen size, with the unread count. */
+function MessagesButton() {
+  const { signedIn } = useSession();
+  const { data: conversations } = useApi(
+    (signal) => chats.list(signal),
+    "chats-badge",
+    { enabled: signedIn },
+  );
+  const unread = (conversations ?? []).reduce((sum, chat) => sum + (chat.unreadCount ?? 0), 0);
+
+  return (
+    <Link
+      href="/messages"
+      aria-label={unread > 0 ? `Messages, ${unread} unread` : "Messages"}
+      className="relative inline-flex rounded-full p-2.5 text-ink-muted transition-colors hover:bg-white/[0.06] hover:text-ink focus-visible:outline-2 focus-visible:outline-accent"
+    >
+      <IconChat size={21} />
+      {unread > 0 ? (
+        <span className="absolute right-1.5 top-1.5 flex size-[18px] items-center justify-center rounded-full bg-danger text-[10px] font-semibold text-white">
+          {unread > 9 ? "9+" : unread}
+        </span>
+      ) : null}
+    </Link>
+  );
+}
+
 function NotificationBell() {
   const { signedIn } = useSession();
   const { data } = useApi(
@@ -228,6 +248,7 @@ function NotificationBell() {
 
 const ACCOUNT_LINKS = [
   { href: "/profile", label: "Your profile", icon: IconUser },
+  { href: "/activity", label: "Activity", icon: NavActivity },
   { href: "/orders", label: "Purchases", icon: IconTruck },
   { href: "/saved", label: "Saved items", icon: IconHeart },
   { href: "/inventory", label: "Your inventory", icon: IconBox },
@@ -333,7 +354,7 @@ function AccountMenu() {
 const TABS = [
   { href: "/marketplace", label: "Home", icon: NavHome },
   { href: "/trades", label: "Marketplace", icon: NavBidSwap },
-  { href: "/messages", label: "Message", icon: NavMessages, needsAccount: true },
+  { href: "/activity", label: "Activity", icon: NavActivity, needsAccount: true },
   { href: "/profile", label: "Profile", icon: NavProfile, needsAccount: true },
 ] as const;
 
@@ -344,16 +365,11 @@ function MobileTabBar() {
   const { requireAccount } = useAuthGuard();
   const [sellOpen, setSellOpen] = useState(false);
 
-  // The badge the app puts on the Messages tab.
-  const { data: conversations } = useApi(
-    (signal) => chats.list(signal),
-    "chats-badge",
-    { enabled: signedIn },
-  );
-  const unread = (conversations ?? []).reduce(
-    (sum, chat) => sum + (chat.unreadCount ?? 0),
-    0,
-  );
+  // Activity shows a badge for what is waiting on you: auction wins to pay.
+  const { data: unpaidWins } = useApi((signal) => wins.unpaid(signal), "wins-unpaid", {
+    enabled: signedIn,
+  });
+  const waiting = (unpaidWins ?? []).filter((win) => !win.confirming).length;
 
   function go(href: string, needsAccount: boolean) {
     if (!needsAccount) {
@@ -362,12 +378,12 @@ function MobileTabBar() {
     }
     requireAccount(() => router.push(href), {
       title:
-        href === "/messages"
-          ? "Sign in to access Messages"
+        href === "/activity"
+          ? "Sign in to see your activity"
           : "Sign in to view your Profile",
       description:
-        href === "/messages"
-          ? "Guest mode is browse-only. Sign in or create an account to message other traders and view offers."
+        href === "/activity"
+          ? "Your purchases, sales, bids and trades show up here once you have an account."
           : "Sign in or create an account to view your trade history, manage listings and update profile settings.",
     });
   }
@@ -401,7 +417,7 @@ function MobileTabBar() {
                   active={
                     pathname === tab.href || pathname.startsWith(`${tab.href}/`)
                   }
-                  badge={tab.href === "/messages" ? unread : 0}
+                  badge={tab.href === "/activity" ? waiting : 0}
                   onClick={() =>
                     go(tab.href, "needsAccount" in tab && tab.needsAccount)
                   }
