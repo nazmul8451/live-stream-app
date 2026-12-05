@@ -75,6 +75,69 @@ class HomeScreen extends StatelessWidget {
                   ),
                   SizedBox(width: 12.w),
                   GestureDetector(
+                    onTap: () {
+                      AuthGuard.check(
+                        title: "Sign in to access Messages",
+                        message: "Guest mode is browse-only. Sign in or create an account to message other traders.",
+                        onAuthorized: () async {
+                          await Get.toNamed(AppRoute.messages);
+                          if (Get.isRegistered<MainController>()) {
+                            Get.find<MainController>().fetchUnreadMessageCount(force: true);
+                          }
+                        },
+                      );
+                    },
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        Container(
+                          padding: EdgeInsets.all(10.r),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.06),
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            Icons.chat_bubble_outline_rounded,
+                            color: Colors.white,
+                            size: 22.sp,
+                          ),
+                        ),
+                        Obx(() {
+                          final count = Get.isRegistered<MainController>()
+                              ? Get.find<MainController>().unreadMessageCount.value
+                              : 0;
+                          if (count <= 0) return const SizedBox.shrink();
+                          return Positioned(
+                            top: -2.r,
+                            right: -2.r,
+                            child: Container(
+                              padding: EdgeInsets.symmetric(horizontal: 5.w, vertical: 2.h),
+                              constraints: BoxConstraints(minWidth: 17.r, minHeight: 17.r),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFFF4B67),
+                                borderRadius: BorderRadius.circular(10.r),
+                                border: Border.all(color: const Color(0xFF0D0819), width: 1.5),
+                              ),
+                              child: Center(
+                                child: Text(
+                                  count > 99 ? "99+" : "$count",
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 9.sp,
+                                    fontWeight: FontWeight.w700,
+                                    height: 1.1,
+                                  ),
+                                  textAlign: TextAlign.center,
+                                ),
+                              ),
+                            ),
+                          );
+                        }),
+                      ],
+                    ),
+                  ),
+                  SizedBox(width: 10.w),
+                  GestureDetector(
                     onTap: () async {
                       AuthGuard.check(
                         title: "Sign in for Notifications",

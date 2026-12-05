@@ -1,23 +1,26 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
-import { Container, PageHeader } from "@/components/layout/Page";
+import { useMemo, useState, type ReactNode } from "react";
+import { Container } from "@/components/layout/Page";
+import { SaveShowButton } from "@/components/live/SaveShowButton";
+import { StreamCard } from "@/components/live/StreamCard";
 import { RequireAuth, useSession } from "@/components/providers/SessionProvider";
 import { Alert } from "@/components/ui/Alert";
-import { Badge, Card, EmptyState, Skeleton } from "@/components/ui/Card";
-import { NavActivity } from "@/components/ui/navIcons";
+import { ButtonLink } from "@/components/ui/Button";
+import { EmptyState, Skeleton } from "@/components/ui/Card";
+import { IconBox, IconChevronRight, IconGavel, IconHeart, IconSwap, IconTag } from "@/components/ui/icons";
 import { useApi } from "@/hooks/useApi";
 import { mediaUrl } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { formatMoney, timeAgo } from "@/lib/format";
-import { orders, trades, wins } from "@/lib/resources";
+import { orders, streams, trades, wins } from "@/lib/resources";
 import { displayName, refId, refObject, type Order, type Product, type TradeOffer } from "@/lib/types";
 
 /**
- * Everything you have done on AREIS in one timeline: what you bought, won,
- * sold and traded. Things waiting on you (a win to pay, a sale to ship, an
- * offer to answer, a parcel to confirm) sit at the top.
+ * Everything you have done on AREIS, split the way people look for it:
+ * Purchases, Bids (auction wins and payments due), Offers (trades), Sales
+ * (sellers only) and Saved shows. Each tab has its own status filters.
  */
 export default function ActivityPage() {
   return (
@@ -27,262 +30,479 @@ export default function ActivityPage() {
   );
 }
 
-type Kind = "purchase" | "win" | "sale" | "trade";
+type Tab = "purchases" | "bids" | "offers" | "sales" | "saved";
+type Tone = "muted" | "accent" | "success" | "warning" | "danger";
 
-interface Entry {
+interface Row {
   key: string;
-  kind: Kind;
   at: number;
   title: string;
-  detail: string;
-  amount?: number;
+  meta: string;
+  amount?: string;
   image?: string;
   href: string;
-  status?: { label: string; tone: "neutral" | "accent" | "success" | "warning" | "danger" | "violet" };
-  /** Set when the next step is yours. */
-  action?: string;
+  status: { label: string; tone: Tone };
+  /** Used by the status filters. */
+  state: string;
 }
 
-const FILTERS: { value: "all" | Kind; label: string }[] = [
+const ORDER_FILTERS = [
   { value: "all", label: "All" },
-  { value: "purchase", label: "Purchases" },
-  { value: "win", label: "Wins" },
-  { value: "sale", label: "Sales" },
-  { value: "trade", label: "Trades" },
+  { value: "progress", label: "In progress" },
+  { value: "completed", label: "Completed" },
+  { value: "refunds", label: "Refunds" },
+];
+const SALE_FILTERS = [
+  { value: "all", label: "All" },
+  { value: "to_ship", label: "To ship" },
+  { value: "shipped", label: "Shipped" },
+  { value: "completed", label: "Delivered" },
+  { value: "refunds", label: "Refunds" },
+];
+const OFFER_FILTERS = [
+  { value: "all", label: "All" },
+  { value: "needs_you", label: "Needs you" },
+  { value: "active", label: "Active" },
+  { value: "closed", label: "Closed" },
 ];
 
 const time = (value: string | undefined) => (value ? Date.parse(value) || 0 : 0);
+const dateOf = (at: number) => (at ? timeAgo(new Date(at)) : "");
 
 function productOf(ref: Order["productId"] | TradeOffer["receiverProductId"] | undefined): Product | undefined {
   return refObject(ref as never) as Product | undefined;
 }
 
-function deliveryStatus(order: Order): Entry["status"] {
-  if (order.paymentStatus === "refunded") return { label: "Refunded", tone: "neutral" };
-  if (order.paymentStatus !== "paid") return { label: "Awaiting payment", tone: "warning" };
+function kindLabel(order: Order) {
+  if (order.isGiveaway) return "Giveaway";
+  return order.purchaseType === "auction_win" ? "Auction win" : "Buy now";
+}
+
+/** Where an order stands, for a buyer or a seller. */
+function orderState(order: Order, asSeller: boolean): Pick<Row, "status" | "state"> {
+  if (order.paymentStatus === "refunded") return { status: { label: "Refunded", tone: "muted" }, state: "refunds" };
+  if (order.paymentStatus !== "paid") return { status: { label: "Awaiting payment", tone: "warning" }, state: "progress" };
   switch (order.deliveryStatus) {
     case "delivered":
-      return { label: "Delivered", tone: "success" };
+      return { status: { label: "Delivered", tone: "success" }, state: "completed" };
     case "shipped":
-      return { label: "On the way", tone: "accent" };
+      return { status: { label: "On the way", tone: "accent" }, state: "shipped" };
     case "cancelled":
-      return { label: "Cancelled", tone: "neutral" };
+      return { status: { label: "Cancelled", tone: "muted" }, state: "refunds" };
     default:
-      return { label: "Preparing", tone: "neutral" };
+      return asSeller
+        ? { status: { label: "Ship now", tone: "warning" }, state: "to_ship" }
+        : { status: { label: "Preparing", tone: "muted" }, state: "progress" };
   }
+}
+
+function orderRow(order: Order, asSeller: boolean): Row {
+  const product = productOf(order.productId);
+  const at = time((order as { createdAt?: string }).createdAt);
+  const who = displayName(refObject(asSeller ? order.buyerId : order.sellerId));
+  const price = asSeller ? order.amountDetails?.itemSubtotal : order.amountDetails?.totalPaid;
+  return {
+    key: `${asSeller ? "sale" : "order"}-${order._id}`,
+    at,
+    title: product?.title ?? "Item",
+    meta: [kindLabel(order), who ? `${asSeller ? "To" : "From"} ${who}` : "", dateOf(at)].filter(Boolean).join(" · "),
+    amount: order.isGiveaway ? "Free" : price !== undefined ? formatMoney(price) : undefined,
+    image: mediaUrl(product?.images?.[0]),
+    href: asSeller ? "/sell/sold" : `/orders/${order._id}`,
+    ...orderState(order, asSeller),
+  };
 }
 
 function Activity() {
   const { user, isSeller } = useSession();
   const me = user?._id ?? "";
-  const [filter, setFilter] = useState<"all" | Kind>("all");
+  const [tab, setTab] = useState<Tab>("purchases");
+  const [filter, setFilter] = useState("all");
 
   const bought = useApi((signal) => orders.mine(signal), "activity-purchases");
   const sold = useApi((signal) => orders.sold(signal).catch(() => [] as Order[]), "activity-sales", { enabled: isSeller });
   const offers = useApi((signal) => trades.offers(signal), "activity-trades");
   const unpaid = useApi((signal) => wins.unpaid(signal), "wins-unpaid");
+  const savedShows = useApi((signal) => streams.saved(signal), "activity-saved-shows");
 
-  const entries = useMemo<Entry[]>(() => {
-    const list: Entry[] = [];
-
-    for (const win of unpaid.data ?? []) {
-      list.push({
+  const purchases = useMemo(
+    () =>
+      (bought.data ?? [])
+        .filter((order) => order.purchaseType !== "trade_swap")
+        .map((order) => orderRow(order, false))
+        .sort((a, b) => b.at - a.at),
+    [bought.data],
+  );
+  const wonOrders = useMemo(
+    () =>
+      (bought.data ?? [])
+        .filter((order) => order.purchaseType === "auction_win")
+        .map((order) => orderRow(order, false))
+        .sort((a, b) => b.at - a.at),
+    [bought.data],
+  );
+  const sales = useMemo(
+    () =>
+      (sold.data ?? [])
+        .filter((order) => order.purchaseType !== "trade_swap")
+        .map((order) => orderRow(order, true))
+        .sort((a, b) => b.at - a.at),
+    [sold.data],
+  );
+  const due = useMemo<Row[]>(
+    () =>
+      (unpaid.data ?? []).map((win) => ({
         key: `win-${win.paymentId}`,
-        kind: "win",
         at: time(win.wonAt),
-        title: `You won ${win.productTitle}`,
-        detail: `From ${win.sellerName}${win.confirming ? " · payment is being confirmed" : ""}`,
-        amount: win.amount,
+        title: win.productTitle,
+        meta: [`From ${win.sellerName}`, dateOf(time(win.wonAt))].filter(Boolean).join(" · "),
+        amount: formatMoney(win.amount),
         image: mediaUrl(win.productImage),
         href: `/orders/pay/${win.paymentId}`,
-        status: win.confirming ? { label: "Confirming", tone: "accent" } : { label: "Pay now", tone: "warning" },
-        action: win.confirming ? undefined : "Pay for your win",
-      });
-    }
+        status: win.confirming ? { label: "Confirming payment", tone: "accent" } : { label: "Pay now", tone: "warning" },
+        state: win.confirming ? "confirming" : "due",
+      })),
+    [unpaid.data],
+  );
+  const tradeRows = useMemo<Row[]>(
+    () =>
+      (offers.data ?? [])
+        .map((offer) => {
+          const sent = refId(offer.senderId) === me;
+          const other = displayName(refObject(sent ? offer.receiverId : offer.senderId));
+          const theirs = productOf(sent ? offer.receiverProductId : offer.senderProductId);
+          const mine = productOf(sent ? offer.senderProductId : offer.receiverProductId);
+          const status = String(offer.status);
+          const stage = (offer as { stage?: string }).stage;
+          const at = time((offer as { updatedAt?: string }).updatedAt ?? offer.createdAt);
+          const needsYou = (!sent && status === "pending") || stage === "awaiting_payment";
+          const active = status === "pending" || status === "accepted";
+          const label: Row["status"] =
+            stage === "awaiting_payment"
+              ? { label: "Pay to continue", tone: "warning" }
+              : status === "pending"
+                ? sent
+                  ? { label: "Waiting for reply", tone: "muted" }
+                  : { label: "Needs your reply", tone: "warning" }
+                : status === "accepted"
+                  ? { label: "In progress", tone: "accent" }
+                  : status === "completed"
+                    ? { label: "Completed", tone: "success" }
+                    : { label: status.charAt(0).toUpperCase() + status.slice(1), tone: "muted" };
+          const wanted = theirs?.title ?? "their item";
+          const given = mine?.title ?? (offer.cashSupplement ? `${formatMoney(Math.abs(offer.cashSupplement))} cash` : "your item");
+          return {
+            key: `trade-${offer._id}`,
+            at,
+            title: sent ? `${given} for ${wanted}` : `${wanted} for ${given}`,
+            meta: [sent ? `You offered ${other}` : `${other} offered you`, dateOf(at)].filter(Boolean).join(" · "),
+            image: mediaUrl(theirs?.images?.[0] ?? mine?.images?.[0]),
+            href: active || status === "completed" ? `/trades/${offer._id}` : "/trades/offers",
+            status: label,
+            state: needsYou ? "needs_you" : active ? "active" : "closed",
+          } satisfies Row;
+        })
+        .sort((a, b) => b.at - a.at),
+    [offers.data, me],
+  );
 
-    for (const order of bought.data ?? []) {
-      const product = productOf(order.productId);
-      const isWin = order.purchaseType === "auction_win";
-      const isTrade = order.purchaseType === "trade_swap";
-      if (isTrade) continue; // shown with the trade itself
-      list.push({
-        key: `order-${order._id}`,
-        kind: isWin ? "win" : "purchase",
-        at: time((order as { createdAt?: string }).createdAt),
-        title: order.isGiveaway
-          ? `You won a giveaway: ${product?.title ?? "an item"}`
-          : `${isWin ? "You won" : "You bought"} ${product?.title ?? "an item"}`,
-        detail: `From ${displayName(refObject(order.sellerId))}`,
-        amount: order.isGiveaway ? undefined : order.amountDetails?.totalPaid,
-        image: mediaUrl(product?.images?.[0]),
-        href: `/orders/${order._id}`,
-        status: deliveryStatus(order),
-        action: order.paymentStatus === "paid" && order.deliveryStatus === "shipped" ? "Confirm it arrived" : undefined,
-      });
-    }
+  const counts: Record<Tab, number> = {
+    purchases: 0,
+    bids: due.filter((row) => row.state === "due").length,
+    offers: tradeRows.filter((row) => row.state === "needs_you").length,
+    sales: sales.filter((row) => row.state === "to_ship").length,
+    saved: 0,
+  };
 
-    for (const order of sold.data ?? []) {
-      const product = productOf(order.productId);
-      if (order.purchaseType === "trade_swap") continue;
-      const toShip =
-        order.paymentStatus === "paid" && (!order.deliveryStatus || order.deliveryStatus === "pending");
-      list.push({
-        key: `sale-${order._id}`,
-        kind: "sale",
-        at: time((order as { createdAt?: string }).createdAt),
-        title: `You sold ${product?.title ?? "an item"}`,
-        detail: `To ${displayName(refObject(order.buyerId))}${order.purchaseType === "auction_win" ? " · auction" : ""}`,
-        amount: order.amountDetails?.itemSubtotal,
-        image: mediaUrl(product?.images?.[0]),
-        href: "/sell/sold",
-        status: deliveryStatus(order),
-        action: toShip ? "Ship it" : undefined,
-      });
-    }
+  const tabs: { value: Tab; label: string }[] = [
+    { value: "purchases", label: "Purchases" },
+    { value: "bids", label: "Bids" },
+    { value: "offers", label: "Offers" },
+    ...(isSeller ? [{ value: "sales" as Tab, label: "Sales" }] : []),
+    { value: "saved", label: "Saved" },
+  ];
 
-    for (const offer of offers.data ?? []) {
-      const sent = refId(offer.senderId) === me;
-      const other = refObject(sent ? offer.receiverId : offer.senderId);
-      const wanted = productOf(offer.receiverProductId);
-      const status = String(offer.status);
-      const statusLabel: Entry["status"] =
-        status === "pending"
-          ? { label: sent ? "Waiting for reply" : "Needs your reply", tone: sent ? "neutral" : "warning" }
-          : status === "accepted"
-            ? { label: "Accepted", tone: "success" }
-            : status === "completed"
-              ? { label: "Completed", tone: "success" }
-              : { label: status.charAt(0).toUpperCase() + status.slice(1), tone: "neutral" };
-      list.push({
-        key: `trade-${offer._id}`,
-        kind: "trade",
-        at: time(offer.createdAt),
-        title: sent
-          ? `You offered a trade to ${displayName(other)}`
-          : `${displayName(other)} offered you a trade`,
-        detail: wanted?.title ? `For ${wanted.title}` : "Trade offer",
-        amount: offer.cashSupplement ? Math.abs(offer.cashSupplement) : undefined,
-        image: mediaUrl(wanted?.images?.[0]),
-        href: status === "accepted" || status === "completed" ? `/trades/${offer._id}` : "/trades/offers",
-        status: statusLabel,
-        action: !sent && status === "pending" ? "Answer the offer" : undefined,
-      });
-    }
+  const pick = (rows: Row[]) =>
+    filter === "all"
+      ? rows
+      : rows.filter((row) =>
+          filter === "progress" ? row.state === "progress" || row.state === "shipped" || row.state === "to_ship" : row.state === filter,
+        );
 
-    return list.sort((a, b) => b.at - a.at);
-  }, [bought.data, sold.data, offers.data, unpaid.data, me]);
-
-  const loading = bought.loading || offers.loading || unpaid.loading || (isSeller && sold.loading);
-  const error = bought.error ?? offers.error ?? unpaid.error;
-  const todo = entries.filter((entry) => entry.action);
-  const shown = entries.filter((entry) => filter === "all" || entry.kind === filter);
+  const changeTab = (next: Tab) => {
+    setTab(next);
+    setFilter("all");
+  };
 
   return (
     <Container className="pb-16">
-      <PageHeader title="Activity" description="What you bought, won, sold and traded, newest first." />
+      <h1 className="pt-6 pb-4 text-3xl font-bold tracking-tight text-ink sm:pt-10">Activity</h1>
 
-      {error ? <Alert className="mb-6">{error.message}</Alert> : null}
-
-      {!loading && todo.length > 0 ? (
-        <section className="pb-8">
-          <h2 className="pb-3 text-sm font-semibold text-ink">Waiting on you</h2>
-          <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {todo.slice(0, 6).map((entry) => (
-              <li key={`todo-${entry.key}`} className="min-w-0">
-                <Link
-                  href={entry.href}
-                  className="flex min-w-0 items-center gap-3 rounded-card border border-warning/40 bg-warning/[0.06] p-3.5 transition-colors hover:bg-warning/[0.1] focus-visible:outline-2 focus-visible:outline-accent"
-                >
-                  <Thumb src={entry.image} />
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-semibold text-ink">{entry.action}</span>
-                    <span className="block truncate text-xs text-ink-muted">{entry.title}</span>
-                  </span>
-                  {entry.amount !== undefined ? (
-                    <span className="text-sm font-semibold text-ink">{formatMoney(entry.amount)}</span>
-                  ) : null}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-
-      <div role="tablist" className="no-scrollbar flex gap-2 overflow-x-auto pb-6">
-        {FILTERS.filter((item) => item.value !== "sale" || isSeller).map((item) => (
+      <div role="tablist" className="no-scrollbar -mx-4 flex gap-6 overflow-x-auto border-b border-hairline px-4 sm:mx-0 sm:px-0">
+        {tabs.map((item) => (
           <button
             key={item.value}
             type="button"
             role="tab"
-            aria-selected={filter === item.value}
-            onClick={() => setFilter(item.value)}
+            aria-selected={tab === item.value}
+            onClick={() => changeTab(item.value)}
             className={cn(
-              "shrink-0 rounded-lg border px-4 py-2 text-[13px] font-medium transition-colors",
+              "relative flex shrink-0 items-center gap-2 pb-3 pt-1 text-base font-semibold transition-colors",
               "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
-              filter === item.value
-                ? "border-accent/40 bg-accent/15 text-accent"
-                : "border-hairline bg-surface text-ink-muted hover:text-ink",
+              tab === item.value ? "text-ink" : "text-ink-dim hover:text-ink-muted",
+            )}
+          >
+            {item.label}
+            {counts[item.value] > 0 ? (
+              <span className="min-w-5 rounded-full bg-danger px-1.5 text-center text-[11px] font-bold leading-5 text-white">
+                {counts[item.value]}
+              </span>
+            ) : null}
+            <span
+              className={cn(
+                "absolute inset-x-0 -bottom-px mx-auto h-[3px] rounded-full bg-ink transition-all",
+                tab === item.value ? "w-full" : "w-0",
+              )}
+            />
+          </button>
+        ))}
+      </div>
+
+      <div className="pt-5">
+        {tab === "purchases" ? (
+          <OrderTab
+            loading={bought.loading}
+            error={bought.error?.message}
+            filters={ORDER_FILTERS}
+            filter={filter}
+            onFilter={setFilter}
+            all={purchases}
+            rows={pick(purchases)}
+            empty={
+              <EmptyState
+                icon={<IconBox size={26} />}
+                title="Your purchases will live here"
+                description="Win an auction or buy something, then check back here for your purchase history."
+                action={<ButtonLink href="/marketplace">Browse the marketplace</ButtonLink>}
+              />
+            }
+            more={{ href: "/orders", label: "See full purchase history" }}
+          />
+        ) : tab === "bids" ? (
+          <BidsTab loading={bought.loading || unpaid.loading} due={due} won={wonOrders} />
+        ) : tab === "offers" ? (
+          <OrderTab
+            loading={offers.loading}
+            error={offers.error?.message}
+            filters={OFFER_FILTERS}
+            filter={filter}
+            onFilter={setFilter}
+            all={tradeRows}
+            rows={pick(tradeRows)}
+            empty={
+              <EmptyState
+                icon={<IconSwap size={26} />}
+                title="No offers yet"
+                description="Trade offers you send or receive show up here."
+                action={<ButtonLink href="/trades">Browse trades</ButtonLink>}
+              />
+            }
+            more={{ href: "/trades/offers", label: "Open all offers" }}
+          />
+        ) : tab === "sales" ? (
+          <OrderTab
+            loading={sold.loading}
+            error={sold.error?.message}
+            filters={SALE_FILTERS}
+            filter={filter}
+            onFilter={setFilter}
+            all={sales}
+            rows={pick(sales)}
+            empty={
+              <EmptyState
+                icon={<IconTag size={26} />}
+                title="No sales yet"
+                description="Items you sell, in a show or on the marketplace, show up here."
+                action={<ButtonLink href="/sell">Go to seller hub</ButtonLink>}
+              />
+            }
+            more={{ href: "/sell/sold", label: "Open sold items" }}
+          />
+        ) : savedShows.loading && !savedShows.data ? (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {Array.from({ length: 4 }).map((_, index) => (
+              <Skeleton key={index} className="h-56 w-full rounded-card" />
+            ))}
+          </div>
+        ) : (savedShows.data ?? []).length === 0 ? (
+          <EmptyState
+            icon={<IconHeart size={26} />}
+            title="No saved shows"
+            description="Save an upcoming show and we will remind you before it starts."
+            action={<ButtonLink href="/live">See upcoming shows</ButtonLink>}
+          />
+        ) : (
+          <>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              {(savedShows.data ?? []).map((show) => (
+                <StreamCard key={show._id} stream={show} action={<SaveShowButton streamId={show._id} compact />} />
+              ))}
+            </div>
+            <MoreLink href="/saved" label="Saved listings" />
+          </>
+        )}
+      </div>
+    </Container>
+  );
+}
+
+function OrderTab({
+  loading,
+  error,
+  filters,
+  filter,
+  onFilter,
+  all,
+  rows,
+  empty,
+  more,
+}: {
+  loading: boolean;
+  error?: string;
+  filters: { value: string; label: string }[];
+  filter: string;
+  onFilter: (value: string) => void;
+  all: Row[];
+  rows: Row[];
+  empty: ReactNode;
+  more: { href: string; label: string };
+}) {
+  return (
+    <>
+      <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-5 sm:mx-0 sm:px-0">
+        {filters.map((item) => (
+          <button
+            key={item.value}
+            type="button"
+            aria-pressed={filter === item.value}
+            onClick={() => onFilter(item.value)}
+            className={cn(
+              "shrink-0 rounded-[10px] px-4 py-2 text-[13px] font-semibold transition-colors",
+              "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+              filter === item.value ? "bg-ink text-canvas" : "bg-surface-high text-ink-muted hover:text-ink",
             )}
           >
             {item.label}
           </button>
         ))}
       </div>
-
-      {loading && entries.length === 0 ? (
-        <div className="space-y-3">
-          {Array.from({ length: 5 }).map((_, index) => (
-            <Skeleton key={index} className="h-[76px] w-full rounded-card" />
-          ))}
-        </div>
-      ) : shown.length === 0 ? (
-        <EmptyState
-          icon={<NavActivity size={26} />}
-          title={entries.length === 0 ? "Nothing here yet" : "Nothing in this view"}
-          description={
-            entries.length === 0
-              ? "Buy, bid, sell or trade and it shows up here."
-              : "Try another filter."
-          }
-        />
+      {error && all.length === 0 ? <Alert className="mb-6">{error}</Alert> : null}
+      {loading && all.length === 0 ? (
+        <RowSkeletons />
+      ) : all.length === 0 ? (
+        empty
+      ) : rows.length === 0 ? (
+        <EmptyState title="Nothing in this view" description="Try another filter." />
       ) : (
-        <ul className="space-y-2.5">
-          {shown.map((entry) => (
-            <li key={entry.key}>
-              <Link href={entry.href} className="block rounded-card focus-visible:outline-2 focus-visible:outline-accent">
-                <Card className="flex items-center gap-3.5 p-3.5 transition-colors hover:bg-white/[0.03]">
-                  <Thumb src={entry.image} />
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-semibold text-ink">{entry.title}</p>
-                    <p className="truncate text-xs text-ink-dim">
-                      {entry.detail}
-                      {entry.at ? ` · ${timeAgo(new Date(entry.at))}` : ""}
-                    </p>
-                  </div>
-                  <div className="flex shrink-0 flex-col items-end gap-1.5">
-                    {entry.amount !== undefined ? (
-                      <span className="text-sm font-semibold text-ink">{formatMoney(entry.amount)}</span>
-                    ) : null}
-                    {entry.status ? <Badge tone={entry.status.tone}>{entry.status.label}</Badge> : null}
-                  </div>
-                </Card>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <>
+          <RowList rows={rows} />
+          <MoreLink href={more.href} label={more.label} />
+        </>
       )}
-    </Container>
+    </>
   );
 }
 
-function Thumb({ src }: { src?: string }) {
+function BidsTab({ loading, due, won }: { loading: boolean; due: Row[]; won: Row[] }) {
+  if (loading && due.length === 0 && won.length === 0) return <RowSkeletons />;
+  if (due.length === 0 && won.length === 0) {
+    return (
+      <EmptyState
+        icon={<IconGavel size={26} />}
+        title="Your wins will show here"
+        description="Join a live show and bid. Auctions you win, and any payment due, show up here."
+        action={<ButtonLink href="/live">Find a live show</ButtonLink>}
+      />
+    );
+  }
   return (
-    <span className="block size-12 shrink-0 overflow-hidden rounded-xl bg-surface-high">
-      {src ? (
-        // eslint-disable-next-line @next/next/no-img-element -- remote media host
-        <img src={src} alt="" className="size-full object-cover" />
+    <div className="space-y-8">
+      {due.length > 0 ? (
+        <section>
+          <h2 className="pb-1 text-sm font-semibold text-ink">Payment due</h2>
+          <p className="pb-3 text-xs text-ink-dim">Pay before the link expires or the item goes back on sale.</p>
+          <RowList rows={due} />
+        </section>
       ) : null}
-    </span>
+      {won.length > 0 ? (
+        <section>
+          <h2 className="pb-3 text-sm font-semibold text-ink">Auctions you won</h2>
+          <RowList rows={won} />
+        </section>
+      ) : null}
+    </div>
   );
 }
 
+const TONE: Record<Tone, string> = {
+  muted: "text-ink-muted bg-ink-muted",
+  accent: "text-accent bg-accent",
+  success: "text-success bg-success",
+  warning: "text-gold bg-gold",
+  danger: "text-danger bg-danger",
+};
+
+function RowList({ rows }: { rows: Row[] }) {
+  return (
+    <ul className="grid grid-cols-1 gap-2.5 lg:grid-cols-2">
+      {rows.map((row) => {
+        const [text, dot] = TONE[row.status.tone].split(" ");
+        return (
+          <li key={row.key} className="min-w-0">
+            <Link
+              href={row.href}
+              className="flex min-w-0 items-center gap-3.5 rounded-card border border-hairline bg-surface p-3 transition-colors hover:bg-white/[0.03] focus-visible:outline-2 focus-visible:outline-accent"
+            >
+              <span className="block size-14 shrink-0 overflow-hidden rounded-xl bg-surface-high">
+                {row.image ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- remote media host
+                  <img src={row.image} alt="" className="size-full object-cover" />
+                ) : null}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-semibold text-ink">{row.title}</span>
+                <span className="block truncate pt-0.5 text-xs text-ink-dim">{row.meta}</span>
+                <span className={cn("flex items-center gap-1.5 pt-1.5 text-xs font-semibold", text)}>
+                  <span className={cn("size-1.5 rounded-full", dot)} />
+                  {row.status.label}
+                </span>
+              </span>
+              {row.amount ? <span className="shrink-0 text-sm font-bold text-ink">{row.amount}</span> : null}
+              <IconChevronRight size={18} className="shrink-0 text-ink-dim" />
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function RowSkeletons() {
+  return (
+    <div className="grid grid-cols-1 gap-2.5 lg:grid-cols-2">
+      {Array.from({ length: 6 }).map((_, index) => (
+        <Skeleton key={index} className="h-[82px] w-full rounded-card" />
+      ))}
+    </div>
+  );
+}
+
+function MoreLink({ href, label }: { href: string; label: string }) {
+  return (
+    <div className="pt-5 text-center">
+      <Link href={href} className="text-sm font-semibold text-accent hover:underline">
+        {label}
+      </Link>
+    </div>
+  );
+}
