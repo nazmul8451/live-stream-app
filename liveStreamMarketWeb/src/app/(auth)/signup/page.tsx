@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useMemo, useState, type FormEvent } from "react";
+import { Suspense, useEffect, useState, type FormEvent } from "react";
 import { AuthHeader } from "@/components/auth/AuthHeader";
 import { Alert, errorMessage } from "@/components/ui/Alert";
 import { auth, pending } from "@/lib/auth";
@@ -12,9 +12,13 @@ import { legalPageUrls } from "@/lib/endpoints";
 import { MEDIA_BASE_URL } from "@/lib/api";
 import { partners } from "@/lib/resources";
 
-type Errors = Partial<Record<"fullName" | "email" | "password" | "terms" | "promo", string>>;
+type Errors = Partial<
+  Record<"fullName" | "email" | "password" | "terms" | "promo", string>
+>;
 
-type PromoCheck = { state: "idle" | "checking" | "error" } | { state: "valid"; partnerName: string };
+type PromoCheck =
+  | { state: "idle" | "checking" | "error" }
+  | { state: "valid"; partnerName: string };
 
 export default function SignUpPage() {
   return (
@@ -35,12 +39,12 @@ function SignUpForm() {
   const [formError, setFormError] = useState<string>();
   const [submitting, setSubmitting] = useState(false);
   // An invite link (`/signup?promo=CODE`, as the app shares it) fills this in.
-  const [promo, setPromo] = useState(
-    () => (searchParams?.get("promo") ?? searchParams?.get("promoCode") ?? "").trim().toUpperCase(),
+  const [promo, setPromo] = useState(() =>
+    (searchParams?.get("promo") ?? searchParams?.get("promoCode") ?? "")
+      .trim()
+      .toUpperCase(),
   );
   const [promoCheck, setPromoCheck] = useState<PromoCheck>({ state: "idle" });
-
-  const strength = useMemo(() => passwordStrength(password), [password]);
 
   // Checks the code a moment after typing stops, like the app.
   useEffect(() => {
@@ -53,7 +57,12 @@ function SignUpForm() {
         .validate(code, controller.signal)
         .then((result) =>
           setPromoCheck(
-            result?.valid ? { state: "valid", partnerName: result.partnerName || "an AREIS partner" } : { state: "error" },
+            result?.valid
+              ? {
+                  state: "valid",
+                  partnerName: result.partnerName || "an AREIS partner",
+                }
+              : { state: "error" },
           ),
         )
         .catch((error: Error) => {
@@ -74,8 +83,8 @@ function SignUpForm() {
     if (!email.trim()) next.email = "Enter your email address.";
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))
       next.email = "That does not look like an email address.";
-    if (password.length < 8)
-      next.password = "Use at least 8 characters.";
+    // Same as the app: any password the backend takes (6 or more).
+    if (password.length < 6) next.password = "Use at least 6 characters.";
     if (!acceptedTerms)
       next.terms = "You need to accept the terms to create an account.";
     if (promo.trim() && promoCheck.state !== "valid")
@@ -90,7 +99,12 @@ function SignUpForm() {
     setFormError(undefined);
     setSubmitting(true);
     try {
-      await auth.signUp({ name: fullName, email, password, promoCode: promo.trim() || undefined });
+      await auth.signUp({
+        name: fullName,
+        email,
+        password,
+        promoCode: promo.trim() || undefined,
+      });
       const next = searchParams?.get("next");
       if (next) pending.setNext(next);
       router.push("/verify");
@@ -107,7 +121,12 @@ function SignUpForm() {
         to buy or trade.
       </AuthHeader>
 
-      <form method="post" onSubmit={handleSubmit} noValidate className="space-y-5">
+      <form
+        method="post"
+        onSubmit={handleSubmit}
+        noValidate
+        className="space-y-5"
+      >
         {formError ? <Alert>{formError}</Alert> : null}
 
         <Field
@@ -133,19 +152,16 @@ function SignUpForm() {
           hint="We send a 6-digit code here to confirm it is yours."
         />
 
-        <div className="space-y-3">
-          <Field
-            label="Password"
-            type="password"
-            name="password"
-            autoComplete="new-password"
-            placeholder="At least 8 characters"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            error={errors.password}
-          />
-          {password ? <StrengthMeter score={strength.score} label={strength.label} /> : null}
-        </div>
+        <Field
+          label="Password"
+          type="password"
+          name="password"
+          autoComplete="new-password"
+          placeholder="At least 6 characters"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          error={errors.password}
+        />
 
         <Field
           label="Promo code (optional)"
@@ -160,7 +176,10 @@ function SignUpForm() {
             if (!value.trim()) setPromoCheck({ state: "idle" });
           }}
           error={
-            errors.promo ?? (promo.trim() && promoCheck.state === "error" ? "That code is not valid." : undefined)
+            errors.promo ??
+            (promo.trim() && promoCheck.state === "error"
+              ? "That code is not valid."
+              : undefined)
           }
           hint={
             !promo.trim()
@@ -182,9 +201,10 @@ function SignUpForm() {
           />
           <span className="text-[13px] leading-relaxed text-ink-muted">
             I accept the{" "}
-            <LegalLink doc="terms-and-condition">Terms &amp; Conditions</LegalLink>{" "}
-            and the{" "}
-            <LegalLink doc="privacy-policy">Privacy Policy</LegalLink>.
+            <LegalLink doc="terms-and-condition">
+              Terms &amp; Conditions
+            </LegalLink>{" "}
+            and the <LegalLink doc="privacy-policy">Privacy Policy</LegalLink>.
           </span>
         </label>
         {errors.terms ? (
@@ -239,43 +259,5 @@ function LegalLink({
     >
       {children}
     </a>
-  );
-}
-
-/**
- * A rough strength read, shown only as feedback.
- *
- * It is not a gate: the only rule the form enforces is the 8-character
- * minimum, so this never blocks someone whose password a meter dislikes.
- */
-function passwordStrength(value: string): { score: 0 | 1 | 2 | 3; label: string } {
-  if (value.length < 8) return { score: 0, label: "Too short" };
-  let points = 0;
-  if (value.length >= 12) points += 1;
-  if (/[a-z]/.test(value) && /[A-Z]/.test(value)) points += 1;
-  if (/\d/.test(value)) points += 1;
-  if (/[^A-Za-z0-9]/.test(value)) points += 1;
-
-  if (points <= 1) return { score: 1, label: "Weak" };
-  if (points <= 2) return { score: 2, label: "Good" };
-  return { score: 3, label: "Strong" };
-}
-
-function StrengthMeter({ score, label }: { score: 0 | 1 | 2 | 3; label: string }) {
-  const colours = ["bg-danger", "bg-danger", "bg-gold", "bg-success"];
-  return (
-    <div className="flex items-center gap-3">
-      <div className="flex flex-1 gap-1.5" aria-hidden>
-        {[1, 2, 3].map((step) => (
-          <span
-            key={step}
-            className={`h-1 flex-1 rounded-full transition-colors ${
-              score >= step ? colours[score] : "bg-white/[0.08]"
-            }`}
-          />
-        ))}
-      </div>
-      <span className="text-xs font-medium text-ink-dim">{label}</span>
-    </div>
   );
 }
