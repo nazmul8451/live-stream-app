@@ -493,10 +493,17 @@ function SellerPanel({ sellerId, fallbackName }: { sellerId: string; fallbackNam
   const status = useApi((signal) => users.followStatus(sellerId, signal), `follow-${sellerId}`, {
     enabled: Boolean(sellerId && user?._id && user._id !== sellerId),
   });
+  // The user record has no follower count; the follow list's total is the real one.
+  const followers = useApi(
+    (signal) => users.followTotal(sellerId, "followers", signal),
+    `follow-total-followers-${sellerId}`,
+    { enabled: Boolean(sellerId) },
+  );
   const [following, setFollowing] = useState<boolean>();
   const follow = useAction(async () => {
     const result = await users.follow(sellerId);
     setFollowing(result?.followed ?? !isFollowing);
+    followers.reload();
   });
 
   const isFollowing = following ?? status.data?.following ?? false;
@@ -535,7 +542,11 @@ function SellerPanel({ sellerId, fallbackName }: { sellerId: string; fallbackNam
               <span>No reviews yet</span>
             )}
             <span aria-hidden>·</span>
-            <span>{seller?.followersCount ?? 0} followers</span>
+            {followers.data !== undefined ? (
+              <span>
+                {followers.data} {followers.data === 1 ? "follower" : "followers"}
+              </span>
+            ) : null}
           </p>
         </div>
         {!isMe ? (
