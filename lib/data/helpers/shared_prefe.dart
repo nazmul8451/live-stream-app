@@ -1,3 +1,4 @@
+import '../services/offline_cache.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class SharePrefsHelper {
@@ -46,6 +47,7 @@ class SharePrefsHelper {
 
   // Clear all
   static Future<bool> clear() async {
+    await OfflineCache.clear();
     return await _prefs?.clear() ?? false;
   }
 }

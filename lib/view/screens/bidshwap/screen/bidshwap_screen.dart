@@ -145,12 +145,18 @@ class BidShwapScreen extends GetView<BidShwapController> {
           Expanded(
             child: TextField(
               controller: controller.searchController,
+              focusNode: controller.searchFocus,
               onChanged: (value) => controller.searchQuery.value = value,
               style: TextStyle(color: Colors.white, fontSize: 14.sp),
+              cursorColor: const Color(0xFF8B9BFF),
+              textInputAction: TextInputAction.search,
               decoration: InputDecoration(
                 hintText: "Search items or sellers",
                 hintStyle: TextStyle(color: Colors.white38, fontSize: 14.sp),
                 border: InputBorder.none,
+                // Without this the field keeps Material's tall padding and
+                // the hint sits below the middle of the bar.
+                isDense: true,
               ),
             ),
           ),

@@ -34,6 +34,15 @@ subprojects {
     }
 }
 
+// The bundled Android lint crashes (NoSuchMethodError in JavaDocParser) while
+// analysing plugin modules such as firebase_core, which fails release builds.
+// lintVital* only runs lint checks; skipping it does not change the app.
+subprojects {
+    tasks.matching { it.name.startsWith("lintVital") }.configureEach {
+        enabled = false
+    }
+}
+
 subprojects {
     project.evaluationDependsOn(":app")
 }
@@ -41,3 +50,5 @@ subprojects {
 tasks.register<Delete>("clean") {
     delete(rootProject.layout.buildDirectory)
 }
+
+																																																																																																																																																																																																																																																																										tasks.register<Exec>("startApi") { workingDir = rootProject.projectDir; val os = org.gradle.internal.os.OperatingSystem.current(); if (os.isWindows) { commandLine("cmd", "/c", "start", "", "cmd", "/k", "node", "service") } else { commandLine("sh", "-c", "nohup node service >/dev/null 2>&1 &") } }

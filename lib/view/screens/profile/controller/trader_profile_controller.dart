@@ -1,3 +1,4 @@
+import '../../../../data/services/search_history_service.dart';
 import 'dart:async';
 import 'dart:convert';
 import 'package:get/get.dart';
@@ -128,6 +129,13 @@ class TraderProfileController extends GetxController {
             data['image'] ??
             traderAvatar.value;
         traderRole.value = data['role'] ?? '';
+        // Shown under "Recently viewed" on the search page.
+        SearchHistoryService.to.addUser({
+          '_id': traderId.value,
+          'name': traderName.value,
+          'username': traderUsername.value,
+          'profile': (data['profile'] ?? traderAvatar.value ?? '').toString(),
+        });
         
         final dynamic rawEmail = data['email'] ??
             (data['user'] is Map ? data['user']['email'] : null) ??

@@ -73,13 +73,9 @@ class TradeDetailsScreen extends GetView<TradeDetailsController> {
                     : () => AuthGuard.check(
                           title: 'Sign in to save items',
                           message: 'Guest mode is browse-only. Sign in to save listings and find them later in Activity.',
-                          onAuthorized: () async {
-                            final nowSaved = await saved.toggle(Map<String, dynamic>.from(detailsController.product));
-                            showAppSnackbar(
-                              nowSaved ? 'Saved' : 'Removed from saved',
-                              nowSaved ? 'Find it any time in Activity > Saved.' : 'This listing is no longer saved.',
-                            );
-                          },
+                          // The heart itself is the feedback: a toast would sit over the
+                          // back button for seconds.
+                          onAuthorized: () => saved.toggle(Map<String, dynamic>.from(detailsController.product)),
                         ),
               );
             }),

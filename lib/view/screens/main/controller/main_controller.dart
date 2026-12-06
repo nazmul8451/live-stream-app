@@ -131,7 +131,7 @@ class MainController extends GetxController {
   void changeIndex(int index) {
     currentIndex.value = index;
     if (index == 2 && Get.isRegistered<ActivityController>()) {
-      Get.find<ActivityController>().load();
+      Get.find<ActivityController>().loadIfStale();
     }
   }
 }

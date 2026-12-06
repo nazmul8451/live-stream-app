@@ -2228,10 +2228,12 @@ class _ViewerLiveScreenState extends State<ViewerLiveScreen> with WidgetsBinding
                       contentPadding: EdgeInsets.symmetric(vertical: 11.h),
                     ),
                     onSubmitted: (val) {
-                      ctrl.sendChatMessage(val, role: 'viewer');
+                      if (val.trim().isNotEmpty) ctrl.sendChatMessage(val, role: 'viewer');
                       _chatController.clear();
-                      _chatFocus.requestFocus();
+                      // Close the keyboard once the comment is sent, so the show is visible again.
+                      _chatFocus.unfocus();
                     },
+                    onTapOutside: (_) => _chatFocus.unfocus(),
                   ),
                 ),
                 GestureDetector(
@@ -2243,6 +2245,7 @@ class _ViewerLiveScreenState extends State<ViewerLiveScreen> with WidgetsBinding
                     }
                     ctrl.sendChatMessage(_chatController.text, role: 'viewer');
                     _chatController.clear();
+                    _chatFocus.unfocus();
                   },
                   child: Padding(
                     padding: EdgeInsets.only(left: 8.w, top: 8.h, bottom: 8.h),

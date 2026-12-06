@@ -48,6 +48,8 @@ import '../view/screens/home/screen/all_shows_screen.dart';
 import '../view/screens/profile/screen/blocked_users_screen.dart';
 import '../view/screens/profile/screen/payment_methods_screen.dart';
 import '../view/screens/profile/screen/ship_from_address_screen.dart';
+import '../view/screens/search/screen/search_screen.dart';
+import '../view/screens/search/screen/category_search_screen.dart';
 
 class AppRoute {
   static final routeStream = StreamController<String>.broadcast();
@@ -72,6 +74,8 @@ class AppRoute {
   static const String viewerLive = "/viewer_live";
   static const String createTrade = "/create_trade";
   static const String traderProfile = "/trader_profile";
+  static const String search = "/search";
+  static const String searchCategory = "/search_category";
   static const String followList = "/follow_list";
   static const String purchases = "/purchases";
   static const String myTrades = "/my_trades";
@@ -129,6 +133,8 @@ class AppRoute {
     GetPage(name: viewerLive, page: () => ViewerLiveScreen(streamData: Get.arguments ?? {})),
     GetPage(name: createTrade, page: () => const CreateTradeScreen()),
     GetPage(name: traderProfile, page: () => const TraderProfileScreen()),
+    GetPage(name: search, page: () => const SearchScreen(), transition: Transition.fadeIn),
+    GetPage(name: searchCategory, page: () => const CategorySearchScreen()),
     GetPage(name: followList, page: () => const FollowListScreen()),
     GetPage(name: purchases, page: () => const PurchasesScreen()),
     GetPage(name: myTrades, page: () => const MyTradesScreen()),

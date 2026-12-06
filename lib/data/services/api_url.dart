@@ -22,6 +22,10 @@ class ApiUrl {
   }
 
 
+  // Search page: GET /search?q=&type=top|products|shows|sellers|categories
+  static const String search = "/search";
+  static const String searchTrending = "/search/trending";
+
   // Auth
   static const String login = "/auth/login";
   static const String signUp = "/auth/signup";
