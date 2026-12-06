@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -217,13 +219,13 @@ class _Landing extends StatelessWidget {
                   spacing: 8.w,
                   runSpacing: 8.h,
                   children: terms
-                      .map((t) => _Chip(text: t, icon: Icons.north_east_rounded, onTap: () => c.submit(t)))
+                      .map((t) => _Chip(text: t, icon: Icons.arrow_upward_rounded, iconAngle: math.pi / 4, onTap: () => c.submit(t)))
                       .toList(),
                 ),
                 SizedBox(height: 22.h),
               ],
               if (cats.isNotEmpty) ...[
-                const _SectionTitle('Trending categories', icon: Icons.local_fire_department_rounded),
+                const _SectionTitle('Trending categories', icon: Icons.whatshot_rounded),
                 Wrap(
                   spacing: 8.w,
                   runSpacing: 8.h,
@@ -371,7 +373,7 @@ class _Suggestions extends StatelessWidget {
               )),
           ...shows.map((sh) => _SuggestRow(
                 leading: Icon(
-                  sh['isLive'] == true ? Icons.sensors_rounded : Icons.event_rounded,
+                  sh['isLive'] == true ? Icons.sensors_rounded : Icons.event_outlined,
                   color: sh['isLive'] == true ? kSearchLive : Colors.white54,
                   size: 20.sp,
                 ),
@@ -383,7 +385,10 @@ class _Suggestions extends StatelessWidget {
                 onTap: () => openSearchShow(sh),
               )),
           ...products.map((p) => _SuggestRow(
-                leading: Icon(Icons.north_west_rounded, color: Colors.white38, size: 18.sp),
+                leading: Transform.rotate(
+                  angle: -math.pi / 4,
+                  child: Icon(Icons.arrow_upward_rounded, color: Colors.white38, size: 18.sp),
+                ),
                 title: (p['title'] ?? '').toString(),
                 onTap: () => openSearchProduct(p),
               )),
@@ -992,8 +997,10 @@ class _RecentRow extends StatelessWidget {
 class _Chip extends StatelessWidget {
   final String text;
   final IconData? icon;
+  /// Tilts the icon, e.g. an up arrow at 45° for "go to this search".
+  final double iconAngle;
   final VoidCallback onTap;
-  const _Chip({required this.text, this.icon, required this.onTap});
+  const _Chip({required this.text, this.icon, this.iconAngle = 0, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -1012,7 +1019,7 @@ class _Chip extends StatelessWidget {
             Text(text, style: TextStyle(color: Colors.white, fontSize: 13.sp, fontWeight: FontWeight.w600)),
             if (icon != null) ...[
               SizedBox(width: 5.w),
-              Icon(icon, color: Colors.white38, size: 14.sp),
+              Transform.rotate(angle: iconAngle, child: Icon(icon, color: Colors.white38, size: 14.sp)),
             ],
           ],
         ),
