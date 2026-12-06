@@ -1,4 +1,3 @@
-import 'dart:ui';
 import 'package:flutter/material.dart';
 
 class CustomBackground extends StatelessWidget {
@@ -23,88 +22,11 @@ class CustomBackground extends StatelessWidget {
       bottomNavigationBar: bottomNavigationBar,
       body: Stack(
         children: [
-          // Base Dark Background
-          Container(
-            width: double.infinity,
-            height: double.infinity,
-            color: const Color(0xFF02010A),
-          ),
-
-          // Right Side Pinkish/Purple Blob
-          Positioned(
-            top: MediaQuery.of(context).size.height * 0.2,
-            right: -150,
-            child: Container(
-              width: 400,
-              height: 500,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: const Color(0xFF4A1E4D).withOpacity(0.5),
-                boxShadow: [
-                  BoxShadow(
-                    color: const Color(0xFF4A1E4D).withOpacity(0.5),
-                    blurRadius: 150,
-                    spreadRadius: 100,
-                  ),
-                ],
-              ),
-            ),
-          ),
-
-          // Bottom Left Deep Blue Blob
-          Positioned(
-            bottom: -150,
-            left: -100,
-            child: Container(
-              width: 500,
-              height: 500,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: const Color(0xFF0A1435).withOpacity(0.6),
-                boxShadow: [
-                  BoxShadow(
-                    color: const Color(0xFF0A1435).withOpacity(0.6),
-                    blurRadius: 180,
-                    spreadRadius: 120,
-                  ),
-                ],
-              ),
-            ),
-          ),
-
-          // Center Purple Glow
-          Positioned(
-            top: MediaQuery.of(context).size.height * 0.4,
-            left: MediaQuery.of(context).size.width * 0.2,
-            child: Container(
-              width: 300,
-              height: 300,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: const Color(0xFF1E0B36).withOpacity(0.3),
-                boxShadow: [
-                  BoxShadow(
-                    color: const Color(0xFF1E0B36).withOpacity(0.3),
-                    blurRadius: 200,
-                    spreadRadius: 100,
-                  ),
-                ],
-              ),
-            ),
-          ),
-
-          // Glassmorphism Blur Layer - Blending everything
-          BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 90.0, sigmaY: 90.0),
-            child: Container(
-              color: Colors.transparent,
-            ),
-          ),
-
-          // Extra overlay to darken if needed
-          Container(
-            color: Colors.black.withOpacity(0.1),
-          ),
+          // The glow is drawn with soft radial gradients instead of blurred
+          // shadows plus a full-screen BackdropFilter: same look, but cheap
+          // enough that two screens can animate during a route change without
+          // dropping frames. Painted once and cached by the RepaintBoundary.
+          const Positioned.fill(child: RepaintBoundary(child: _Glow())),
 
           // Content
           if (child != null)
@@ -116,5 +38,58 @@ class CustomBackground extends StatelessWidget {
         ],
       ),
     );
+  }
+}
+
+class _Glow extends StatelessWidget {
+  const _Glow();
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(builder: (context, box) {
+      final w = box.maxWidth;
+      final h = box.maxHeight;
+      Widget blob({
+        required double cx,
+        required double cy,
+        required double rx,
+        required double ry,
+        required Color color,
+        required double alpha,
+      }) {
+        return Positioned(
+          left: cx - rx,
+          top: cy - ry,
+          width: rx * 2,
+          height: ry * 2,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: RadialGradient(
+                colors: [
+                  color.withValues(alpha: alpha),
+                  color.withValues(alpha: alpha * 0.55),
+                  color.withValues(alpha: 0),
+                ],
+                stops: const [0, 0.45, 1],
+              ),
+            ),
+          ),
+        );
+      }
+
+      return Stack(
+        children: [
+          const Positioned.fill(child: ColoredBox(color: Color(0xFF02010A))),
+          // Right side pink/purple glow
+          blob(cx: w + 40, cy: h * 0.2 + 280, rx: 460, ry: 560, color: const Color(0xFF4A1E4D), alpha: 0.95),
+          // Bottom left deep blue glow
+          blob(cx: 150, cy: h + 100, rx: 520, ry: 520, color: const Color(0xFF0A1435), alpha: 0.85),
+          // Centre purple glow
+          blob(cx: w * 0.2 + 150, cy: h * 0.4 + 150, rx: 380, ry: 380, color: const Color(0xFF1E0B36), alpha: 0.45),
+          // Slight darkening, as before
+          Positioned.fill(child: ColoredBox(color: Colors.black.withValues(alpha: 0.1))),
+        ],
+      );
+    });
   }
 }

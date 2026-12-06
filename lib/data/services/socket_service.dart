@@ -4,6 +4,7 @@ import 'package:socket_io_client/socket_io_client.dart' as IO;
 import 'package:url_launcher/url_launcher.dart';
 import '../helpers/shared_prefe.dart';
 import 'api_url.dart';
+import 'refresh_gate.dart';
 import '../../view/screens/main/controller/main_controller.dart';
 import '../../view/screens/messages/controller/messages_controller.dart';
 import '../../view/screens/notifications/controller/notification_controller.dart';
@@ -71,6 +72,8 @@ class SocketService extends GetxService {
       DateTime? lastGlobalRefresh;
       void handleGlobalMessageReceived(dynamic data) {
         Get.log('💬 [SocketService] Global message/chat update received');
+        // Something changed on the server for this user: lists must reload.
+        RefreshGate.markDataChanged();
         final now = DateTime.now();
         if (lastGlobalRefresh != null &&
             now.difference(lastGlobalRefresh!) < const Duration(seconds: 2)) {

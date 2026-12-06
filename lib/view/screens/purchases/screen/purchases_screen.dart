@@ -16,9 +16,11 @@ class PurchasesScreen extends StatelessWidget {
     final controller = reopened
         ? Get.find<PurchasesController>()
         : Get.put(PurchasesController());
-    // A controller kept from an earlier visit holds old data: refresh it.
+    // A controller kept from an earlier visit: refresh only if its data is
+    // old or something changed (build runs again on every push/pop, so an
+    // unconditional load here re-downloaded the list each time).
     if (reopened) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => controller.load());
+      WidgetsBinding.instance.addPostFrameCallback((_) => controller.loadIfStale());
     }
     final unpaid = Get.isRegistered<UnpaidWinsController>()
         ? Get.find<UnpaidWinsController>()
