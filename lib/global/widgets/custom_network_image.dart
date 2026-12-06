@@ -62,7 +62,7 @@ class CustomNetworkImage extends StatelessWidget {
       ),
       child: Center(
         child: Icon(
-          Icons.image_not_supported_rounded,
+          Icons.image_not_supported_outlined,
           color: Colors.white30,
           size: (width != null && width! < 50) ? 18.sp : 28.sp,
         ),
