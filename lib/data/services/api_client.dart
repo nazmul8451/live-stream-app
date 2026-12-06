@@ -3,6 +3,8 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart';
 import 'api_url.dart';
+import 'offline_cache.dart';
+import 'refresh_gate.dart';
 import 'socket_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
@@ -15,6 +17,40 @@ import 'package:live_stream_app/global/helper/app_snackbar.dart';
 
 class ApiClient {
   final String baseUrl = ApiUrl.baseUrl;
+
+  /// One client for the whole app, so connections are kept alive and reused.
+  /// A new connection per request costs a DNS lookup and a TLS handshake
+  /// (often 200-600 ms on mobile) before any data moves.
+  static final http.Client _http = http.Client();
+
+  /// GETs already on their way, by URL and token. A second identical GET
+  /// waits for the first instead of hitting the server again.
+  static final Map<String, Future<http.Response>> _inflight = {};
+
+  /// Answers from the last few seconds, so going into a screen and back
+  /// (or two screens asking for the same list) does not ask the server
+  /// again. Any write by this app, or a pushed message/notification,
+  /// makes them stale at once. Live, chat and notification reads are
+  /// never reused: they must always be current.
+  static final Map<String, _Recent> _recent = {};
+  static const Duration _recentFor = Duration(seconds: 20);
+  static const List<String> _alwaysAsk = [
+    '/auctions',
+    '/chat',
+    '/message',
+    '/notifications',
+    '/tip/stream',
+    '/giveaway',
+    '/seller/application',
+    '/users/profile',
+  ];
+
+  /// Every successful write tells list screens that server data changed.
+  void _noteWrite(String uri, http.Response r) {
+    if (r.statusCode >= 200 && r.statusCode < 300 && !uri.startsWith('/auth/')) {
+      RefreshGate.markDataChanged();
+    }
+  }
 
   bool isPublicAuthRoute(String uri) {
     return uri.contains('/auth/login') ||
@@ -122,13 +158,14 @@ class ApiClient {
 
     final startTime = DateTime.now();
     try {
-      final response = await http.post(
+      final response = await _http.post(
         url,
         headers: requestHeaders,
         body: requestBody,
       ).timeout(const Duration(seconds: 15));
 
       _logResponse('POST', url, response, startTime);
+      _noteWrite(uri, response);
       return await _checkAndRefreshToken(uri, response, () => postData(uri, body, headers: headers));
     } catch (e) {
       _logError('POST', url, e, startTime);
@@ -179,7 +216,7 @@ class ApiClient {
         }
       }
 
-      final streamedResponse = await request.send().timeout(
+      final streamedResponse = await _http.send(request).timeout(
         const Duration(seconds: 30),
       );
       final response = await http.Response.fromStream(
@@ -187,6 +224,7 @@ class ApiClient {
       ).timeout(const Duration(seconds: 30));
 
       _logResponse('POST (Multipart)', url, response, startTime);
+      _noteWrite(uri, response);
       return await _checkAndRefreshToken(
         uri,
         response,
@@ -214,13 +252,14 @@ class ApiClient {
 
     final startTime = DateTime.now();
     try {
-      final response = await http.patch(
+      final response = await _http.patch(
         url,
         headers: requestHeaders,
         body: requestBody,
       ).timeout(const Duration(seconds: 15));
 
       _logResponse('PATCH', url, response, startTime);
+      _noteWrite(uri, response);
       return await _checkAndRefreshToken(uri, response, () => patchData(uri, body, headers: headers));
     } catch (e) {
       _logError('PATCH', url, e, startTime);
@@ -266,7 +305,7 @@ class ApiClient {
         );
       }
 
-      final streamedResponse = await request.send().timeout(
+      final streamedResponse = await _http.send(request).timeout(
         const Duration(seconds: 30),
       );
       final response = await http.Response.fromStream(
@@ -274,6 +313,7 @@ class ApiClient {
       ).timeout(const Duration(seconds: 30));
 
       _logResponse('PATCH (Multipart)', url, response, startTime);
+      _noteWrite(uri, response);
       return await _checkAndRefreshToken(
         uri,
         response,
@@ -307,7 +347,7 @@ class ApiClient {
         request.body = requestBody;
       }
 
-      final streamedResponse = await request.send().timeout(
+      final streamedResponse = await _http.send(request).timeout(
         const Duration(seconds: 30),
       );
       final response = await http.Response.fromStream(
@@ -315,6 +355,7 @@ class ApiClient {
       ).timeout(const Duration(seconds: 30));
 
       _logResponse('DELETE', url, response, startTime);
+      _noteWrite(uri, response);
       return await _checkAndRefreshToken(
         uri,
         response,
@@ -326,26 +367,73 @@ class ApiClient {
     }
   }
 
-  // GET Request
+  // GET Request. Identical GETs that overlap share one server call.
   Future<http.Response> getData(
     String uri, {
     Map<String, String>? headers,
-  }) async {
-    final url = Uri.parse('$baseUrl$uri');
-    final Map<String, String> requestHeaders = headers ?? getHeader(uri: uri);
+  }) {
+    final requestHeaders = headers ?? getHeader(uri: uri);
+    final key = '$uri|${requestHeaders['Authorization'] ?? ''}';
+    final pending = _inflight[key];
+    if (pending != null) return pending;
+    final recent = _recent[key];
+    if (recent != null) {
+      if (recent.version == RefreshGate.dataVersion &&
+          DateTime.now().difference(recent.at) < _recentFor) {
+        return Future.value(recent.response);
+      }
+      _recent.remove(key);
+    }
+    final version = RefreshGate.dataVersion;
+    final call = _get(uri, requestHeaders, headers);
+    _inflight[key] = call;
+    call.then((r) {
+      _inflight.remove(key);
+      if (r.statusCode == 200 &&
+          r.headers['x-offline'] == null &&
+          version == RefreshGate.dataVersion &&
+          !_alwaysAsk.any(uri.contains)) {
+        if (_recent.length > 80) _recent.clear();
+        _recent[key] = _Recent(r, DateTime.now(), version);
+      }
+    }, onError: (Object _) {
+      _inflight.remove(key);
+    }).ignore();
+    return call;
+  }
 
+  Future<http.Response> _get(
+    String uri,
+    Map<String, String> requestHeaders,
+    Map<String, String>? headers,
+  ) async {
+    final url = Uri.parse('$baseUrl$uri');
     _logRequest('GET', url, requestHeaders);
 
     final startTime = DateTime.now();
+    final keep = OfflineCache.canKeep(uri);
+    final cacheKey = '${SharePrefsHelper.getString(SharePrefsHelper.userIdKey)}|$uri';
+    http.Response response;
     try {
-      final response = await http.get(url, headers: requestHeaders).timeout(const Duration(seconds: 12));
-
-      _logResponse('GET', url, response, startTime);
-      return await _checkAndRefreshToken(uri, response, () => getData(uri, headers: headers));
+      response = await _http.get(url, headers: requestHeaders).timeout(const Duration(seconds: 12));
     } catch (e) {
       _logError('GET', url, e, startTime);
-      rethrow;
+      // No connection: show the last answer this user got, if there is one.
+      final saved = keep ? await OfflineCache.read(cacheKey) : null;
+      if (saved == null) rethrow;
+      debugPrint('📦 OFFLINE: showing saved answer for $uri');
+      return http.Response.bytes(
+        saved,
+        200,
+        headers: const {'content-type': 'application/json; charset=utf-8', 'x-offline': '1'},
+      );
     }
+
+    _logResponse('GET', url, response, startTime);
+    if (keep && response.statusCode == 200) {
+      OfflineCache.save(cacheKey, response.bodyBytes);
+    }
+    return await _checkAndRefreshToken(uri, response, () => _get(uri, headers ?? getHeader(uri: uri), headers));
   }
 
   // Interceptor to handle expired tokens, permission errors, and retry requests
@@ -440,7 +528,7 @@ class ApiClient {
         print("🔄 [API CLIENT] Session expired. Trying to refresh token...");
       }
 
-      final response = await http.post(url, headers: headers, body: body);
+      final response = await _http.post(url, headers: headers, body: body);
       if (response.statusCode == 200 || response.statusCode == 201) {
         final resBody = jsonDecode(response.body);
         final data = resBody['data'] is Map ? resBody['data'] : resBody;
@@ -534,4 +622,11 @@ class ApiClient {
       ),
     );
   }
+}
+
+class _Recent {
+  _Recent(this.response, this.at, this.version);
+  final http.Response response;
+  final DateTime at;
+  final int version;
 }

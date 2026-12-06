@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'package:get/get.dart';
+import '../../../../data/helpers/shared_prefe.dart';
 import '../../../../data/services/api_client.dart';
+import '../../../../data/services/refresh_gate.dart';
 import '../model/order_history_model.dart';
 import '../../main/controller/main_controller.dart';
 
@@ -27,14 +29,41 @@ abstract class OrderHistoryController extends GetxController {
   final rows = <OrderHistoryRow>[].obs;
   final Rx<OrderHistorySummary> summary = const OrderHistorySummary().obs;
 
+  /// Reopening the screen reuses what is loaded unless it is old or
+  /// something changed on the server since.
+  final RefreshGate gate = RefreshGate(const Duration(minutes: 2));
+
+  /// Called when the screen is opened again: loads only if needed.
+  Future<void> loadIfStale() => gate.isStale ? load() : Future.value();
+
   int _page = 1;
   int _totalPages = 1;
   bool get hasMore => _page < _totalPages;
 
+  /// The last result per account, role and filter, kept in memory so the
+  /// screen opens with data at once and does not re-download it on every
+  /// visit. Keyed by user, so another account never sees it.
+  static final Map<String, _Snapshot> _snapshots = {};
+
+  String get _snapKey =>
+      '${SharePrefsHelper.getString(SharePrefsHelper.userIdKey)}|$role|${period.value}|${status.value ?? ''}';
+
   @override
   void onInit() {
     super.onInit();
-    load();
+    final snap = _snapshots[_snapKey];
+    if (snap != null) {
+      rows.assignAll(snap.rows);
+      summary.value = snap.summary;
+      _page = snap.page;
+      _totalPages = snap.totalPages;
+      gate.adopt(snap.gate);
+    }
+    if (snap == null || gate.isStale) {
+      load();
+    } else if (asSeller && Get.isRegistered<MainController>()) {
+      Get.find<MainController>().fetchPendingShipCount();
+    }
   }
 
   Future<void> load() {
@@ -98,9 +127,11 @@ abstract class OrderHistoryController extends GetxController {
       _totalPages = (meta['totalPages'] as num?)?.toInt() ?? 1;
       if (reset) {
         rows.assignAll(list);
+        gate.markLoaded();
       } else {
         rows.addAll(list);
       }
+      _snapshots[_snapKey] = _Snapshot(rows.toList(), summary.value, _page, _totalPages, gate);
     } catch (e) {
       Get.log('[OrderHistory] $role fetch failed: $e');
       error.value = 'Could not load your history. Pull to try again.';
@@ -109,4 +140,13 @@ abstract class OrderHistoryController extends GetxController {
       isLoadingMore.value = false;
     }
   }
+}
+
+class _Snapshot {
+  _Snapshot(this.rows, this.summary, this.page, this.totalPages, this.gate);
+  final List<OrderHistoryRow> rows;
+  final OrderHistorySummary summary;
+  final int page;
+  final int totalPages;
+  final RefreshGate gate;
 }

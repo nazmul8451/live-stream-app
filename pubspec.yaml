@@ -39,6 +39,7 @@ dependencies:
   pinput: ^5.0.0
   http: ^1.6.0
   shared_preferences: ^2.5.5
+  path_provider: ^2.1.5
   image_picker: ^1.1.2
   agora_rtc_engine: ^6.5.2
   permission_handler: ^11.4.0

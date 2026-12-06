@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 import '../../../../data/helpers/shared_prefe.dart';
 import '../../../../data/services/api_client.dart';
 import '../../../../data/services/api_url.dart';
+import '../../../../data/services/refresh_gate.dart';
 import '../../../../data/services/saved_items_service.dart';
 import '../../main/controller/main_controller.dart';
 import '../../purchases/controller/unpaid_wins_controller.dart';
@@ -103,8 +104,20 @@ class ActivityController extends GetxController {
 
   void setFilter(String value) => filter.value = value;
 
+  /// Tab taps reuse what was loaded in the last minute, unless something
+  /// was bought, offered or changed since. Pull to refresh always loads.
+  final RefreshGate _gate = RefreshGate(const Duration(seconds: 60));
+  String _loadedFor = '';
+
+  Future<void> loadIfStale() {
+    final who = SharePrefsHelper.getString(SharePrefsHelper.userIdKey);
+    if (!_gate.isStale && who == _loadedFor) return Future.value();
+    return load();
+  }
+
   Future<void> load() async {
     if (!signedIn) {
+      _gate.reset();
       purchases.clear();
       sales.clear();
       trades.clear();
@@ -133,6 +146,9 @@ class ActivityController extends GetxController {
       if (shows != null) saved.assignAll(shows);
       if (bought == null && offers == null) {
         error.value = 'Could not load your activity. Pull down to try again.';
+      } else {
+        _gate.markLoaded();
+        _loadedFor = SharePrefsHelper.getString(SharePrefsHelper.userIdKey);
       }
       if (tab.value == 'sales' && !showSales) tab.value = 'purchases';
     } finally {
