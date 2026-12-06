@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -219,7 +217,7 @@ class _Landing extends StatelessWidget {
                   spacing: 8.w,
                   runSpacing: 8.h,
                   children: terms
-                      .map((t) => _Chip(text: t, icon: Icons.arrow_upward_rounded, iconAngle: math.pi / 4, onTap: () => c.submit(t)))
+                      .map((t) => _Chip(text: t, icon: Icons.trending_up_rounded, onTap: () => c.submit(t)))
                       .toList(),
                 ),
                 SizedBox(height: 22.h),
@@ -385,10 +383,7 @@ class _Suggestions extends StatelessWidget {
                 onTap: () => openSearchShow(sh),
               )),
           ...products.map((p) => _SuggestRow(
-                leading: Transform.rotate(
-                  angle: -math.pi / 4,
-                  child: Icon(Icons.arrow_upward_rounded, color: Colors.white38, size: 18.sp),
-                ),
+                leading: Icon(Icons.search_rounded, color: Colors.white38, size: 18.sp),
                 title: (p['title'] ?? '').toString(),
                 onTap: () => openSearchProduct(p),
               )),
@@ -997,10 +992,8 @@ class _RecentRow extends StatelessWidget {
 class _Chip extends StatelessWidget {
   final String text;
   final IconData? icon;
-  /// Tilts the icon, e.g. an up arrow at 45° for "go to this search".
-  final double iconAngle;
   final VoidCallback onTap;
-  const _Chip({required this.text, this.icon, this.iconAngle = 0, required this.onTap});
+  const _Chip({required this.text, this.icon, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -1019,7 +1012,7 @@ class _Chip extends StatelessWidget {
             Text(text, style: TextStyle(color: Colors.white, fontSize: 13.sp, fontWeight: FontWeight.w600)),
             if (icon != null) ...[
               SizedBox(width: 5.w),
-              Transform.rotate(angle: iconAngle, child: Icon(icon, color: Colors.white38, size: 14.sp)),
+              Icon(icon, color: Colors.white38, size: 14.sp),
             ],
           ],
         ),
