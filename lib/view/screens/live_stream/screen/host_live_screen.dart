@@ -2441,18 +2441,24 @@ class _HostLiveScreenState extends State<HostLiveScreen> {
                 border: InputBorder.none,
                 contentPadding: EdgeInsets.symmetric(vertical: 11.h),
               ),
+              textInputAction: TextInputAction.send,
               onSubmitted: (val) {
-                ctrl.sendChatMessage(val, role: 'host');
+                if (val.trim().isNotEmpty) ctrl.sendChatMessage(val, role: 'host');
                 _chatController.clear();
+                FocusManager.instance.primaryFocus?.unfocus();
               },
+              onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
             ),
           ),
         ),
         SizedBox(width: 10.w),
         GestureDetector(
           onTap: () {
-            ctrl.sendChatMessage(_chatController.text, role: 'host');
+            if (_chatController.text.trim().isNotEmpty) {
+              ctrl.sendChatMessage(_chatController.text, role: 'host');
+            }
             _chatController.clear();
+            FocusManager.instance.primaryFocus?.unfocus();
           },
           child: Container(
             width: 44.r,

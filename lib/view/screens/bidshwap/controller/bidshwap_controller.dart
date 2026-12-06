@@ -19,6 +19,8 @@ class BidShwapController extends GetxController {
   // Search parameters
   final searchQuery = "".obs;
   final searchController = TextEditingController();
+  /// Focused when Home's search bar sends people here to search.
+  final searchFocus = FocusNode();
 
   // Advanced Filter & Sort parameters
   final RxString selectedSort = "newest".obs; // 'newest', 'price_asc', 'price_desc', 'rating'
@@ -496,6 +498,7 @@ class BidShwapController extends GetxController {
   @override
   void onClose() {
     searchController.dispose();
+    searchFocus.dispose();
     minPriceController.dispose();
     maxPriceController.dispose();
     super.onClose();

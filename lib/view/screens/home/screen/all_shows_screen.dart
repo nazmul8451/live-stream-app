@@ -555,7 +555,7 @@ class _AllShowsScreenState extends State<AllShowsScreen> {
 
         final diff = dt.difference(now);
         if (diff.isNegative) {
-          formattedTimeShort = "Starts in 2h";
+          formattedTimeShort = "Starting soon";
         } else if (diff.inHours > 0) {
           formattedTimeShort = "Starts in ${diff.inHours}h";
         } else if (diff.inMinutes > 0) {

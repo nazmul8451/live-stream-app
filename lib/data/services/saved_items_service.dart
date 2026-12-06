@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:get/get.dart';
 
+import '../../global/helper/app_snackbar.dart';
 import '../helpers/shared_prefe.dart';
 import 'api_client.dart';
 import 'api_url.dart';
@@ -17,6 +18,7 @@ class SavedItemsService extends GetxService {
   final RxSet<String> ids = <String>{}.obs;
   final RxBool isLoading = false.obs;
   bool _loaded = false;
+  String _loadedFor = '';
 
   bool get _signedIn =>
       !SharePrefsHelper.isGuest && SharePrefsHelper.getString(SharePrefsHelper.accessTokenKey).isNotEmpty;
@@ -32,7 +34,8 @@ class SavedItemsService extends GetxService {
       ids.clear();
       return;
     }
-    if (_loaded && !force) return;
+    final me = SharePrefsHelper.getString(SharePrefsHelper.accessTokenKey);
+    if (_loaded && !force && _loadedFor == me) return;
     if (items.isEmpty) isLoading.value = true;
     try {
       final res = await Get.find<ApiClient>()
@@ -50,7 +53,10 @@ class SavedItemsService extends GetxService {
       ids
         ..clear()
         ..addAll(products.map(idOf).where((id) => id.isNotEmpty));
+      // Keep taps that are still on their way to the server.
+      _wanted.forEach((id, want) => want ? ids.add(id) : ids.remove(id));
       _loaded = true;
+      _loadedFor = me;
     } catch (e) {
       Get.log('[SavedItems] load failed: $e');
     } finally {
@@ -58,40 +64,58 @@ class SavedItemsService extends GetxService {
     }
   }
 
-  /// Saves or un-saves a listing. Shows the change at once and puts it back
-  /// if the server refuses. Returns whether it is saved afterwards.
+  /// What the user last asked for, per listing, while a request is out.
+  final Map<String, bool> _wanted = {};
+  final Set<String> _sending = {};
+
+  /// Saves or un-saves a listing. The heart changes at once; the server is
+  /// told in the background. Taps in quick succession are merged: only the
+  /// last choice is sent, and it is put back only if the server refuses.
+  /// Returns whether it is saved afterwards (as shown).
   Future<bool> toggle(Map<String, dynamic> product) async {
     final id = idOf(product);
     if (id.isEmpty) return false;
-    final wasSaved = ids.contains(id);
-    if (wasSaved) {
+    final want = !ids.contains(id);
+    _show(id, product, want);
+    _wanted[id] = want;
+    if (!_sending.contains(id)) _sync(id, product);
+    return want;
+  }
+
+  void _show(String id, Map<String, dynamic> product, bool saved) {
+    if (saved) {
+      ids.add(id);
+      if (!items.any((p) => idOf(p) == id)) items.insert(0, product);
+    } else {
       ids.remove(id);
       items.removeWhere((p) => idOf(p) == id);
-    } else {
-      ids.add(id);
-      items.insert(0, product);
     }
+  }
+
+  /// Sends toggles until the server matches what the user last chose.
+  Future<void> _sync(String id, Map<String, dynamic> product) async {
+    _sending.add(id);
+    // The server only toggles, so it starts from the opposite of the first wish.
+    bool serverSaved = !(_wanted[id] ?? true);
     try {
-      final res = await Get.find<ApiClient>().postData('${ApiUrl.favourite}/toggle', {
-        'favouriteType': 'product',
-        'product': id,
-      });
-      if (res.statusCode != 200 && res.statusCode != 201) throw Exception('status ${res.statusCode}');
-      final status = jsonDecode(res.body)['data']?['status'];
-      final saved = status == null ? !wasSaved : status == 'added';
-      if (saved != !wasSaved) await load(force: true);
-      return saved;
+      for (var tries = 0; tries < 4 && _wanted[id] != serverSaved; tries++) {
+        final res = await Get.find<ApiClient>().postData('${ApiUrl.favourite}/toggle', {
+          'favouriteType': 'product',
+          'product': id,
+        });
+        if (res.statusCode != 200 && res.statusCode != 201) throw Exception('status ${res.statusCode}');
+        final status = jsonDecode(res.body)['data']?['status'];
+        serverSaved = status == null ? !serverSaved : status == 'added';
+      }
+      if (_wanted[id] != serverSaved) _show(id, product, serverSaved);
     } catch (e) {
       Get.log('[SavedItems] toggle failed: $e');
-      // Put it back the way it was.
-      if (wasSaved) {
-        ids.add(id);
-        items.insert(0, product);
-      } else {
-        ids.remove(id);
-        items.removeWhere((p) => idOf(p) == id);
-      }
-      return wasSaved;
+      // Show what the server really has.
+      _show(id, product, serverSaved);
+      showAppSnackbar("Couldn't save", 'Check your connection and try again.');
+    } finally {
+      _sending.remove(id);
+      _wanted.remove(id);
     }
   }
 }

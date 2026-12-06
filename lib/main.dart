@@ -10,6 +10,7 @@ import 'data/helpers/shared_prefe.dart';
 import 'data/services/push_notification_service.dart';
 import 'data/services/analytics_service.dart';
 import 'data/services/shorebird_service.dart';
+import 'data/services/app_update_service.dart';
 import 'global/widgets/floating_live_stream_overlay.dart';
 import 'view/screens/live_stream/controller/agora_live_controller.dart';
 import 'data/services/stripe_config.dart';
@@ -115,6 +116,9 @@ void main() async {
   }
 
   runApp(MyApp(initialRoute: initialRoute));
+
+  // 8. Tell people when a newer version is in the store (a few seconds in)
+  AppUpdateService.instance.checkSoon();
 }
 
 class MyApp extends StatelessWidget {

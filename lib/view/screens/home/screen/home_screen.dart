@@ -1167,46 +1167,29 @@ class HomeScreen extends StatelessWidget {
     );
   }
 
+  /// Looks like a search field; a tap opens the full search page.
   Widget _buildHomeSearchBar(HomeController controller) {
-    return Container(
-      height: 48.h,
-      decoration: _homeCard(radius: 14),
-      padding: EdgeInsets.symmetric(horizontal: 14.w),
-      child: Row(
-        children: [
-          Icon(Icons.search_rounded, color: Colors.white54, size: 20.sp),
-          SizedBox(width: 12.w),
-          Expanded(
-            child: TextField(
-              controller: controller.searchController,
-              onChanged: (val) => controller.searchQuery.value = val,
-              style: TextStyle(color: Colors.white, fontSize: 14.sp),
-              cursorColor: const Color(0xFF8B9BFF),
-              decoration: InputDecoration(
-                hintText: "Search cards, shows, sellers",
-                hintStyle: TextStyle(
-                  color: Colors.white38,
-                  fontSize: 14.sp,
-                ),
-                border: InputBorder.none,
-                isDense: true,
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => Get.toNamed(AppRoute.search),
+      child: Container(
+        height: 48.h,
+        decoration: _homeCard(radius: 14),
+        padding: EdgeInsets.symmetric(horizontal: 14.w),
+        child: Row(
+          children: [
+            Icon(Icons.search_rounded, color: Colors.white54, size: 20.sp),
+            SizedBox(width: 12.w),
+            Expanded(
+              child: Text(
+                "Search products, shows, sellers",
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: Colors.white38, fontSize: 14.sp),
               ),
             ),
-          ),
-          Obx(() => controller.searchQuery.value.isNotEmpty
-              ? GestureDetector(
-                  onTap: () => controller.clearSearch(),
-                  child: Container(
-                    padding: EdgeInsets.all(4.r),
-                    decoration: const BoxDecoration(
-                      color: Colors.white12,
-                      shape: BoxShape.circle,
-                    ),
-                    child: Icon(Icons.close_rounded, color: Colors.white, size: 16.sp),
-                  ),
-                )
-              : const SizedBox.shrink()),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -1477,7 +1460,7 @@ class HomeScreen extends StatelessWidget {
         final now = DateTime.now();
         final diff = dt.difference(now);
         if (diff.isNegative) {
-          formattedTimeShort = "Starts in 2h";
+          formattedTimeShort = "Starting soon";
         } else if (diff.inHours > 0) {
           formattedTimeShort = "Starts in ${diff.inHours}h";
         } else if (diff.inMinutes > 0) {
@@ -1598,7 +1581,8 @@ class HomeScreen extends StatelessWidget {
                     ),
                   ),
 
-                  // Top Left: Glowing Red "● LIVE" Badge
+                  // Top Left: red "● Live" badge, only once the show has really started
+                  if ((show['status'] ?? '').toString() == 'live')
                   Positioned(
                     top: 8.h,
                     left: 8.w,
@@ -1633,12 +1617,13 @@ class HomeScreen extends StatelessWidget {
                     ),
                   ),
 
-                  // Top Right: Translucent Glass "Starts in 2h" Badge
+                  // Top Left: "Starts in 2h" (the Live badge takes this spot once live)
+                  if ((show['status'] ?? '').toString() != 'live')
                   Positioned(
                     top: 8.h,
-                    right: 8.w,
+                    left: 8.w,
                     child: Container(
-                      constraints: BoxConstraints(maxWidth: 110.w),
+                      constraints: BoxConstraints(maxWidth: 140.w),
                       padding: EdgeInsets.symmetric(horizontal: 7.w, vertical: 3.h),
                       decoration: BoxDecoration(
                         color: Colors.black.withValues(alpha: 0.75),
@@ -1656,6 +1641,44 @@ class HomeScreen extends StatelessWidget {
                           color: Colors.white,
                           fontSize: 9.sp,
                           fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ),
+
+                  // Top Right: save button (or the go-live mark on your own show)
+                  Positioned(
+                    top: 4.h,
+                    right: 4.w,
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: isMine
+                          ? null
+                          : () => AuthGuard.check(
+                                title: "Save Show",
+                                message: "Sign in to bookmark this show and get reminded before it starts.",
+                                onAuthorized: () => controller.toggleBookmarkShow(streamId),
+                              ),
+                      child: Padding(
+                        padding: EdgeInsets.all(4.r),
+                        child: Container(
+                          width: 30.r,
+                          height: 30.r,
+                          decoration: BoxDecoration(
+                            color: Colors.black.withValues(alpha: 0.55),
+                            shape: BoxShape.circle,
+                            border: Border.all(color: Colors.white.withValues(alpha: 0.18)),
+                          ),
+                          child: Obx(() {
+                            final saved = controller.isShowSaved(streamId);
+                            return Icon(
+                              isMine
+                                  ? Icons.videocam_rounded
+                                  : (saved ? Icons.bookmark_rounded : Icons.bookmark_border_rounded),
+                              color: saved || isMine ? const Color(0xFF8B9BFF) : Colors.white,
+                              size: 16.sp,
+                            );
+                          }),
                         ),
                       ),
                     ),
@@ -1754,12 +1777,6 @@ class HomeScreen extends StatelessWidget {
                       ),
                     ),
 
-                    // Right side: Bookmark status or Action icon
-                    Icon(
-                      isMine ? Icons.videocam_rounded : Icons.bookmark_border_rounded,
-                      color: const Color(0xFF8B9BFF),
-                      size: 16.sp,
-                    ),
                   ],
                 ),
               ),

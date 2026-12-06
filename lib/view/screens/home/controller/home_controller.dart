@@ -7,6 +7,7 @@ import '../../../../data/helpers/shared_prefe.dart';
 import '../../../../data/helpers/user_cache.dart';
 import '../../../../data/services/api_client.dart';
 import '../../../../data/services/api_url.dart';
+import '../../../../data/services/saved_items_service.dart';
 import '../../../../data/services/socket_service.dart';
 import '../../../../global/helper/auth_guard.dart';
 import '../../trade_voting/model/trade_vote_model.dart';
@@ -362,6 +363,8 @@ class HomeController extends GetxController {
       fetchProfileData(),
       fetchLiveStreams(),
       fetchScheduledShows(),
+      fetchSavedShows(),
+      SavedItemsService.to.load(),
       fetchCategories(),
       fetchProducts(showLoading: products.isEmpty),
       fetchUnreadNotificationCount(),
@@ -1070,6 +1073,8 @@ class HomeController extends GetxController {
         final raw = body['data'];
         if (raw is List) {
           savedShows.assignAll(raw.map((e) => Map<String, dynamic>.from(e as Map)).toList());
+          // Keep taps that are still on their way to the server.
+          _bookmarkWanted.forEach(_showBookmark);
         }
       }
     } catch (e) {
@@ -1079,27 +1084,62 @@ class HomeController extends GetxController {
     }
   }
 
+  final Map<String, bool> _bookmarkWanted = {};
+  final Set<String> _bookmarkSending = {};
+
+  bool isShowSaved(String streamId) =>
+      savedShows.any((s) => (s['_id'] ?? s['id'] ?? '').toString() == streamId);
+
+  void _showBookmark(String streamId, bool saved) {
+    if (saved) {
+      if (!isShowSaved(streamId)) savedShows.insert(0, {'_id': streamId});
+    } else {
+      savedShows.removeWhere((s) => (s['_id'] ?? s['id'] ?? '').toString() == streamId);
+    }
+  }
+
+  /// Saves or un-saves a show. The bookmark changes at once and the server is
+  /// told in the background; quick repeat taps send only the last choice.
   Future<bool> toggleBookmarkShow(String streamId) async {
     if (streamId.isEmpty) return false;
+    final want = !isShowSaved(streamId);
+    _showBookmark(streamId, want);
+    _bookmarkWanted[streamId] = want;
+    // Only saving needs words (the reminder); a short toast keeps the top clear.
+    if (want) {
+      showAppSnackbar(
+        "Show saved",
+        "We'll remind you 15 minutes before it starts.",
+        duration: const Duration(milliseconds: 1600),
+      );
+    } else if (Get.isSnackbarOpen) {
+      Get.closeCurrentSnackbar();
+    }
+    if (!_bookmarkSending.contains(streamId)) _syncBookmark(streamId);
+    return true;
+  }
+
+  Future<void> _syncBookmark(String streamId) async {
+    _bookmarkSending.add(streamId);
+    bool serverSaved = !(_bookmarkWanted[streamId] ?? true);
     try {
-      final res = await _apiClient.postData(ApiUrl.bookmarkStream(streamId), {});
-      if (res.statusCode == 200 || res.statusCode == 201) {
-        final body = jsonDecode(res.body);
-        final isBookmarked = body['data']?['isBookmarked'] ?? true;
-        fetchSavedShows();
-        showAppSnackbar(
-          isBookmarked ? "Show Saved! 🔔" : "Show Removed",
-          isBookmarked ? "You will receive a notification 15 mins before showtime." : "Bookmark removed.",
-          snackPosition: SnackPosition.BOTTOM,
-          backgroundColor: const Color(0xFF161622),
-          colorText: Colors.white,
-        );
-        return true;
+      for (var tries = 0; tries < 4 && _bookmarkWanted[streamId] != serverSaved; tries++) {
+        final res = await _apiClient.postData(ApiUrl.bookmarkStream(streamId), {});
+        if (res.statusCode != 200 && res.statusCode != 201) throw Exception('status ${res.statusCode}');
+        final v = jsonDecode(res.body)['data']?['isBookmarked'];
+        serverSaved = v is bool ? v : !serverSaved;
       }
+      if (_bookmarkWanted[streamId] != serverSaved) _showBookmark(streamId, serverSaved);
+      // Fill in the show's details for lists that need them.
+      fetchSavedShows();
     } catch (e) {
       Get.log("❌ [HomeController] toggleBookmarkShow error: $e");
+      _showBookmark(streamId, serverSaved);
+      showAppSnackbar("Couldn't save the show", "Check your connection and try again.");
+    } finally {
+      _bookmarkSending.remove(streamId);
+      _bookmarkWanted.remove(streamId);
     }
-    return false;
   }
 
   Future<void> refreshHome() async {
