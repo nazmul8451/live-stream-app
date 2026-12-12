@@ -67,6 +67,7 @@ class TradeStatusScreen extends StatelessWidget {
                       _Steps(c: c),
                       SizedBox(height: 16.h),
                       _ActionCard(c: c),
+                      _PayoutCard(c: c),
                       _Items(c: c),
                       SizedBox(height: 16.h),
                       _Receipt(c: c),
@@ -121,6 +122,62 @@ Widget _button(String text, VoidCallback? onTap, {bool busy = false, Color color
             : Text(text, style: TextStyle(color: const Color(0xFF0F0B1E), fontSize: 15.sp, fontWeight: FontWeight.w700)),
       ),
     );
+
+/// Cash coming to me needs somewhere to land: Stripe payouts (client #1).
+class _PayoutCard extends StatelessWidget {
+  final TradeStatusController c;
+  const _PayoutCard({required this.c});
+
+  @override
+  Widget build(BuildContext context) {
+    return Obx(() {
+      if (!c.showPayoutCard) return const SizedBox.shrink();
+      final amount = c.payoutWaiting > 0 ? c.payoutWaiting : c.payoutCashIn;
+      if (c.payoutReady) {
+        return Padding(
+          padding: EdgeInsets.only(top: 16.h),
+          child: _box(
+            child: Row(children: [
+              Icon(Icons.check_circle_rounded, color: const Color(0xFF34D399), size: 20.sp),
+              SizedBox(width: 10.w),
+              Expanded(
+                child: Text(
+                  'Payouts are set up. The ${_money(amount)} from this trade goes to your bank when the trade completes.',
+                  style: TextStyle(color: Colors.white70, fontSize: 13.sp, height: 1.4),
+                ),
+              ),
+            ]),
+          ),
+        );
+      }
+      return Padding(
+        padding: EdgeInsets.only(top: 16.h),
+        child: _box(
+          border: Colors.orangeAccent,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(
+              c.payoutWaiting > 0
+                  ? '${_money(amount)} is waiting for you'
+                  : 'You receive ${_money(amount)} in this trade',
+              style: TextStyle(color: Colors.white, fontSize: 15.sp, fontWeight: FontWeight.w700),
+            ),
+            SizedBox(height: 6.h),
+            Text(
+              'To be paid, add your bank details with Stripe, our payment partner. It takes a few minutes and only needs doing once.',
+              style: TextStyle(color: Colors.white60, fontSize: 13.sp, height: 1.4),
+            ),
+            SizedBox(height: 14.h),
+            _button(
+              c.payoutStarted ? 'Continue payout setup' : 'Set up payouts',
+              c.openPayoutSetup,
+              busy: c.isOpeningPayout.value,
+            ),
+          ]),
+        ),
+      );
+    });
+  }
+}
 
 /// The one-line answer to "where is my trade?".
 class _StageHeader extends StatelessWidget {

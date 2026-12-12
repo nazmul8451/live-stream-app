@@ -29,7 +29,78 @@ class TradeStatusController extends GetxController {
     super.onInit();
     final args = Get.arguments;
     tradeId = (args is Map ? (args['id'] ?? args['_id'] ?? args['tradeId']) : args)?.toString() ?? '';
+    // Back from Stripe's payout form: check whether setup is now finished.
+    _lifecycle = AppLifecycleListener(onResume: () {
+      if (_awaitingStripe) {
+        _awaitingStripe = false;
+        loadPayout();
+      }
+    });
     load();
+  }
+
+  @override
+  void onClose() {
+    _lifecycle?.dispose();
+    super.onClose();
+  }
+
+  // ── Payouts for cash this trader receives (client feedback #1) ────────────
+
+  AppLifecycleListener? _lifecycle;
+  bool _awaitingStripe = false;
+  final payout = Rxn<Map<String, dynamic>>();
+  final isOpeningPayout = false.obs;
+
+  Future<void> loadPayout() async {
+    try {
+      final res = await _apiClient.getData('${ApiUrl.tradeDetail}/payout/me?tradeId=$tradeId');
+      final body = jsonDecode(res.body);
+      if (res.statusCode == 200 && body['data'] is Map) {
+        payout.value = Map<String, dynamic>.from(body['data']);
+      }
+    } catch (_) {}
+  }
+
+  double get payoutCashIn => (payout.value?['tradeCashIn'] as num?)?.toDouble() ?? 0;
+  double get payoutWaiting => (payout.value?['waitingAmount'] as num?)?.toDouble() ?? 0;
+  bool get payoutReady => payout.value?['ready'] == true;
+  bool get payoutStarted => payout.value?['started'] == true;
+
+  /// Show the payout card when cash is coming to me and I cannot be paid yet,
+  /// or once I can, to confirm where it goes.
+  bool get showPayoutCard =>
+      payout.value != null &&
+      (payoutCashIn > 0 || payoutWaiting > 0) &&
+      !stage.contains('cancel');
+
+  Future<void> openPayoutSetup() async {
+    if (isOpeningPayout.value) return;
+    isOpeningPayout.value = true;
+    try {
+      final res = await _apiClient.postData('${ApiUrl.tradeDetail}/payout/setup-link', {});
+      final body = jsonDecode(res.body);
+      final url = body['data'] is Map ? body['data']['url']?.toString() : null;
+      final uri = url == null ? null : Uri.tryParse(url);
+      if (res.statusCode != 200 || uri == null) {
+        showAppSnackbar('Could Not Open Stripe',
+            body['message']?.toString() ?? 'Please try again.',
+            backgroundColor: const Color(0xFF2A0A10), colorText: Colors.white);
+        return;
+      }
+      _awaitingStripe = true;
+      var opened = false;
+      try {
+        opened = await launchUrl(uri, mode: LaunchMode.inAppBrowserView);
+      } catch (_) {}
+      if (!opened) opened = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (!opened) _awaitingStripe = false;
+    } catch (_) {
+      showAppSnackbar('Could Not Open Stripe', 'Please try again.',
+          backgroundColor: const Color(0xFF2A0A10), colorText: Colors.white);
+    } finally {
+      isOpeningPayout.value = false;
+    }
   }
 
   Future<void> load() async {
@@ -45,6 +116,7 @@ class TradeStatusController extends GetxController {
       if (res.statusCode == 200 && body['data'] is Map) {
         trade.value = Map<String, dynamic>.from(body['data']);
         error.value = null;
+        loadPayout();
       } else {
         error.value = body['message']?.toString() ?? 'Could not load this trade.';
       }
