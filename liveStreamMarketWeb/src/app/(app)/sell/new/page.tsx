@@ -14,6 +14,7 @@ import { useApi } from "@/hooks/useApi";
 import { cn } from "@/lib/cn";
 import { formatMoney } from "@/lib/format";
 import { categories, products, uploads } from "@/lib/resources";
+import { ShipFromPicker } from "@/components/shipping/ShipFromPicker";
 
 /** The five grades the app offers, in its order. */
 const CONDITIONS = ["Mint", "Near Mint", "Excellent", "Good", "Fair"] as const;
@@ -79,6 +80,9 @@ function NewListing() {
   const [minValue, setMinValue] = useState("");
   const [maxValue, setMaxValue] = useState("");
 
+  // Client feedback #3: the seller's saved ship-from address, needed to price shipping.
+  const [shipFromReady, setShipFromReady] = useState(false);
+
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string>();
   const [submitting, setSubmitting] = useState(false);
@@ -132,6 +136,8 @@ function NewListing() {
     if (isTrade && minValue.trim() && high && low > high) {
       next.minValue = "The low end cannot be above the high end.";
     }
+
+    if (!shipFromReady) next.shipFrom = "Add the address you ship from first.";
 
     setErrors(next);
     if (Object.values(next).some(Boolean)) return;
@@ -462,6 +468,11 @@ function NewListing() {
                     ))}
                   </Select>
                 </Labelled>
+              </div>
+
+              <div className="space-y-2">
+                <p className="text-[13px] font-medium text-ink">Ship from</p>
+                <ShipFromPicker onReadyChange={setShipFromReady} error={errors.shipFrom} />
               </div>
             </Card>
 

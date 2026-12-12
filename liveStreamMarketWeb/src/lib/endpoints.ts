@@ -86,6 +86,9 @@ export const endpoints = {
     complete: (id: string) => `/trades/complete/${id}`,
     /** Pays a label that cost more than quoted, or return shipping. */
     extraCharge: (id: string) => `/trades/${id}/extra-charge`,
+    /** Payout setup for cash this trader receives (client feedback #1). */
+    payoutMe: "/trades/payout/me",
+    payoutSetupLink: "/trades/payout/setup-link",
   },
 
   payment: {

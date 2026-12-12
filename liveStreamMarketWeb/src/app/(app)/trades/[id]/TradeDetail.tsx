@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Container, PageHeader } from "@/components/layout/Page";
 import { StripePayment } from "@/components/payment/StripePayment";
 import { RequireAuth } from "@/components/providers/SessionProvider";
@@ -143,6 +143,8 @@ function Detail({ offerId }: { offerId: string }) {
               <Progress stage={stage} />
             </Card>
           ) : null}
+
+          {!cancelled && myCash < 0 ? <PayoutCard tradeId={trade._id} /> : null}
 
           <Shipments shipments={trade.shipments ?? []} shipBy={trade.shipBy} />
         </div>
@@ -424,5 +426,77 @@ function ItemList({ label, items }: { label: string; items: Product[] }) {
         </ul>
       )}
     </div>
+  );
+}
+
+/**
+ * Cash this trader receives needs somewhere to land (client feedback #1):
+ * Stripe payouts, set up once. Re-checks when the tab comes back into focus,
+ * since Stripe's form opens in a new tab.
+ */
+function PayoutCard({ tradeId }: { tradeId: string }) {
+  const state = useApi((signal) => trades.payoutState(tradeId, signal), `trade-payout-${tradeId}`);
+  const [opening, setOpening] = useState(false);
+  const [error, setError] = useState<string>();
+  const { reload } = state;
+
+  useEffect(() => {
+    const onFocus = () => reload();
+    window.addEventListener("focus", onFocus);
+    return () => window.removeEventListener("focus", onFocus);
+  }, [reload]);
+
+  const data = state.data;
+  if (!data) return null;
+  const amount = data.waitingAmount > 0 ? data.waitingAmount : data.tradeCashIn;
+  if (!(amount > 0)) return null;
+
+  if (data.ready) {
+    return (
+      <Alert tone="success">
+        Payouts are set up. The {formatMoney(amount)} from this trade goes to your bank when the trade completes.
+      </Alert>
+    );
+  }
+
+  async function open() {
+    // Open the tab inside the click itself: Safari and others block a tab
+    // opened later, after the link has been fetched.
+    const tab = window.open("", "_blank");
+    setOpening(true);
+    setError(undefined);
+    try {
+      const link = await trades.payoutSetupLink();
+      if (!link?.url) throw new Error("Stripe did not return a link. Please try again.");
+      if (tab) {
+        tab.opener = null;
+        tab.location.href = link.url;
+      } else {
+        window.location.href = link.url;
+      }
+    } catch (failure) {
+      tab?.close();
+      setError(errorMessage(failure));
+    } finally {
+      setOpening(false);
+    }
+  }
+
+  return (
+    <Card className="space-y-3 border-amber-400/40">
+      <h2 className="text-[15px] font-medium text-ink">
+        {data.waitingAmount > 0
+          ? `${formatMoney(amount)} is waiting for you`
+          : `You receive ${formatMoney(amount)} in this trade`}
+      </h2>
+      <p className="text-[13px] leading-relaxed text-ink-muted">
+        To be paid, add your bank details with Stripe, our payment partner. It takes a few minutes and only
+        needs doing once. Come back to this tab when you are done.
+      </p>
+      {error ? <Alert>{error}</Alert> : null}
+      <Button onClick={open} loading={opening}>
+        {data.started ? "Continue payout setup" : "Set up payouts"}
+      </Button>
+    </Card>
   );
 }

@@ -338,7 +338,21 @@ export interface SpinResult {
   buyerId?: string;
 }
 
+export type TradePayoutState = {
+  ready: boolean;
+  started: boolean;
+  waitingAmount: number;
+  waitingTrades: number;
+  tradeCashIn: number;
+};
+
 export const trades = {
+  /** Whether this trader can be paid, and the cash this trade brings them. */
+  payoutState: (tradeId: string, signal?: AbortSignal) =>
+    api.get<TradePayoutState>(`${endpoints.trades.payoutMe}${query({ tradeId })}`, { signal }),
+  /** Stripe's form for the trader's bank details. */
+  payoutSetupLink: () => api.post<{ url: string }>(endpoints.trades.payoutSetupLink, {}),
+
   /**
    * Offers sent and received. The API returns one side per call
    * (`type=received` by default), so both are read and merged; with only the

@@ -20,6 +20,7 @@ export function ShipFromForm({
   save = shipping.setShipFrom,
   nameLabel = "Name on the label",
   savedText = "Saved. Labels will ship from this address.",
+  nested = false,
 }: {
   onSaved?: (address: ShipFromAddress) => void;
   submitLabel?: string;
@@ -27,6 +28,11 @@ export function ShipFromForm({
   save?: (address: ShipFromAddress) => Promise<unknown>;
   nameLabel?: string;
   savedText?: string;
+  /**
+   * Inside another form (the listing form): render without a <form> of its
+   * own, so saving the address never submits the listing.
+   */
+  nested?: boolean;
 }) {
   const current = useApi((signal) => shipping.shipFrom(signal), "ship-from");
   const [draft, setDraft] = useState<ShipFromAddress>();
@@ -40,8 +46,8 @@ export function ShipFromForm({
     setDraft({ ...value, [key]: event.target.value });
   };
 
-  async function submit(event: FormEvent) {
-    event.preventDefault();
+  async function submit(event?: FormEvent) {
+    event?.preventDefault();
     setSaving(true);
     setError(undefined);
     try {
@@ -69,8 +75,9 @@ export function ShipFromForm({
 
   if (current.loading) return <p className="text-sm text-ink-dim">Loading your address…</p>;
 
+  const Wrapper = nested ? "div" : "form";
   return (
-    <form onSubmit={submit} className="space-y-3">
+    <Wrapper {...(nested ? {} : { onSubmit: submit })} className="space-y-3">
       <Field label={nameLabel} value={value.name} onChange={set("name")} autoComplete="name" required />
       <Field label="Street address" value={value.street1} onChange={set("street1")} autoComplete="address-line1" required />
       <Field label="Apartment, suite (optional)" value={value.street2 ?? ""} onChange={set("street2")} autoComplete="address-line2" />
@@ -82,9 +89,13 @@ export function ShipFromForm({
       <Field label="Phone (optional)" value={value.phone ?? ""} onChange={set("phone")} autoComplete="tel" type="tel" hint="Carriers call this if there is a problem with the package." />
       {error ? <Alert>{error}</Alert> : null}
       {saved ? <Alert tone="success">{savedText}</Alert> : null}
-      <Button type="submit" loading={saving}>
+      <Button
+        type={nested ? "button" : "submit"}
+        onClick={nested ? () => void submit() : undefined}
+        loading={saving}
+      >
         {submitLabel}
       </Button>
-    </form>
+    </Wrapper>
   );
 }
