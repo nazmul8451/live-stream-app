@@ -11,6 +11,7 @@ import '../../../../data/services/s3_upload_service.dart';
 import '../../../../data/services/shipping_service.dart';
 import '../../profile/controller/profile_controller.dart';
 import 'package:live_stream_app/core/areis_categories.dart';
+import 'package:live_stream_app/core/app_route.dart';
 import 'package:live_stream_app/global/helper/app_snackbar.dart';
 
 class CreateTradeController extends GetxController {
@@ -118,6 +119,27 @@ class CreateTradeController extends GetxController {
       listingMode.value = args['mode'] as int;
     }
     fetchCategories();
+    loadShipFrom();
+  }
+
+  // ── Ship-from address ──────────────────────────────────────────────────────
+  // Saved once on the account and used for every listing, so buyers and
+  // traders see the real shipping cost before they commit.
+  final Rx<ShipFromAddress?> shipFrom = Rx<ShipFromAddress?>(null);
+  final RxBool shipFromLoading = true.obs;
+
+  Future<void> loadShipFrom() async {
+    shipFromLoading.value = true;
+    final result = await ShippingService.getShipFrom();
+    if (result.ok) shipFrom.value = result.data;
+    shipFromLoading.value = false;
+  }
+
+  /// Opens the address form; when the seller saves, the form closes and the
+  /// new address shows here straight away.
+  Future<void> editShipFrom() async {
+    await Get.toNamed(AppRoute.shipFromAddress, arguments: {'returnOnSave': true});
+    await loadShipFrom();
   }
 
   void setCategory(String val) => selectedCategory.value = val;
@@ -249,6 +271,17 @@ class CreateTradeController extends GetxController {
         colorText: Colors.white,
       );
       return;
+    }
+
+    if (shipFrom.value == null) {
+      showAppSnackbar(
+        "Ship-From Address Required",
+        "Add the address you ship from so buyers and traders see the real shipping cost.",
+        backgroundColor: Colors.red.withValues(alpha: 0.8),
+        colorText: Colors.white,
+      );
+      await editShipFrom();
+      if (shipFrom.value == null) return;
     }
 
     if (isCustomPackage && _customDimensions == null) {

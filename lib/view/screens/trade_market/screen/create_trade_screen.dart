@@ -146,6 +146,11 @@ class CreateTradeScreen extends GetView<CreateTradeController> {
                   _buildPackagePicker(),
                   SizedBox(height: 22.h),
 
+                  // Ship from (saved once for every listing)
+                  _buildLabel("Ship From"),
+                  _buildShipFromRow(),
+                  SizedBox(height: 22.h),
+
                   // Buy Now Section
                   _buildBuyNowSection(),
                   SizedBox(height: 22.h),
@@ -706,6 +711,65 @@ class CreateTradeScreen extends GetView<CreateTradeController> {
         ],
       ),
     );
+  }
+
+  Widget _buildShipFromRow() {
+    return Obx(() {
+      final address = controller.shipFrom.value;
+      final loading = controller.shipFromLoading.value;
+      return InkWell(
+        onTap: loading ? null : controller.editShipFrom,
+        borderRadius: BorderRadius.circular(14.r),
+        child: Container(
+          width: double.infinity,
+          padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: 0.04),
+            borderRadius: BorderRadius.circular(14.r),
+            border: Border.all(
+              color: address == null && !loading
+                  ? const Color(0xFFF59E0B).withValues(alpha: 0.5)
+                  : Colors.white.withValues(alpha: 0.10),
+            ),
+          ),
+          child: Row(
+            children: [
+              Icon(Icons.location_on_outlined, color: const Color(0xFF8B9BFF), size: 20.sp),
+              SizedBox(width: 10.w),
+              Expanded(
+                child: loading
+                    ? Text("Loading your address…",
+                        style: TextStyle(color: Colors.white38, fontSize: 13.sp))
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            address == null ? "Add your address" : address.oneLine,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 13.sp,
+                              fontWeight: FontWeight.w600,
+                              height: 1.3,
+                            ),
+                          ),
+                          SizedBox(height: 2.h),
+                          Text(
+                            address == null
+                                ? "Needed to work out shipping. Saved for all your listings."
+                                : "Used for all your listings. Tap to change.",
+                            style: TextStyle(color: Colors.white38, fontSize: 11.sp),
+                          ),
+                        ],
+                      ),
+              ),
+              Icon(Icons.chevron_right_rounded, color: Colors.white38, size: 20.sp),
+            ],
+          ),
+        ),
+      );
+    });
   }
 
   Widget _buildPackagePicker() {
