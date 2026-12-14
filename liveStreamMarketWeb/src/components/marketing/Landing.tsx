@@ -331,7 +331,7 @@ function HeroArt({ imageUrl }: { imageUrl?: string }) {
   return (
     <div
       aria-hidden
-      className="pointer-events-none absolute right-[-4%] top-5 w-[44%] max-w-[250px] sm:right-2 sm:top-10 sm:w-[38%] sm:max-w-[320px] lg:relative lg:right-auto lg:top-auto lg:mx-auto lg:w-full lg:max-w-[440px]"
+      className="pointer-events-none absolute right-[-4%] top-5 w-[44%] max-w-[250px] [mask-image:linear-gradient(to_right,transparent,black_45%)] sm:right-2 sm:top-10 sm:w-[38%] sm:max-w-[320px] sm:[mask-image:none] lg:relative lg:right-auto lg:top-auto lg:mx-auto lg:w-full lg:max-w-[440px]"
     >
       <div className="absolute inset-[8%] rounded-full bg-[radial-gradient(closest-side,rgba(140,90,255,0.35),transparent)] blur-2xl" />
       {src ? (
