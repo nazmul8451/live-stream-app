@@ -50,6 +50,8 @@ export const endpoints = {
     share: (id: string) => `/products/${id}/share`,
   },
 
+  homeContent: "/home-content",
+
   categories: {
     list: "/category",
     all: "/category?limit=100&type=category",

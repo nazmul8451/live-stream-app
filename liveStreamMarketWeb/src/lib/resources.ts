@@ -167,6 +167,30 @@ export const products = {
   share: (id: string) => api.patch<unknown>(endpoints.products.share(id), {}),
 };
 
+/** Icons the home page can draw; an uploaded picture wins over these. */
+export type HomeIcon =
+  | "fashion" | "jewelry" | "cards" | "electronics" | "sneakers" | "collectibles"
+  | "watch" | "coin" | "gamepad" | "book" | "home" | "sparkle"
+  | "shield" | "bolt" | "people" | "truck" | "star" | "tag";
+
+export type HomeContent = {
+  hero: {
+    titleLine1: string;
+    titleLine2: string;
+    subtitle: string;
+    ctaLabel: string;
+    ctaLink: string;
+    imageUrl?: string;
+  };
+  tiles: { label: string; icon: HomeIcon; imageUrl?: string; categoryId?: string; link?: string; enabled: boolean }[];
+  trust: { icon: HomeIcon; text: string }[];
+};
+
+/** The top of the home page, as the admins last saved it. */
+export const homeContent = {
+  get: (signal?: AbortSignal) => api.get<HomeContent>(endpoints.homeContent, { signal }),
+};
+
 export const categories = {
   async list(signal?: AbortSignal): Promise<Category[]> {
     const payload = await api.withMeta<Category[]>(endpoints.categories.all, {
