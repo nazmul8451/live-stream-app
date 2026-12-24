@@ -38,30 +38,31 @@ const SessionContext = createContext<SessionValue | undefined>(undefined);
  * `signedIn: false` quietly instead of bouncing anyone to a login form.
  */
 export function SessionProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User>();
-  const [loading, setLoading] = useState(true);
-  const [hasToken, setHasToken] = useState(false);
+  // One state, not three: React may apply updates from the first effect after
+  // later ones, and "done loading" without "signed in" sent people who were
+  // signed in to the login page.
+  const [{ user, loading, hasToken }, setState] = useState<{
+    user?: User;
+    loading: boolean;
+    hasToken: boolean;
+  }>({ loading: true, hasToken: false });
 
   const load = useCallback(async () => {
     if (!session.isSignedIn) {
       // The token lives in localStorage, which render cannot read.
-      setUser(undefined);
-      setHasToken(false);
-      setLoading(false);
+      setState({ loading: false, hasToken: false });
       return;
     }
-    setHasToken(true);
+    setState((s) => ({ ...s, hasToken: true }));
     try {
       const me = await api.get<User>(endpoints.user.profile);
-      setUser(me);
+      setState({ user: me, loading: false, hasToken: true });
       if (me?._id) session.save({ userId: me._id });
     } catch {
       // `api` already dropped the session if the token was unusable. Anything
       // else — offline, a 500 — leaves the token alone and the person stays
       // signed in; the next page will try again.
-      setUser(undefined);
-    } finally {
-      setLoading(false);
+      setState({ loading: false, hasToken: session.isSignedIn });
     }
   }, []);
 
@@ -76,8 +77,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(() => {
     auth.signOut();
-    setUser(undefined);
-    setHasToken(false);
+    setState({ loading: false, hasToken: false });
   }, []);
 
   const value = useMemo<SessionValue>(

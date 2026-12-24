@@ -170,6 +170,13 @@ export function SpinDialog({
 }
 
 /** Confirms, then draws a random signed-in viewer for one of the host's items. */
+const GIVEAWAY_TIMES = [
+  { seconds: 60, label: "1 min" },
+  { seconds: 120, label: "2 min" },
+  { seconds: 180, label: "3 min" },
+  { seconds: 300, label: "5 min" },
+];
+
 export function GiveawayDialog({
   streamId,
   product,
@@ -181,25 +188,20 @@ export function GiveawayDialog({
   onClose: () => void;
   onDone: (productId: string) => void;
 }) {
+  const [seconds, setSeconds] = useState(120);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string>();
-  const [winner, setWinner] = useState<{ name: string; eligible: number }>();
   const image = mediaUrl(product.images?.[0]);
 
-  async function run() {
+  async function start() {
     setPending(true);
     setError(undefined);
     try {
-      const res = await streams.runGiveaway(streamId, {
-        itemTitle: product.title,
-        productId: product._id,
-        itemImage: product.images?.[0],
-      });
-      setWinner({ name: res.winner?.name ?? "A viewer", eligible: res.eligibleViewers ?? 0 });
+      await streams.startGiveaway(streamId, { productId: product._id, durationSeconds: seconds });
       onDone(product._id);
+      onClose();
     } catch (failure) {
       setError(errorMessage(failure));
-    } finally {
       setPending(false);
     }
   }
@@ -208,21 +210,17 @@ export function GiveawayDialog({
     <Dialog
       open
       onClose={onClose}
-      title={winner ? "We have a winner" : "Run a giveaway"}
-      description={winner ? undefined : "A random signed-in viewer who is watching now wins it. They pay nothing, and you ship it like a sale."}
+      title="Start a giveaway"
+      description="Viewers press Join while it is open. When the time is up, one of them wins it for free, and you ship it like a sale."
       footer={
-        winner ? (
-          <Button onClick={onClose}>Done</Button>
-        ) : (
-          <>
-            <Button variant="ghost" onClick={onClose}>
-              Cancel
-            </Button>
-            <Button loading={pending} onClick={() => void run()}>
-              Draw a winner
-            </Button>
-          </>
-        )
+        <>
+          <Button variant="ghost" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button loading={pending} onClick={() => void start()}>
+            Start giveaway
+          </Button>
+        </>
       }
     >
       <div className="space-y-4">
@@ -235,14 +233,17 @@ export function GiveawayDialog({
           </span>
           <p className="min-w-0 text-sm font-medium text-ink">{product.title}</p>
         </div>
-        {winner ? (
-          <Alert tone="success">
-            <span className="block text-base font-semibold">{winner.name} won it</span>
-            <span className="block pt-0.5 text-xs opacity-90">
-              Drawn from {winner.eligible} {winner.eligible === 1 ? "viewer" : "viewers"}. It is in your sold items to ship.
-            </span>
-          </Alert>
-        ) : null}
+        <div role="radiogroup" aria-label="Time to join" className="grid grid-cols-4 gap-2">
+          {GIVEAWAY_TIMES.map((choice) => (
+            <Choice
+              key={choice.seconds}
+              on={seconds === choice.seconds}
+              onClick={() => setSeconds(choice.seconds)}
+              title={choice.label}
+              hint="to join"
+            />
+          ))}
+        </div>
         {error ? <Alert>{error}</Alert> : null}
       </div>
     </Dialog>

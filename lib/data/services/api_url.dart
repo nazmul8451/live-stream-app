@@ -119,6 +119,8 @@ class ApiUrl {
   static String streamSales(String streamId) => "/auctions/stream/$streamId/sales";
   static String streamSummary(String streamId) => "/auctions/stream/$streamId/summary";
   static String runStreamGiveawayItem(String streamId) => "/auctions/stream/$streamId/giveaway-item";
+  static String streamGiveaway(String streamId) => "/auctions/stream/$streamId/giveaway";
+  static String lotShipping(String productId) => "/auctions/shipping/estimate/$productId";
   static const String quickStartAuction = "/auctions/item/quick-start";
   static const String addAuctionItem = "/auctions/item";
   static const String placeBid = "/auctions/bid";

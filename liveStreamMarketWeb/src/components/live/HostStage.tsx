@@ -33,6 +33,7 @@ export function HostStage({ channelName, className }: { channelName: string; cla
   const [cameraIndex, setCameraIndex] = useState(0);
   /** No usable camera: the show goes out as audio, with this note on screen. */
   const [audioOnly, setAudioOnly] = useState(false);
+  const [reconnecting, setReconnecting] = useState(false);
 
   useEffect(() => {
     if (!channelName) return;
@@ -74,9 +75,44 @@ export function HostStage({ channelName, className }: { channelName: string; cla
         const client = AgoraRTC.createClient({ mode: "live", codec: "vp8" });
         clientRef.current = client;
         await client.setClientRole("host");
+        client.on("connection-state-change", (state) => {
+          if (!cancelled) setReconnecting(state === "RECONNECTING");
+        });
+        const published = cam ? [mic, cam] : [mic];
+
+        // Tokens last two hours; a fresh one keeps a longer show on air.
+        const rejoin = async () => {
+          try {
+            const fresh = await streams.token(channelName, "publisher");
+            if (cancelled) return;
+            await client.leave();
+            await client.join(appId, fresh?.channelName || channelName, fresh?.token || null, null);
+            await client.publish(published);
+          } catch {
+            if (!cancelled) {
+              setStatus("error");
+              setMessage("The video was interrupted. Reload the page to go back on air.");
+            }
+          }
+        };
+        const renew = async () => {
+          try {
+            const fresh = await streams.token(channelName, "publisher");
+            if (!cancelled && fresh?.token) await client.renewToken(fresh.token);
+          } catch {
+            // Tried again when the old token runs out.
+          }
+        };
+        client.on("token-privilege-will-expire", () => void renew());
+        client.on("token-privilege-did-expire", () => void rejoin());
+        // A second, light copy of the video for viewers on weak networks.
+        if (cam) {
+          client.setLowStreamParameter({ width: 640, height: 360, framerate: 15, bitrate: 400 });
+          await client.enableDualStream().catch(() => {});
+        }
         await client.join(appId, credentials?.channelName || channelName, credentials?.token || null, null);
         if (cancelled) return;
-        await client.publish(cam ? [mic, cam] : [mic]);
+        await client.publish(published);
         if (cancelled) return;
         setStatus("live");
 
@@ -164,6 +200,12 @@ export function HostStage({ channelName, className }: { channelName: string; cla
           <p className="text-sm font-medium text-white">On air with audio only</p>
           <p className="max-w-xs text-xs leading-relaxed text-white/60">No camera was found, so viewers hear you and see this screen. Connect a camera and reload to add video.</p>
         </div>
+      ) : null}
+
+      {reconnecting && status === "live" ? (
+        <p role="status" className="absolute inset-x-0 top-16 z-10 mx-auto w-fit rounded-full bg-black/75 px-3 py-1.5 text-xs font-medium text-white">
+          Reconnecting. Keep this page open.
+        </p>
       ) : null}
 
       {!camOn && !audioOnly && status === "live" ? (

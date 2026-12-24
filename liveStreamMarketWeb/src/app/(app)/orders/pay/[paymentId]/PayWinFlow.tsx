@@ -109,6 +109,8 @@ function PayForm({ win }: { win: UnpaidWin }) {
   const [address, setAddress] = useState<WinShippingAddress>(() => initialAddress(user));
   const [errors, setErrors] = useState<Partial<Record<keyof WinShippingAddress, string>>>({});
   const [intent, setIntent] = useState<PaymentIntentInfo>();
+  /** Known once the address is in: shipping is priced to it. */
+  const [shipping, setShipping] = useState<number>();
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState<string>();
 
@@ -140,6 +142,7 @@ function PayForm({ win }: { win: UnpaidWin }) {
       } catch {
         // Remembering the address is a convenience only.
       }
+      setShipping(result.shippingAmount);
       setIntent({
         clientSecret: result.clientSecret,
         paymentIntentId: result.paymentIntentId,
@@ -170,6 +173,7 @@ function PayForm({ win }: { win: UnpaidWin }) {
   const image = mediaUrl(win.productImage);
   const left = timeLeft(win.expiresAt);
   const locked = Boolean(intent);
+  const total = win.amount + (locked ? shipping ?? 0 : 0);
 
   return (
     <Container className="pb-16">
@@ -209,11 +213,11 @@ function PayForm({ win }: { win: UnpaidWin }) {
                   Edit address
                 </button>
               </div>
-              <StripePayment intent={intent} total={win.amount} onPaid={onPaid} />
+              <StripePayment intent={intent} total={total} onPaid={onPaid} />
             </Card>
           ) : (
             <Button size="lg" block loading={starting} onClick={start}>
-              Continue to payment · {formatMoney(win.amount)}
+              Continue to payment
             </Button>
           )}
         </div>
@@ -240,9 +244,15 @@ function PayForm({ win }: { win: UnpaidWin }) {
               <dt className="text-ink-muted">Winning bid</dt>
               <dd className="font-medium text-ink">{formatMoney(win.amount)}</dd>
             </div>
+            <div className="flex items-baseline justify-between gap-4">
+              <dt className="text-ink-muted">Shipping (USPS)</dt>
+              <dd className="font-medium text-ink">
+                {locked && shipping !== undefined ? (shipping > 0 ? formatMoney(shipping) : "Already paid") : "Added after your address"}
+              </dd>
+            </div>
             <div className="flex items-baseline justify-between border-t border-hairline pt-3">
               <dt className="text-sm font-semibold text-ink">Total</dt>
-              <dd className="text-xl font-semibold text-ink">{formatMoney(win.amount)}</dd>
+              <dd className="text-xl font-semibold text-ink">{formatMoney(total)}</dd>
             </div>
           </dl>
           <p className="text-xs text-ink-dim">

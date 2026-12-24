@@ -10,6 +10,16 @@ import type { Product } from "@/lib/types";
 
 const CONDITIONS = ["Mint", "Near Mint", "Excellent", "Good", "Fair"] as const;
 
+/** Same sizes as the app and the server (shipping.constants.ts). */
+export const PACKAGES = [
+  { id: "plain_envelope", label: "Plain envelope · 6 × 4 × 0.25 in" },
+  { id: "small_bubble_mailer", label: "Small bubble mailer · 7.25 × 6 × 0.5 in" },
+  { id: "large_bubble_mailer", label: "Large bubble mailer · 10.5 × 6.5 × 1 in" },
+  { id: "small_box", label: "Small box · 8.6 × 5.4 × 1.6 in" },
+  { id: "medium_box", label: "Medium box · 11 × 8.5 × 5.5 in" },
+  { id: "large_box", label: "Large box · 12 × 12 × 6 in" },
+] as const;
+
 const control = cn(
   "h-11 w-full rounded-[10px] border border-hairline bg-surface px-3 text-sm text-ink placeholder:text-ink-dim",
   "focus-visible:border-accent/60 focus-visible:outline-none",
@@ -35,6 +45,8 @@ export function NewLiveItemForm({
   const cats = useApi((signal) => categoriesApi.list(signal), "live-item-categories");
   const [title, setTitle] = useState("");
   const [price, setPrice] = useState("1");
+  const [ounces, setOunces] = useState("");
+  const [packageType, setPackageType] = useState<string>("small_bubble_mailer");
   const [category, setCategory] = useState("");
   const [condition, setCondition] = useState<string>("Near Mint");
   const [giveaway, setGiveaway] = useState(false);
@@ -63,6 +75,8 @@ export function NewLiveItemForm({
     const amount = giveaway ? 0 : Number.parseFloat(price);
     if (name.length < 3) return setError("Give the item a name of at least 3 characters.");
     if (!giveaway && (!Number.isFinite(amount) || amount < 0)) return setError("Enter a starting price of $0 or more.");
+    const weight = Number.parseFloat(ounces);
+    if (!Number.isFinite(weight) || weight <= 0) return setError("Enter the packed weight in ounces, so shipping can be priced.");
     if (!categoryId) return setError("Pick a category.");
     setError(undefined);
     onPendingChange(true);
@@ -76,6 +90,8 @@ export function NewLiveItemForm({
         condition,
         images,
         isGiveaway: giveaway,
+        shippingWeight: Math.round((weight / 16) * 1000) / 1000,
+        packageType,
       });
       if (!product?._id) throw new Error("The item was not added. Try again.");
       onCreated(product, giveaway);
@@ -182,6 +198,32 @@ export function NewLiveItemForm({
         </label>
       </div>
 
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="block space-y-1.5">
+          <span className="text-[13px] font-medium text-ink-muted">Packed weight (oz)</span>
+          <input
+            type="number"
+            min="0"
+            step="any"
+            inputMode="decimal"
+            value={ounces}
+            onChange={(event) => setOunces(event.target.value)}
+            placeholder="e.g. 4"
+            className={control}
+          />
+        </label>
+        <label className="block space-y-1.5">
+          <span className="text-[13px] font-medium text-ink-muted">Package</span>
+          <select value={packageType} onChange={(event) => setPackageType(event.target.value)} className={control}>
+            {PACKAGES.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.label}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+
       <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-hairline px-4 py-3">
         <input
           type="checkbox"
@@ -191,7 +233,7 @@ export function NewLiveItemForm({
         />
         <span>
           <span className="block text-sm font-medium text-ink">This is a giveaway</span>
-          <span className="block text-xs text-ink-dim">Free to a random viewer instead of auctioned. You can draw the winner right after.</span>
+          <span className="block text-xs text-ink-dim">Free to one of the viewers who join, instead of auctioned. You start it on the next step.</span>
         </span>
       </label>
 

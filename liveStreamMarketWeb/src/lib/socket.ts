@@ -70,19 +70,72 @@ export function onAny(
   };
 }
 
-/** The room every live-show screen joins, and the counterpart that leaves. */
-export function joinStream(streamId: string): void {
+/** Re-joins a show's room after the connection drops and comes back. */
+let rejoin: { streamId: string; connection: Socket; handler: () => void } | undefined;
+
+function stopRejoining(): void {
+  if (rejoin) rejoin.connection.off("connect", rejoin.handler);
+  rejoin = undefined;
+}
+
+/**
+ * The room every live-show screen joins, and the counterpart that leaves.
+ *
+ * The server forgets the room when a connection drops, so every new
+ * connection joins again; without that, bids and chat silently stop, and a
+ * host's show is ended after 90 seconds. `onReconnect` runs after a re-join,
+ * to load what was missed.
+ */
+export function joinStream(streamId: string, onReconnect?: () => void): void {
   const connection = getSocket();
   const userId = session.userId || undefined;
-  connection.emit("join chat", streamId);
-  connection.emit("join-stream", { streamId, userId });
+  const join = () => {
+    connection.emit("join chat", streamId);
+    connection.emit("join-stream", { streamId, userId });
+  };
+  stopRejoining();
+  // Emits made before the first connection are sent once it opens.
+  let first = !connection.connected;
+  const handler = () => {
+    if (first) {
+      first = false;
+      return;
+    }
+    join();
+    onReconnect?.();
+  };
+  connection.on("connect", handler);
+  rejoin = { streamId, connection, handler };
+  join();
 }
 
 export function leaveStream(streamId: string): void {
+  if (rejoin?.streamId === streamId) stopRejoining();
   const connection = getSocket();
   const userId = session.userId || undefined;
   connection.emit("leave-stream", { streamId, userId });
   connection.emit("leave chat", streamId);
+}
+
+/** Reports when the connection drops for more than a moment, and when it is back. */
+export function onConnectionChange(handler: (online: boolean) => void): () => void {
+  const connection = getSocket();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const up = () => {
+    clearTimeout(timer);
+    handler(true);
+  };
+  const down = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => handler(false), 3000);
+  };
+  connection.on("connect", up);
+  connection.on("disconnect", down);
+  return () => {
+    clearTimeout(timer);
+    connection.off("connect", up);
+    connection.off("disconnect", down);
+  };
 }
 
 export const STREAM_EVENTS = {
@@ -102,6 +155,9 @@ export const STREAM_EVENTS = {
   chatError: ["stream-chat-error"],
   likeState: ["stream-like-state"],
   tip: ["stream-tip"],
+  giveawayStarted: ["giveaway-started"],
+  giveawayEntries: ["giveaway-entries"],
+  giveawayEnded: ["giveaway-ended"],
   giveawayWinner: ["giveaway-winner"],
   giveawayWon: ["giveaway-won"],
   spinResult: ["spin-wheel:result"],

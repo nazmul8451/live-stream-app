@@ -10,6 +10,7 @@ import 'package:flutter_dotenv/flutter_dotenv.dart';
 import '../../../../data/helpers/shared_prefe.dart';
 import '../../../../data/services/api_client.dart';
 import '../../../../data/services/api_url.dart';
+import '../../../../data/services/shipping_service.dart';
 import '../../../../data/services/socket_service.dart';
 import '../../../../data/services/live_stream_service_bridge.dart';
 import '../../../../core/app_route.dart';
@@ -124,6 +125,15 @@ class AgoraLiveController extends GetxController with WidgetsBindingObserver {
   // Audio mute & network status for viewer
   final RxBool isAudioMuted = false.obs;
   final RxBool isNetworkWeak = false.obs;
+  int _weakReports = 0;
+  int _goodReports = 0;
+  /// The video link dropped and is being restored.
+  final RxBool isVideoReconnecting = false.obs;
+  /// Bids, chat and timers have been cut off for a few seconds.
+  final RxBool isRealtimeOffline = false.obs;
+  Worker? _socketWorker;
+  Timer? _offlineTimer;
+  bool _rejoiningChannel = false;
 
   // Auction / product
   final RxString auctionItemId = "".obs;
@@ -150,6 +160,8 @@ class AgoraLiveController extends GetxController with WidgetsBindingObserver {
   /// True once the server has confirmed this viewer won (auction-won event).
   /// Until then the viewer sees "confirming", never a payment prompt.
   final RxBool winConfirmed = false.obs;
+  /// What was charged to the winner's saved card (bid + shipping); 0 if they still have to pay.
+  final RxDouble winAutoPaidTotal = 0.0.obs;
   /// The server never confirmed the win (e.g. the host can't take payments).
   final RxBool winConfirmFailed = false.obs;
   Timer? _winConfirmTimer;
@@ -166,6 +178,12 @@ class AgoraLiveController extends GetxController with WidgetsBindingObserver {
   final RxDouble outbidAmount = 0.0.obs;
   final RxBool isMyBidHighest = false.obs;
   Timer? _countdownTimer;
+  /// When the running lot closes, on this phone's clock.
+  DateTime? _auctionDeadline;
+  DateTime? _lastServerClockSync;
+  /// True while a countdown is running. An item can be on screen without one,
+  /// and then no time is shown instead of a frozen 01:00.
+  final RxBool hasAuctionClock = false.obs;
 
   // Live Sales Tracking (Update 4)
   final RxList<dynamic> streamSalesList = <dynamic>[].obs;
@@ -323,6 +341,17 @@ class AgoraLiveController extends GetxController with WidgetsBindingObserver {
   final RxString giveawayPrizeName = "".obs;
   final RxDouble giveawayDegreeIndex = 0.0.obs;
 
+  // Timed giveaway: the host starts it, viewers join, the server draws.
+  final RxMap<String, dynamic> giveaway = <String, dynamic>{}.obs;
+  final RxInt giveawayEntries = 0.obs;
+  final RxInt giveawaySecondsLeft = 0.obs;
+  final RxBool giveawayEntered = false.obs;
+  final RxBool giveawayBusy = false.obs;
+  Timer? _giveawayTimer;
+
+  /// USPS price to this viewer for the item on screen. Null when unknown.
+  final Rxn<double> lotShipping = Rxn<double>();
+
   // Tipping System (Feature 5)
   final RxBool showTipBanner = false.obs;
   final RxMap<String, dynamic> latestTip = <String, dynamic>{}.obs;
@@ -453,6 +482,14 @@ class AgoraLiveController extends GetxController with WidgetsBindingObserver {
     });
     // One live session at a time: PiP on Home only while it is active.
     ever<bool>(isLive, (live) => LiveStreamServiceBridge.setAutoPiP(live));
+    ever<String>(currentProductId, _loadLotShipping);
+    // A new lot starts clean: the last win must not count for this one.
+    ever<String>(auctionItemId, (_) {
+      winConfirmed.value = false;
+      winAutoPaidTotal.value = 0.0;
+      winningPaymentId.value = '';
+      winningCheckoutUrl.value = '';
+    });
   }
   // ─────────────────────────────────────────────
   //  FETCH LIVE STREAMS (Discover page)
@@ -486,6 +523,7 @@ class AgoraLiveController extends GetxController with WidgetsBindingObserver {
     _joinedSocketStreamId = streamId.value;
     try {
       final socketService = Get.find<SocketService>();
+      _socketWorker ??= ever<bool>(socketService.isConnected, _onSocketConnection);
       socketService.initSocket();
       socketService.joinChat(streamId.value);
       
@@ -517,7 +555,11 @@ class AgoraLiveController extends GetxController with WidgetsBindingObserver {
       socketService.on('spin-prize-attached', _handleSpinPrizeAttachedEvent);
       socketService.on('spin-result', _handleSpinResultEvent);
       socketService.on('spin_result', _handleSpinResultEvent);
-      socketService.on('giveaway-winner', _handleSpinResultEvent);
+      socketService.on('giveaway-winner', _handleGiveawayWinnerEvent);
+      socketService.on('giveaway-started', _handleGiveawayStartedEvent);
+      socketService.on('giveaway-entries', _handleGiveawayEntriesEvent);
+      socketService.on('giveaway-ended', _handleGiveawayEndedEvent);
+      socketService.on('giveaway-won', _handleGiveawayWonEvent);
       socketService.on('stream-tip', _handleStreamTipEvent);
       socketService.on('messageReceived', _handleSocketMessage);
       socketService.on('newMessage', _handleSocketMessage);
@@ -531,9 +573,37 @@ class AgoraLiveController extends GetxController with WidgetsBindingObserver {
       socketService.on('stream_ended', _handleStreamEndedEvent);
       
       debugPrint("🔌 [AgoraLiveSocket] Joined stream room: ${streamId.value}");
+      fetchCurrentGiveaway();
     } catch (e) {
       debugPrint("❌ [AgoraLiveSocket] Setup error: $e");
     }
+  }
+
+  /// The server forgets which show a phone is in when its connection drops, so
+  /// every new connection has to join again. Without this a viewer stops
+  /// getting bids, and the server ends a host's show after 90 seconds.
+  void _onSocketConnection(bool connected) {
+    _offlineTimer?.cancel();
+    final sId = _joinedSocketStreamId;
+    if (sId.isEmpty) return;
+    if (!connected) {
+      // Short drops are normal; only mention ones people would notice.
+      _offlineTimer = Timer(const Duration(seconds: 3), () => isRealtimeOffline.value = true);
+      return;
+    }
+    isRealtimeOffline.value = false;
+    Get.find<SocketService>().emitEvent('join-stream', {
+      "streamId": sId,
+      "userId": SharePrefsHelper.getString(SharePrefsHelper.userIdKey),
+    });
+    resyncLiveRoom();
+  }
+
+  /// Loads what may have been missed while disconnected: the running lot with
+  /// its price and time, and any open giveaway.
+  Future<void> resyncLiveRoom() async {
+    if (streamId.value.isEmpty || !isLive.value) return;
+    await Future.wait([fetchActiveAuctionItemForStream(), fetchCurrentGiveaway()]);
   }
 
   void _handleAuctionItemStartedEvent(dynamic data) {
@@ -542,6 +612,7 @@ class AgoraLiveController extends GetxController with WidgetsBindingObserver {
       Map<String, dynamic> itemMap = (data is String)
           ? Map<String, dynamic>.from(jsonDecode(data))
           : Map<String, dynamic>.from(data as Map);
+      final serverNow = itemMap['serverNow'];
       if (itemMap.containsKey('auctionItem') && itemMap['auctionItem'] is Map) {
         itemMap = Map<String, dynamic>.from(itemMap['auctionItem']);
       } else if (itemMap.containsKey('data') && itemMap['data'] is Map) {
@@ -593,16 +664,13 @@ class AgoraLiveController extends GetxController with WidgetsBindingObserver {
       isMyBidHighest.value = false;
       outbidAmount.value = 0.0;
 
-      int remainingSeconds = 60;
       final endsAtStr = itemMap['endsAt']?.toString();
-      if (endsAtStr != null && endsAtStr.isNotEmpty) {
-        try {
-          final endsAtDt = DateTime.parse(endsAtStr).toLocal();
-          final diff = endsAtDt.difference(DateTime.now()).inSeconds;
-          if (diff > 0) remainingSeconds = diff;
-        } catch (_) {}
-      } else if (itemMap['timerDuration'] != null) {
-        remainingSeconds = int.tryParse(itemMap['timerDuration'].toString()) ?? 60;
+      final lotSeconds = int.tryParse(itemMap['timerDuration']?.toString() ?? '') ?? 0;
+      int remainingSeconds = _secondsLeft(itemMap, serverNow: serverNow) ?? 0;
+      // The lot has only just started, so a value outside its own length means
+      // this phone's clock is wrong.
+      if (remainingSeconds <= 0 || (lotSeconds > 0 && remainingSeconds > lotSeconds)) {
+        remainingSeconds = lotSeconds > 0 ? lotSeconds : 60;
       }
 
       startCountdown(remainingSeconds);
@@ -635,6 +703,7 @@ class AgoraLiveController extends GetxController with WidgetsBindingObserver {
     if (data == null) return;
     try {
       Map<String, dynamic> bMap = (data is String) ? Map<String, dynamic>.from(jsonDecode(data)) : Map<String, dynamic>.from(data as Map);
+      final serverNow = bMap['serverNow'];
       if (bMap.containsKey('data') && bMap['data'] is Map) {
         bMap = Map<String, dynamic>.from(bMap['data']);
       }
@@ -686,21 +755,20 @@ class AgoraLiveController extends GetxController with WidgetsBindingObserver {
             }
           }
 
-          final endsAtStr = bMap['endsAt']?.toString();
-          if (endsAtStr != null && endsAtStr.isNotEmpty) {
-            try {
-              final endsAtDt = DateTime.parse(endsAtStr).toLocal();
-              final diff = endsAtDt.difference(DateTime.now()).inSeconds;
-              if (diff > 0 && diff > bidTimer.value) {
-                bidTimer.value = diff;
-              }
-            } catch (_) {}
+          final secondsLeft = _secondsLeft(bMap, serverNow: serverNow);
+          final hasServerClock = secondsLeft != null && (serverNow ?? bMap['serverNow']) != null;
+          if (secondsLeft != null && secondsLeft > 0) {
+            if (hasServerClock) {
+              _syncAuctionClock(secondsLeft);
+            } else if (secondsLeft > bidTimer.value) {
+              _setAuctionDeadline(secondsLeft);
+            }
           }
 
           if (isSuddenDeath.value && bidTimer.value <= 5) {
             bidTimer.value = 0;
             _handleAuctionTimeout();
-          } else if (isAutoExtend.value && bidTimer.value <= 10) {
+          } else if (!hasServerClock && isAutoExtend.value && bidTimer.value <= 10) {
             extendTimerLocal();
           }
 
@@ -746,6 +814,21 @@ class AgoraLiveController extends GetxController with WidgetsBindingObserver {
     if (data is Map) {
       // The server only sends this to the real winner, after it created the
       // checkout (or charged a saved card).
+      final wonId = data['auctionItemId']?.toString() ?? '';
+      if (wonId.isNotEmpty && auctionItemId.value.isNotEmpty && wonId != auctionItemId.value) {
+        // The next lot is already on screen, so don't mark that one as won.
+        showAppSnackbar(
+          "You won ${data['productTitle'] ?? 'the last item'}! 🏆",
+          data['isAutoPaid'] == true
+              ? "Your saved card was charged. The order is in Purchases."
+              : "Open Purchases to pay for it.",
+          backgroundColor: const Color(0xFF22C55E),
+          colorText: Colors.white,
+          duration: const Duration(seconds: 6),
+          snackPosition: SnackPosition.TOP,
+        );
+        return;
+      }
       _winConfirmTimer?.cancel();
       winConfirmed.value = true;
       winConfirmFailed.value = false;
@@ -756,6 +839,9 @@ class AgoraLiveController extends GetxController with WidgetsBindingObserver {
         winningCheckoutUrl.value = rawUrl;
       }
       winningPaymentId.value = data['paymentId']?.toString() ?? '';
+      winAutoPaidTotal.value = data['isAutoPaid'] == true
+          ? (double.tryParse((data['totalAmount'] ?? data['winningBid'])?.toString() ?? '') ?? 0.0)
+          : 0.0;
       final winningBid = double.tryParse(data['winningBid']?.toString() ?? '0') ?? currentBidPrice.value;
       if (winningBid > 0) currentBidPrice.value = winningBid;
       showWinnerOverlay.value = true;
@@ -904,6 +990,180 @@ class AgoraLiveController extends GetxController with WidgetsBindingObserver {
     }
   }
 
+  // ─── TIMED GIVEAWAY ───────────────────────────────────────────────────
+
+  Map<String, dynamic>? _eventMap(dynamic data) {
+    try {
+      final raw = data is String ? jsonDecode(data) : data;
+      return raw is Map ? Map<String, dynamic>.from(raw) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  void _showGiveaway(Map<String, dynamic> g) {
+    final sId = g['streamId']?.toString() ?? '';
+    if (sId.isNotEmpty && sId != streamId.value) return;
+    final left = _secondsLeft(g) ?? 0;
+    if (left <= 0) return _clearGiveaway();
+
+    giveawayEntries.value = int.tryParse(g['entries']?.toString() ?? '') ?? 0;
+    giveawayEntered.value = g['entered'] == true;
+    giveawaySecondsLeft.value = left;
+    giveaway.assignAll(g);
+
+    final deadline = DateTime.now().add(Duration(seconds: left));
+    _giveawayTimer?.cancel();
+    _giveawayTimer = Timer.periodic(const Duration(milliseconds: 500), (timer) {
+      final ms = deadline.difference(DateTime.now()).inMilliseconds;
+      giveawaySecondsLeft.value = ms > 0 ? (ms / 1000).ceil() : 0;
+      // The server announces the result right after 00:00. If that message
+      // is missed, don't leave a dead card on screen.
+      if (ms < -15000) _clearGiveaway();
+    });
+  }
+
+  void _clearGiveaway() {
+    _giveawayTimer?.cancel();
+    _giveawayTimer = null;
+    giveaway.clear();
+    giveawayEntries.value = 0;
+    giveawaySecondsLeft.value = 0;
+    giveawayEntered.value = false;
+    giveawayBusy.value = false;
+  }
+
+  void _handleGiveawayStartedEvent(dynamic data) {
+    final g = _eventMap(data);
+    if (g == null || g['giveawayId'] == giveaway['giveawayId']) return;
+    _showGiveaway(g);
+  }
+
+  void _handleGiveawayEntriesEvent(dynamic data) {
+    final g = _eventMap(data);
+    if (g == null || g['giveawayId'] != giveaway['giveawayId']) return;
+    final entries = int.tryParse(g['entries']?.toString() ?? '') ?? 0;
+    if (entries > giveawayEntries.value) giveawayEntries.value = entries;
+  }
+
+  void _handleGiveawayEndedEvent(dynamic data) {
+    final g = _eventMap(data);
+    if (g == null || g['giveawayId'] != giveaway['giveawayId']) return;
+    _clearGiveaway();
+    _showLiveToast(
+      "Giveaway ended",
+      g['reason'] == 'no_entries' ? "Nobody joined this one." : "The host cancelled this giveaway.",
+    );
+  }
+
+  void _handleGiveawayWinnerEvent(dynamic data) {
+    _clearGiveaway();
+    _handleSpinResultEvent(data);
+  }
+
+  /// Sent only to the winner.
+  void _handleGiveawayWonEvent(dynamic data) {
+    final g = _eventMap(data);
+    if (g == null) return;
+    showAppSnackbar(
+      "You won the giveaway! 🎁",
+      g['needsAddress'] == true
+          ? "Open Purchases and add your delivery address so the seller can ship it."
+          : "It's free and ships to your saved address.",
+      backgroundColor: const Color(0xFF22C55E),
+      colorText: Colors.white,
+      duration: const Duration(seconds: 8),
+      snackPosition: SnackPosition.TOP,
+    );
+  }
+
+  /// Shows a giveaway that was already open when this person came in.
+  Future<void> fetchCurrentGiveaway() async {
+    final sId = streamId.value;
+    if (sId.isEmpty) return;
+    try {
+      final res = await _apiClient.getData("${ApiUrl.streamGiveaway(sId)}/current");
+      if (res.statusCode != 200 || sId != streamId.value) return;
+      final data = jsonDecode(res.body)['data'];
+      if (data is Map) _showGiveaway(Map<String, dynamic>.from(data));
+    } catch (e) {
+      debugPrint("⚠️ [AgoraLiveController] fetchCurrentGiveaway error: $e");
+    }
+  }
+
+  Future<Map<String, dynamic>?> _postGiveaway(String action, Map<String, dynamic> body, String failTitle) async {
+    if (streamId.value.isEmpty || giveawayBusy.value) return null;
+    giveawayBusy.value = true;
+    try {
+      final res = await _apiClient.postData("${ApiUrl.streamGiveaway(streamId.value)}/$action", body);
+      if (res.statusCode == 200 || res.statusCode == 201) {
+        final data = jsonDecode(res.body)['data'];
+        return data is Map ? Map<String, dynamic>.from(data) : <String, dynamic>{};
+      }
+      _showLiveToast(failTitle, _serverMessage(res.body, "Please try again."), isError: true);
+    } catch (e) {
+      debugPrint("❌ [AgoraLiveController] giveaway $action error: $e");
+      _showLiveToast(failTitle, "Network problem — please try again.", isError: true);
+    } finally {
+      giveawayBusy.value = false;
+    }
+    return null;
+  }
+
+  /// Host: opens a giveaway for [seconds]. Viewers can join until it ends.
+  Future<bool> startGiveaway({required String productId, required int seconds}) async {
+    final g = await _postGiveaway('start', {"productId": productId, "durationSeconds": seconds}, "Giveaway not started");
+    if (g == null) return false;
+    if (g['giveawayId'] != giveaway['giveawayId']) _showGiveaway(g);
+    return true;
+  }
+
+  Future<void> joinGiveaway() async {
+    final id = giveaway['giveawayId']?.toString() ?? '';
+    if (id.isEmpty || giveawayEntered.value) return;
+    final g = await _postGiveaway('$id/join', {}, "Couldn't join");
+    if (g == null || giveaway['giveawayId'] != id) return;
+    giveawayEntered.value = true;
+    final entries = int.tryParse(g['entries']?.toString() ?? '') ?? 0;
+    if (entries > giveawayEntries.value) giveawayEntries.value = entries;
+  }
+
+  /// Host: picks the winner now. The result comes back on the socket.
+  Future<void> drawGiveawayNow() async {
+    final id = giveaway['giveawayId']?.toString() ?? '';
+    if (id.isNotEmpty) await _postGiveaway('$id/draw', {}, "Couldn't draw a winner");
+  }
+
+  Future<void> cancelGiveaway() async {
+    final id = giveaway['giveawayId']?.toString() ?? '';
+    if (id.isEmpty) return;
+    final g = await _postGiveaway('$id/cancel', {}, "Couldn't cancel");
+    if (g != null) _clearGiveaway();
+  }
+
+  // ─── SHIPPING PRICE ON THE LOT ────────────────────────────────────────
+
+  Future<void> _loadLotShipping(String productId) async {
+    lotShipping.value = null;
+    if (productId.isEmpty || isHost.value || SharePrefsHelper.isGuest) return;
+    if (SharePrefsHelper.getString(SharePrefsHelper.accessTokenKey).isEmpty) return;
+    try {
+      final res = await _apiClient.getData(ApiUrl.lotShipping(productId));
+      if (res.statusCode != 200 || currentProductId.value != productId) return;
+      final amount = jsonDecode(res.body)['data']?['amount'];
+      if (amount is num) lotShipping.value = amount.toDouble();
+    } catch (e) {
+      debugPrint("⚠️ [AgoraLiveController] lot shipping error: $e");
+    }
+  }
+
+  /// "+ $4.47 shipping", or "+ shipping" until the price is known.
+  String get lotShippingLabel {
+    if (currentProductIsGiveaway.value) return 'Free';
+    final amount = lotShipping.value;
+    return amount == null ? '+ shipping' : '+ \$${amount.toStringAsFixed(2)} shipping';
+  }
+
   void _handleStreamInventoryAddedEvent(dynamic data) {
     if (data == null) return;
     try {
@@ -1019,6 +1279,9 @@ class AgoraLiveController extends GetxController with WidgetsBindingObserver {
   void _cleanupSocket() {
     final leavingId = _joinedSocketStreamId.isNotEmpty ? _joinedSocketStreamId : streamId.value;
     _joinedSocketStreamId = '';
+    _offlineTimer?.cancel();
+    isRealtimeOffline.value = false;
+    isVideoReconnecting.value = false;
     try {
       final socketService = Get.find<SocketService>();
       final currentUserId = SharePrefsHelper.getString(SharePrefsHelper.userIdKey);
@@ -1049,7 +1312,11 @@ class AgoraLiveController extends GetxController with WidgetsBindingObserver {
       socketService.off('spin-prize-attached', _handleSpinPrizeAttachedEvent);
       socketService.off('spin-result', _handleSpinResultEvent);
       socketService.off('spin_result', _handleSpinResultEvent);
-      socketService.off('giveaway-winner', _handleSpinResultEvent);
+      socketService.off('giveaway-winner', _handleGiveawayWinnerEvent);
+      socketService.off('giveaway-started', _handleGiveawayStartedEvent);
+      socketService.off('giveaway-entries', _handleGiveawayEntriesEvent);
+      socketService.off('giveaway-ended', _handleGiveawayEndedEvent);
+      socketService.off('giveaway-won', _handleGiveawayWonEvent);
       socketService.off('stream-tip', _handleStreamTipEvent);
       socketService.off('messageReceived', _handleSocketMessage);
       socketService.off('newMessage', _handleSocketMessage);
@@ -1109,6 +1376,11 @@ class AgoraLiveController extends GetxController with WidgetsBindingObserver {
 
   void _handleStreamEndedEvent(dynamic data) {
     final removedSeller = data is Map && data['reason'] == 'seller_access_removed';
+    final endedId = data is Map ? (data['streamId']?.toString() ?? '') : '';
+    if (endedId.isNotEmpty && endedId != streamId.value) return;
+    // The host's phone was away too long, or an admin ended the show. Stop
+    // sending video to an empty room.
+    final endedForHost = isHost.value && isLive.value && !isEnding.value;
     if (removedSeller && data['streamId']?.toString() != streamId.value) {
       return;
     }
@@ -1116,13 +1388,13 @@ class AgoraLiveController extends GetxController with WidgetsBindingObserver {
       "Stream Ended",
       removedSeller
           ? "This live stream has been closed by AREIS."
-          : "The host has ended this live stream.",
+          : (endedForHost ? "Your show was ended. Start a new one to go live again." : "The host has ended this live stream."),
       snackPosition: SnackPosition.BOTTOM,
       backgroundColor: Colors.black87,
       colorText: Colors.white,
       duration: const Duration(seconds: 4),
     );
-    if (!isHost.value || removedSeller) {
+    if (!isHost.value || removedSeller || endedForHost) {
       final wasViewer = !isHost.value;
       if (wasViewer) viewerExitSignal.value++;
       // The viewer screen closes itself on the signal above.
@@ -1271,21 +1543,69 @@ class AgoraLiveController extends GetxController with WidgetsBindingObserver {
     }
   }
 
+  /// Seconds until the lot in [item] closes, or null when it has no end time.
+  /// Uses the server's own clock when it sends one, because phone clocks can
+  /// be off by several seconds.
+  int? _secondsLeft(Map item, {dynamic serverNow}) {
+    final endsAt = _parseTime(item['endsAt']);
+    if (endsAt == null) return null;
+    final now = _parseTime(serverNow ?? item['serverNow']) ?? DateTime.now();
+    return (endsAt.difference(now).inMilliseconds / 1000).ceil();
+  }
+
+  DateTime? _parseTime(dynamic value) {
+    if (value == null) return null;
+    if (value is num) return DateTime.fromMillisecondsSinceEpoch(value.toInt());
+    return DateTime.tryParse(value.toString());
+  }
+
+  void _setAuctionDeadline(int seconds) {
+    _auctionDeadline = DateTime.now().add(Duration(seconds: seconds));
+    bidTimer.value = seconds;
+  }
+
+  /// Moves the running countdown to the time the server gave with a bid.
+  void _syncAuctionClock(int seconds) {
+    _lastServerClockSync = DateTime.now();
+    if (!auctionActive.value) return;
+    if (!hasAuctionClock.value) {
+      startCountdown(seconds);
+      return;
+    }
+    final extended = seconds > bidTimer.value + 2;
+    _setAuctionDeadline(seconds);
+    if (extended) _showTimerExtended();
+  }
+
+  void _showTimerExtended() {
+    timerExtendedNotification.value = true;
+    Future.delayed(const Duration(seconds: 2), () {
+      timerExtendedNotification.value = false;
+    });
+  }
+
   void startCountdown(int duration) {
     _countdownTimer?.cancel();
-    bidTimer.value = duration;
+    _setAuctionDeadline(duration);
+    hasAuctionClock.value = true;
     showWinnerOverlay.value = false;
     isCalculatingResult.value = false;
     isUnsold.value = false;
     
-    _countdownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
-      if (!auctionActive.value) {
+    // Measured against the deadline, so the time is still right after the app
+    // was in the background.
+    _countdownTimer = Timer.periodic(const Duration(milliseconds: 250), (timer) {
+      final deadline = _auctionDeadline;
+      if (!auctionActive.value || deadline == null) {
         timer.cancel();
+        hasAuctionClock.value = false;
         return;
       }
-      if (bidTimer.value > 0) {
-        bidTimer.value--;
-      } else {
+      final left = (deadline.difference(DateTime.now()).inMilliseconds / 1000).ceil();
+      bidTimer.value = left > 0 ? left : 0;
+      // One second of grace at 00:00, so a bid sent in the last moment can
+      // still arrive and extend the lot.
+      if (left <= -1) {
         timer.cancel();
         _handleAuctionTimeout();
       }
@@ -1293,11 +1613,12 @@ class AgoraLiveController extends GetxController with WidgetsBindingObserver {
   }
 
   void extendTimerLocal() {
-    bidTimer.value = (bidTimer.value + 10).clamp(0, 20);
-    timerExtendedNotification.value = true;
-    Future.delayed(const Duration(seconds: 2), () {
-      timerExtendedNotification.value = false;
-    });
+    if (!hasAuctionClock.value) return;
+    // The server has just sent the real end time: don't add to it.
+    final synced = _lastServerClockSync;
+    if (synced != null && DateTime.now().difference(synced).inSeconds < 3) return;
+    _setAuctionDeadline((bidTimer.value + 10).clamp(0, 20).toInt());
+    _showTimerExtended();
     chatMessages.add({
       "user": "System",
       "msg": "🔥 Bid received in last 10s! Extended by 10s.",
@@ -1310,6 +1631,7 @@ class AgoraLiveController extends GetxController with WidgetsBindingObserver {
   Future<void> _handleAuctionTimeout() async {
     isCalculatingResult.value = true;
     auctionActive.value = false; // Disable bidding
+    hasAuctionClock.value = false;
     
     await Future.delayed(const Duration(milliseconds: 2500));
     
@@ -1596,6 +1918,12 @@ class AgoraLiveController extends GetxController with WidgetsBindingObserver {
       // Late joiners must see items the host already added
       fetchStreamInventory();
 
+      // Start the video straight away; the rest of the room loads meanwhile.
+      final knownChannel = streamData['agoraChannelName']?.toString() ?? '';
+      final Future<bool>? earlyVideo =
+          knownChannel.isNotEmpty ? _initAgora(isHost: false, channel: knownChannel) : null;
+      if (knownChannel.isNotEmpty) channelName.value = knownChannel;
+
       // Fetch fresh stream to get fully-populated auctionItems
       Map<String, dynamic> activeStream = streamData;
       try {
@@ -1645,7 +1973,7 @@ class AgoraLiveController extends GetxController with WidgetsBindingObserver {
         await fetchActiveAuctionItemForStream(sid);
       }
 
-      await _initAgora(isHost: false, channel: channel);
+      await (earlyVideo ?? _initAgora(isHost: false, channel: channel));
       isLive.value = true;
       broadcastJoin();
     } catch (e, st) {
@@ -1705,8 +2033,11 @@ class AgoraLiveController extends GetxController with WidgetsBindingObserver {
           bidIncrement.value = double.tryParse(item['bidIncrement']?.toString() ?? "1") ?? 1.0;
           lastBidderId.value = item['highestBidder']?.toString() ?? "";
           auctionActive.value = true;
-          final duration = int.tryParse(item['timerDuration']?.toString() ?? "60") ?? 60;
-          startCountdown(duration);
+          // Joining part-way through: show the time that is left, not the
+          // lot's full length.
+          final secondsLeft = _secondsLeft(item);
+          final duration = secondsLeft ?? int.tryParse(item['timerDuration']?.toString() ?? "60") ?? 60;
+          if (duration > 0) startCountdown(duration);
           debugPrint("Auction Item parsed: ID=${auctionItemId.value} title=${currentProductTitle.value} price=${currentBidPrice.value}");
           return;
         } else if (rawItem != null) {
@@ -1777,8 +2108,15 @@ class AgoraLiveController extends GetxController with WidgetsBindingObserver {
         if (list is List && list.isNotEmpty) {
           final activeItem = list.firstWhere(
             (e) => (e is Map) && (e['status'] == 'active' || e['status'] == 'live'),
-            orElse: () => list[0],
+            orElse: () => null,
           );
+          if (sId != streamId.value && streamId.value.isNotEmpty) return false;
+          if (activeItem == null) {
+            // Every lot is closed: don't offer bids on the last one.
+            auctionActive.value = false;
+            hasAuctionClock.value = false;
+            return false;
+          }
           if (activeItem is Map) {
             final itemMap = Map<String, dynamic>.from(activeItem);
             final rawId = itemMap['_id'] ?? itemMap['id'] ?? itemMap['auctionItemId'];
@@ -1794,6 +2132,19 @@ class AgoraLiveController extends GetxController with WidgetsBindingObserver {
             final inc = double.tryParse(itemMap['bidIncrement']?.toString() ?? '1') ?? 1.0;
             bidIncrement.value = inc;
 
+            final leader = itemMap['highestBidderId'];
+            final leaderId = (leader is Map ? leader['_id'] : leader)?.toString() ?? '';
+            if (leaderId != lastBidderId.value) {
+              lastBidderId.value = leaderId;
+              lastBidderName.value = (leader is Map ? (leader['fullName'] ?? leader['name']) : null)?.toString() ?? '';
+              final me = SharePrefsHelper.getString(SharePrefsHelper.userIdKey);
+              isMyBidHighest.value = leaderId.isNotEmpty && leaderId == me;
+              if (myLastBidAmount.value > 0 && !isMyBidHighest.value) {
+                isOutbid.value = true;
+                outbidAmount.value = cBid;
+              }
+            }
+
             final prod = itemMap['productId'] ?? itemMap['product'];
             if (prod is Map) {
               currentProductId.value = (prod['_id'] ?? prod['id'] ?? '').toString();
@@ -1806,16 +2157,10 @@ class AgoraLiveController extends GetxController with WidgetsBindingObserver {
               }
             }
 
-            final endsAtStr = itemMap['endsAt']?.toString();
-            if (endsAtStr != null && endsAtStr.isNotEmpty) {
-              try {
-                final endsAtDt = DateTime.parse(endsAtStr).toLocal();
-                final diff = endsAtDt.difference(DateTime.now()).inSeconds;
-                if (diff > 0) startCountdown(diff);
-              } catch (_) {}
-            }
-
+            final secondsLeft = _secondsLeft(itemMap, serverNow: body is Map ? body['serverNow'] : null);
             auctionActive.value = true;
+            if (secondsLeft != null && secondsLeft > 0) startCountdown(secondsLeft);
+
             isSuddenDeath.value = itemMap['suddenDeath'] == true;
             isAutoExtend.value = itemMap['autoExtend'] != false;
             debugPrint("✅ [AgoraLive] Fetched active auction item via /auctions/stream/$sId/items: ${auctionItemId.value}");
@@ -2216,30 +2561,102 @@ class AgoraLiveController extends GetxController with WidgetsBindingObserver {
   // ─────────────────────────────────────────────
   //  AGORA INIT
   // ─────────────────────────────────────────────
+  Future<Map<String, dynamic>?> _fetchVideoToken({required bool isHost, required String channel}) async {
+    try {
+      final role = isHost ? "publisher" : "subscriber";
+      final res = await _apiClient.getData("${ApiUrl.agoraToken}?channelName=$channel&uid=0&role=$role");
+      if (res.statusCode != 200 && res.statusCode != 201) {
+        debugPrint("⚠️ Failed to fetch video token: ${res.statusCode}");
+        return null;
+      }
+      final data = jsonDecode(res.body)['data'];
+      return data is Map ? Map<String, dynamic>.from(data) : null;
+    } catch (e) {
+      debugPrint("⚠️ Video token error: $e");
+      return null;
+    }
+  }
+
+  ChannelMediaOptions _channelOptions(bool isHost) => ChannelMediaOptions(
+        clientRoleType: isHost ? ClientRoleType.clientRoleBroadcaster : ClientRoleType.clientRoleAudience,
+        channelProfile: ChannelProfileType.channelProfileLiveBroadcasting,
+        publishCameraTrack: isHost,
+        publishMicrophoneTrack: isHost,
+        autoSubscribeAudio: true,
+        autoSubscribeVideo: true,
+        audienceLatencyLevel: AudienceLatencyLevelType.audienceLatencyLevelUltraLowLatency,
+      );
+
+  /// Tokens last two hours. A fresh one keeps a longer show from going dark.
+  Future<void> _renewVideoToken({required bool isHost, required String channel}) async {
+    final current = engine;
+    final data = await _fetchVideoToken(isHost: isHost, channel: channel);
+    final token = data?['token']?.toString() ?? '';
+    if (token.isEmpty || current == null || engine != current) return;
+    try {
+      await current.renewToken(token);
+    } catch (e) {
+      debugPrint("⚠️ renewToken error: $e");
+    }
+  }
+
+  /// Leaves and joins again with a fresh token, retrying until it works or
+  /// the person leaves the show.
+  Future<void> _rejoinVideo({required bool isHost, required String channel}) async {
+    if (_rejoiningChannel) return;
+    _rejoiningChannel = true;
+    isVideoReconnecting.value = true;
+    final current = engine;
+    try {
+      await Future.delayed(const Duration(seconds: 1));
+      for (var attempt = 1; engine != null && engine == current; attempt++) {
+        final data = await _fetchVideoToken(isHost: isHost, channel: channel);
+        final token = data?['token']?.toString() ?? '';
+        if (engine != current || current == null) return;
+        if (token.isNotEmpty) {
+          try {
+            await current.leaveChannel().catchError((_) => null);
+            await current.joinChannel(token: token, channelId: channel, uid: 0, options: _channelOptions(isHost));
+            return;
+          } catch (e) {
+            debugPrint("⚠️ Video rejoin attempt $attempt failed: $e");
+          }
+        }
+        await Future.delayed(Duration(seconds: attempt < 5 ? attempt * 2 : 10));
+      }
+    } finally {
+      _rejoiningChannel = false;
+    }
+  }
+
+  /// Quality is reported about every two seconds and jumps around, so the
+  /// warning needs three bad reports in a row and clears after two good ones.
+  void _onOwnNetworkQuality(QualityType quality) {
+    final bad = quality == QualityType.qualityBad ||
+        quality == QualityType.qualityVbad ||
+        quality == QualityType.qualityDown;
+    _weakReports = bad ? _weakReports + 1 : 0;
+    _goodReports = bad ? 0 : _goodReports + 1;
+    if (_weakReports >= 3) isNetworkWeak.value = true;
+    if (_goodReports >= 2) isNetworkWeak.value = false;
+  }
+
   Future<bool> _initAgora({required bool isHost, required String channel}) async {
     String token = "";
     String dynamicAppId = agoraAppId; // Fallback to current appId if backend fails
     int userUid = 0;
     try {
       // 0) Fetch dynamic token from backend
-      final reqRole = isHost ? "publisher" : "subscriber";
-      final response = await _apiClient.getData(
-        "${ApiUrl.agoraToken}?channelName=$channel&uid=0&role=$reqRole"
-      );
-      
-      if (response.statusCode == 200 || response.statusCode == 201) {
-        final body = jsonDecode(response.body);
-        if (body['success'] == true) {
-          final data = body['data'];
-          token = data['token'] ?? "";
-          dynamicAppId = data['appId'] ?? agoraAppId;
-          userUid = data['uid'] ?? 0;
-          debugPrint("✅ Token fetched from server: $token");
-          debugPrint("✅ Dynamic App ID: $dynamicAppId");
-        }
-      } else {
-        debugPrint("⚠️ Failed to fetch token from backend: ${response.statusCode}. Trying fallback with empty token.");
+      final data = await _fetchVideoToken(isHost: isHost, channel: channel);
+      if (data != null) {
+        token = data['token']?.toString() ?? "";
+        dynamicAppId = data['appId']?.toString() ?? agoraAppId;
+        userUid = (data['uid'] as num?)?.toInt() ?? 0;
       }
+      isVideoReconnecting.value = false;
+      isNetworkWeak.value = false;
+      _weakReports = 0;
+      _goodReports = 0;
 
       // 1) Request permissions (only if Host)
       if (isHost) {
@@ -2268,26 +2685,26 @@ class AgoraLiveController extends GetxController with WidgetsBindingObserver {
       engine!.registerEventHandler(RtcEngineEventHandler(
         onConnectionStateChanged: (connection, state, reason) {
           debugPrint("🌐 [AgoraLiveController] Connection state: $state, reason: $reason");
-          if (state == ConnectionStateType.connectionStateFailed) {
-            debugPrint("❌ [AgoraLiveController] Connection failed. Retrying...");
-            engine?.joinChannel(
-              token: token,
-              channelId: channel,
-              uid: userUid,
-              options: ChannelMediaOptions(
-                clientRoleType: isHost ? ClientRoleType.clientRoleBroadcaster : ClientRoleType.clientRoleAudience,
-                channelProfile: ChannelProfileType.channelProfileLiveBroadcasting,
-                publishCameraTrack: isHost,
-                publishMicrophoneTrack: isHost,
-                autoSubscribeAudio: true,
-                autoSubscribeVideo: true,
-              ),
-            );
+          if (state == ConnectionStateType.connectionStateConnected) {
+            isVideoReconnecting.value = false;
+          } else if (state == ConnectionStateType.connectionStateReconnecting) {
+            isVideoReconnecting.value = true;
+          } else if (state == ConnectionStateType.connectionStateFailed) {
+            _rejoinVideo(isHost: isHost, channel: channel);
           }
+        },
+        onTokenPrivilegeWillExpire: (connection, oldToken) {
+          _renewVideoToken(isHost: isHost, channel: channel);
+        },
+        onRequestToken: (connection) {
+          _rejoinVideo(isHost: isHost, channel: channel);
         },
         onJoinChannelSuccess: (connection, elapsed) async {
           debugPrint("✅ Joined channel: ${connection.channelId}");
           isLocalVideoReady.value = true;
+          isVideoReconnecting.value = false;
+          // Only broadcasters may send on a data stream.
+          if (!isHost) return;
           try {
             _dataStreamId = await engine?.createDataStream(
               const DataStreamConfig(syncWithAudio: false, ordered: true),
@@ -2344,16 +2761,8 @@ class AgoraLiveController extends GetxController with WidgetsBindingObserver {
           }
         },
         onNetworkQuality: (connection, uid, txQuality, rxQuality) {
-          final isPoor = txQuality == QualityType.qualityBad ||
-              txQuality == QualityType.qualityVbad ||
-              rxQuality == QualityType.qualityBad ||
-              rxQuality == QualityType.qualityVbad;
-          if (isNetworkWeak.value != isPoor) {
-            isNetworkWeak.value = isPoor;
-            if (isPoor) {
-              debugPrint("⚠️ [AgoraLive] Network connection weak for uid: $uid");
-            }
-          }
+          // uid 0 is this phone. Others' reports used to flip the warning.
+          if (uid == 0) _onOwnNetworkQuality(isHost ? txQuality : rxQuality);
         },
       ));
 
@@ -2378,9 +2787,20 @@ class AgoraLiveController extends GetxController with WidgetsBindingObserver {
               bitrate: 1800,
               orientationMode: OrientationMode.orientationModeFixedPortrait,
               mirrorMode: VideoMirrorModeType.videoMirrorModeDisabled,
+              // On a weak upload, give up a little sharpness and a little
+              // motion rather than letting the picture stutter.
+              degradationPreference: DegradationPreference.maintainBalanced,
             ),
           );
-          await engine!.enableDualStreamMode(enabled: true);
+          // A second, light copy of the video for viewers on weak networks.
+          await engine!.enableDualStreamMode(
+            enabled: true,
+            streamConfig: const SimulcastStreamConfig(
+              dimensions: VideoDimensions(width: 360, height: 640),
+              kBitrate: 400,
+              framerate: 15,
+            ),
+          );
         } catch (e) {
           debugPrint("⚠️ Encoder config warning: $e");
         }
@@ -2409,6 +2829,8 @@ class AgoraLiveController extends GetxController with WidgetsBindingObserver {
             ),
           );
           await engine!.enableVideo();
+          // Drop to the light copy instead of freezing, and go back by itself.
+          await engine!.setRemoteSubscribeFallbackOption(StreamFallbackOptions.streamFallbackOptionVideoStreamLow);
         } catch (e) {
           debugPrint("⚠️ Viewer enable video warning: $e");
         }
@@ -2419,17 +2841,7 @@ class AgoraLiveController extends GetxController with WidgetsBindingObserver {
         token: token,
         channelId: channel,
         uid: userUid,
-        options: ChannelMediaOptions(
-          clientRoleType: isHost ? ClientRoleType.clientRoleBroadcaster : ClientRoleType.clientRoleAudience,
-          channelProfile: ChannelProfileType.channelProfileLiveBroadcasting,
-          publishCameraTrack: isHost,
-          publishMicrophoneTrack: isHost,
-          autoSubscribeAudio: true,
-          autoSubscribeVideo: true,
-          audienceLatencyLevel: isHost
-              ? AudienceLatencyLevelType.audienceLatencyLevelUltraLowLatency
-              : AudienceLatencyLevelType.audienceLatencyLevelUltraLowLatency,
-        ),
+        options: _channelOptions(isHost),
       );
       debugPrint("✅ Agora channel joined: $channel");
       return true;
@@ -2517,9 +2929,29 @@ class AgoraLiveController extends GetxController with WidgetsBindingObserver {
     return fallback;
   }
 
+  /// Whether shipping can be priced for this item. Lists may leave the weight
+  /// out, so the item itself is checked before the host is asked for one.
+  Future<bool> itemHasWeight(Map<String, dynamic> prod) async {
+    double weightOf(dynamic v) => double.tryParse(v?.toString() ?? '') ?? 0;
+    if (weightOf(prod['shippingWeight']) > 0) return true;
+    final id = (prod['_id'] ?? prod['id'] ?? '').toString();
+    try {
+      final res = await _apiClient.getData("${ApiUrl.products}/$id");
+      if (res.statusCode != 200) return true; // Can't tell: don't hold up the show.
+      final body = jsonDecode(res.body);
+      final data = body is Map ? (body['data'] ?? body) : null;
+      return data is! Map || weightOf(data['shippingWeight']) > 0;
+    } catch (e) {
+      debugPrint("❌ [AgoraLiveController] itemHasWeight error: $e");
+      return true;
+    }
+  }
+
   Future<bool> resetAndStartNewAuction({
     required String productId,
     required double startingBid,
+    double? shippingWeightLbs,
+    String? packageType,
     double bidIncrement = 1.0,
     required int timerDuration,
     String productTitle = "",
@@ -2543,6 +2975,8 @@ class AgoraLiveController extends GetxController with WidgetsBindingObserver {
           "timerDuration": timerDuration,
           "suddenDeath": suddenDeath,
           "autoExtend": autoExtend,
+          if (shippingWeightLbs != null) "shippingWeight": shippingWeightLbs,
+          if (shippingWeightLbs != null && packageType != null) "packageType": packageType,
         });
         if (itemRes.statusCode == 200 || itemRes.statusCode == 201) {
           final itemBody = jsonDecode(itemRes.body);
@@ -2768,6 +3202,24 @@ class AgoraLiveController extends GetxController with WidgetsBindingObserver {
     }
   }
 
+  /// Saves the weight on the product itself when the add-item response shows
+  /// that the server did not keep it. Labels are priced from the product.
+  Future<void> _ensureItemWeight(Map<String, dynamic> prod, String productId, double weightLbs, String packageType) async {
+    final saved = double.tryParse(prod['shippingWeight']?.toString() ?? '') ?? 0;
+    if ((saved - weightLbs).abs() < 0.001 && prod['packageType']?.toString() == packageType) return;
+    try {
+      final res = await _apiClient.patchData("${ApiUrl.products}/$productId", {
+        "shippingWeight": weightLbs,
+        "packageType": packageType,
+      });
+      if (res.statusCode == 200) return;
+      debugPrint("❌ [AgoraLiveController] item weight not saved (${res.statusCode}): ${res.body}");
+    } catch (e) {
+      debugPrint("❌ [AgoraLiveController] item weight error: $e");
+    }
+    _showLiveToast("Weight not saved", "The item was added, but its shipping weight was not.", isError: true);
+  }
+
   // ─── LIVE STREAM ADD ITEM WITHOUT ENDING STREAM (Task 10) ───
   Future<bool> addLiveStreamItem({
     required String title,
@@ -2776,6 +3228,9 @@ class AgoraLiveController extends GetxController with WidgetsBindingObserver {
     String condition = 'Near Mint',
     bool isGiveaway = false,
     String? image,
+    double shippingWeightLbs = 0.0,
+    String packageType = kDefaultPackage,
+    int giveawaySeconds = 120,
   }) async {
     if (streamId.value.isEmpty || title.trim().isEmpty) return false;
     try {
@@ -2786,6 +3241,8 @@ class AgoraLiveController extends GetxController with WidgetsBindingObserver {
         "category": category,
         "condition": condition,
         "isGiveaway": isGiveaway,
+        if (shippingWeightLbs > 0) "shippingWeight": shippingWeightLbs,
+        if (shippingWeightLbs > 0) "packageType": packageType,
         if (image != null && image.isNotEmpty) "images": [image],
       };
       final res = await _apiClient.postData(ApiUrl.addStreamInventory(streamId.value), payload);
@@ -2797,12 +3254,14 @@ class AgoraLiveController extends GetxController with WidgetsBindingObserver {
           if (pid.isNotEmpty && !streamInventoryItems.any((e) => (e['_id'] ?? e['id']).toString() == pid)) {
             streamInventoryItems.add({...prod, 'isGiveaway': isGiveaway});
           }
+          if (pid.isNotEmpty && shippingWeightLbs > 0) {
+            await _ensureItemWeight(prod, pid, shippingWeightLbs, packageType);
+          }
         }
         if (isGiveaway) {
-          runItemGiveaway(
-            itemTitle: title.trim(),
+          await startGiveaway(
             productId: (prod?['_id'] ?? prod?['id'] ?? '').toString(),
-            itemImage: image,
+            seconds: giveawaySeconds,
           );
         }
         if (isGiveaway || prod == null) {
@@ -2905,42 +3364,6 @@ class AgoraLiveController extends GetxController with WidgetsBindingObserver {
       duration: Duration(seconds: isError ? 4 : 2),
       icon: Icon(isError ? Icons.error_outline_rounded : Icons.check_circle_outline_rounded, color: Colors.white),
     );
-  }
-
-  // ─── RUN INVENTORY ITEM AS GIVEAWAY (Task 10) ───
-  Future<void> runItemGiveaway({
-    required String itemTitle,
-    String? productId,
-    String? itemImage,
-  }) async {
-    if (streamId.value.isEmpty || itemTitle.trim().isEmpty) return;
-    try {
-      giveawayPrizeName.value = itemTitle.trim();
-
-      // Server draws the winner from viewers watching this show and
-      // broadcasts 'giveaway-winner' to the room (single source of truth).
-      final res = await _apiClient.postData(ApiUrl.runStreamGiveawayItem(streamId.value), {
-        "itemTitle": itemTitle.trim(),
-        if (productId != null && productId.isNotEmpty) "productId": productId,
-        if (itemImage != null && itemImage.isNotEmpty) "itemImage": itemImage,
-      });
-
-      if (res.statusCode == 200 || res.statusCode == 201) {
-        final body = jsonDecode(res.body);
-        final wData = body['data'] is Map ? body['data'] : body;
-        final winnerObj = wData['winner'];
-        final name = (winnerObj is Map)
-            ? (winnerObj['name'] ?? 'Lucky Winner')
-            : (wData['winnerName'] ?? 'Lucky Winner');
-        giveawayWinnerName.value = name.toString();
-        showGiveawayWinnerOverlay.value = true;
-      } else {
-        _showLiveToast("Giveaway not run", _serverMessage(res.body, "Please try again."), isError: true);
-      }
-    } catch (e) {
-      debugPrint("❌ [AgoraLiveController] runItemGiveaway error: $e");
-      _showLiveToast("Giveaway not run", "Network problem — please try again.", isError: true);
-    }
   }
 
   // ─── ATTACH SPIN WHEEL PRIZE TO ORDER (Task 11) ───
@@ -3066,6 +3489,8 @@ class AgoraLiveController extends GetxController with WidgetsBindingObserver {
 
     LiveStreamServiceBridge.stopLiveService();
     _countdownTimer?.cancel();
+    hasAuctionClock.value = false;
+    _clearGiveaway();
     _cleanupSocket();
 
     // Release engine asynchronously
@@ -3138,6 +3563,8 @@ class AgoraLiveController extends GetxController with WidgetsBindingObserver {
 
     LiveStreamServiceBridge.stopLiveService();
     _countdownTimer?.cancel();
+    hasAuctionClock.value = false;
+    _clearGiveaway();
     _cleanupSocket();
 
     // 2. Remove ended stream from local memory list & refresh HomeController
@@ -3540,8 +3967,13 @@ class AgoraLiveController extends GetxController with WidgetsBindingObserver {
     winningCheckoutUrl.value = '';
     winningPaymentId.value = '';
     winConfirmed.value = false;
+    winAutoPaidTotal.value = 0.0;
     winConfirmFailed.value = false;
     auctionActive.value = false;
+    _countdownTimer?.cancel();
+    _auctionDeadline = null;
+    _lastServerClockSync = null;
+    hasAuctionClock.value = false;
     auctionItemId.value = '';
     currentBidPrice.value = 0.0;
     isFollowingHost.value = false;
@@ -3552,6 +3984,8 @@ class AgoraLiveController extends GetxController with WidgetsBindingObserver {
     streamInventoryItems.clear();
     currentProductIsGiveaway.value = false;
     giveawayPrizeName.value = '';
+    _clearGiveaway();
+    lotShipping.value = null;
     showTipBanner.value = false;
     totalTipsReceived.value = 0.0;
     tipCountReceived.value = 0;
@@ -3748,6 +4182,8 @@ class AgoraLiveController extends GetxController with WidgetsBindingObserver {
     } catch (_) {}
 
     _countdownTimer?.cancel();
+    _giveawayTimer?.cancel();
+    _socketWorker?.dispose();
     _cleanupSocket();
 
     try {
@@ -3764,6 +4200,17 @@ class AgoraLiveController extends GetxController with WidgetsBindingObserver {
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     super.didChangeAppLifecycleState(state);
+
+    // Phones cut the connection in the background: reconnect right away on
+    // return and catch up, instead of waiting for the next retry.
+    if (state == AppLifecycleState.resumed && isLive.value && _joinedSocketStreamId.isNotEmpty) {
+      final socketService = Get.find<SocketService>();
+      if (socketService.isConnected.value) {
+        resyncLiveRoom();
+      } else {
+        socketService.ensureConnected();
+      }
+    }
     
     // Only care if active host stream
     if (!isLive.value || !isHost.value) return;
