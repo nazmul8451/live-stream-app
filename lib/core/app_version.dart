@@ -5,4 +5,4 @@
 /// new plugin would need a new store build before a Shorebird patch could use
 /// it. So the version lives here as well. Change it together with pubspec.yaml
 /// when you cut a new release; `test/app_version_test.dart` fails if they differ.
-const String kAppVersion = '1.0.7';
+aaconst String kAppVersion = '1.0.7';
