@@ -290,7 +290,11 @@ function Payment({
           <div className="space-y-5">
             {intent.kind === "side" ? <Breakdown data={intent.data} /> : null}
             <StripePayment
-              intent={{ clientSecret: intent.data.clientSecret, paymentIntentId: intent.data.paymentIntentId }}
+              intent={{
+                clientSecret: intent.data.clientSecret,
+                paymentIntentId: intent.data.paymentIntentId,
+                publishableKey: intent.data.publishableKey,
+              }}
               total={intent.data.totalAmount}
               onPaid={async () => {
                 const kind = intent.kind;

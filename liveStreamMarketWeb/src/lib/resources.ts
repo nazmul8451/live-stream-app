@@ -314,7 +314,7 @@ export const streams = {
     api.patch<unknown>(endpoints.auctions.inventory(streamId), { inventoryIds }),
 
   /** Puts a listing on the block and starts its timer. */
-  quickStart: (body: { streamId: string; productId: string; startingBid: number; bidIncrement: number; timerDuration: number }) =>
+  quickStart: (body: { streamId: string; productId: string; startingBid: number; bidIncrement: number; timerDuration: number; shippingWeight?: number; packageType?: string }) =>
     api.post<AuctionItem>(endpoints.auctions.quickStart, body),
 
   /** Closes a lot when its timer runs out; the server makes the winner's checkout. */
@@ -342,16 +342,42 @@ export const streams = {
    */
   addLiveItem: (
     streamId: string,
-    body: { title: string; startingBid: number; buyNowPrice: number; category: string; condition: string; images?: string[]; isGiveaway?: boolean },
+    body: { title: string; startingBid: number; buyNowPrice: number; category: string; condition: string; images?: string[]; isGiveaway?: boolean; shippingWeight?: number; packageType?: string },
   ) => api.post<Product>(endpoints.auctions.addLiveItem(streamId), body),
 
-  /** Draws a random signed-in viewer and gives them the item as a $0 order. */
-  runGiveaway: (streamId: string, body: { itemTitle: string; productId?: string; itemImage?: string }) =>
-    api.post<{ winner: { id: string; name: string }; eligibleViewers: number; order?: { _id: string } | null }>(
-      endpoints.auctions.giveawayItem(streamId),
-      body,
-    ),
+  /** Shipping for this item to the signed-in buyer; null when it is not known yet. */
+  lotShipping: (productId: string, signal?: AbortSignal) =>
+    api.get<{ amount: number | null }>(endpoints.auctions.lotShipping(productId), { signal }),
+
+  /** The giveaway open in this show, or null. */
+  giveaway: (streamId: string, signal?: AbortSignal) =>
+    api.get<LiveGiveaway | null>(`${endpoints.auctions.giveaway(streamId)}/current`, { signal }),
+
+  /** Opens a giveaway. Viewers join until the time runs out, then the server draws one. */
+  startGiveaway: (streamId: string, body: { productId: string; durationSeconds: number }) =>
+    api.post<LiveGiveaway>(`${endpoints.auctions.giveaway(streamId)}/start`, body),
+
+  joinGiveaway: (streamId: string, giveawayId: string) =>
+    api.post<LiveGiveaway>(`${endpoints.auctions.giveaway(streamId)}/${giveawayId}/join`, {}),
+
+  drawGiveaway: (streamId: string, giveawayId: string) =>
+    api.post<unknown>(`${endpoints.auctions.giveaway(streamId)}/${giveawayId}/draw`, {}),
+
+  cancelGiveaway: (streamId: string, giveawayId: string) =>
+    api.post<unknown>(`${endpoints.auctions.giveaway(streamId)}/${giveawayId}/cancel`, {}),
 };
+
+export interface LiveGiveaway {
+  giveawayId: string;
+  streamId: string;
+  title: string;
+  image?: string;
+  endsAt: string;
+  /** The server's clock when this was sent; browsers' clocks can be off. */
+  serverNow: string;
+  entries: number;
+  entered: boolean;
+}
 
 export interface SpinResult {
   streamId: string;
@@ -512,7 +538,10 @@ export const wins = {
       paymentIntentId: string;
       stripeAccountId: string;
       publishableKey?: string;
+      /** Bid plus shipping. */
       amount: number;
+      itemAmount?: number;
+      shippingAmount?: number;
     }>(endpoints.auctions.winIntent(paymentId), { shippingAddress }),
 
   /** Turns a succeeded intent into the order. Safe to repeat; the webhook is the backup. */
@@ -543,13 +572,13 @@ export const shipping = {
 
 export const payments = {
   checkoutSession: (body: Record<string, unknown>) =>
-    api.post<{ url?: string; sessionId?: string; clientSecret?: string }>(
+    api.post<{ url?: string; sessionId?: string; clientSecret?: string; publishableKey?: string }>(
       endpoints.payment.createCheckoutSession,
       body,
     ),
 
   paymentIntent: (body: Record<string, unknown>) =>
-    api.post<{ clientSecret: string; paymentIntentId?: string }>(
+    api.post<{ clientSecret: string; paymentIntentId?: string; publishableKey?: string }>(
       endpoints.payment.createPaymentIntent,
       body,
     ),

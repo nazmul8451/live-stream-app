@@ -67,6 +67,7 @@ function Checkout({ productId }: { productId: string }) {
     clientSecret: string;
     paymentIntentId?: string;
     stripeAccountId?: string;
+    publishableKey?: string;
   }>();
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState<string>();
@@ -171,6 +172,7 @@ function Checkout({ productId }: { productId: string }) {
           (session as { paymentIntentId?: string }).paymentIntentId ?? undefined,
         stripeAccountId:
           (session as { stripeAccountId?: string }).stripeAccountId ?? undefined,
+        publishableKey: session.publishableKey,
       });
     } catch (error) {
       setStartError(errorMessage(error));

@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } 
 import { AgoraPlayer } from "@/components/live/AgoraPlayer";
 import { HostControls, ShowSummary } from "@/components/live/HostControls";
 import { HostStage } from "@/components/live/HostStage";
+import { LiveGiveawayCard } from "@/components/live/LiveGiveawayCard";
 import type { LastWinner } from "@/components/live/HostPrizeTools";
 import { SpinWheel } from "@/components/live/SpinWheel";
 import { StripePayment, type PaymentIntentInfo } from "@/components/payment/StripePayment";
@@ -27,7 +28,7 @@ import { mediaUrl } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { formatClock, formatCount, formatMoney } from "@/lib/format";
 import { streams, users } from "@/lib/resources";
-import { getSocket, joinStream, leaveStream, onAny, STREAM_EVENTS } from "@/lib/socket";
+import { getSocket, joinStream, leaveStream, onAny, onConnectionChange, STREAM_EVENTS } from "@/lib/socket";
 import {
   displayName,
   refId,
@@ -72,6 +73,8 @@ interface Win {
   /** Pending payment record; pays on /orders/pay/:id instead of Stripe's page. */
   paymentId?: string;
   autoPaid?: boolean;
+  /** Bid plus shipping, once known. */
+  total?: number;
   /** A giveaway prize: a $0 order that may still need the winner's address. */
   giveaway?: { orderId?: string; needsAddress?: boolean };
 }
@@ -103,6 +106,9 @@ export function LiveRoom({ streamId }: { streamId: string }) {
   const [win, setWin] = useState<Win>();
   const [banner, setBanner] = useState<string>();
   const [ended, setEnded] = useState(false);
+  const [offline, setOffline] = useState(false);
+  /** Goes up after every reconnect. */
+  const [syncKey, setSyncKey] = useState(0);
   const [extraProducts, setExtraProducts] = useState<Product[]>([]);
   /** Last lot's buyer, offered to the host's spin wheel as the prize winner. */
   const [lastWinner, setLastWinner] = useState<LastWinner>();
@@ -135,11 +141,21 @@ export function LiveRoom({ streamId }: { streamId: string }) {
   const viewers = socketViewers ?? stream?.viewersCount;
   const likes = socketLikes ?? stream?.likesCount;
 
+  const reloadLotsRef = useRef(lots.reload);
+  useEffect(() => {
+    reloadLotsRef.current = lots.reload;
+  }, [lots.reload]);
+
   /* Socket ----------------------------------------------------------------- */
 
   useEffect(() => {
     if (!streamId) return;
-    joinStream(streamId);
+    joinStream(streamId, () => {
+      // Back after a drop: ask for the lot again rather than showing an old price.
+      setSocketLot(undefined);
+      reloadLotsRef.current();
+      setSyncKey((n) => n + 1);
+    });
 
     const push = (line: ChatLine) =>
       setChat((previous) => {
@@ -152,6 +168,7 @@ export function LiveRoom({ streamId }: { streamId: string }) {
       });
 
     const off = [
+      onConnectionChange((online) => setOffline(!online)),
       onAny(STREAM_EVENTS.itemStarted, (payload) => {
         const next = lotFromSocket(payload);
         if (!next) return;
@@ -164,6 +181,7 @@ export function LiveRoom({ streamId }: { streamId: string }) {
           auctionItemId?: string;
           currentBid?: number;
           endsAt?: string;
+          serverNow?: string;
           highestBidder?: UserSummary & { _id: string };
         } | null;
         if (!p?.auctionItemId) return;
@@ -178,7 +196,7 @@ export function LiveRoom({ streamId }: { streamId: string }) {
             ...(base ?? { id: p.auctionItemId!, bidIncrement: 1, currentBid: 0, leaderId: "" }),
             id: p.auctionItemId!,
             currentBid: p.currentBid ?? base?.currentBid ?? 0,
-            endsAt: p.endsAt ?? base?.endsAt,
+            endsAt: onLocalClock(p.endsAt, p.serverNow) ?? base?.endsAt,
             leaderId,
             leaderName: p.highestBidder ? displayName(p.highestBidder) : undefined,
           };
@@ -306,7 +324,7 @@ export function LiveRoom({ streamId }: { streamId: string }) {
         );
       }),
       onAny(STREAM_EVENTS.won, (payload) => {
-        const p = payload as { productTitle?: string; winningBid?: number; checkoutUrl?: string; paymentId?: string; isAutoPaid?: boolean } | null;
+        const p = payload as { productTitle?: string; winningBid?: number; checkoutUrl?: string; paymentId?: string; isAutoPaid?: boolean; totalAmount?: number } | null;
         setOutbid(false);
         setWin({
           title: p?.productTitle ?? "this lot",
@@ -314,6 +332,7 @@ export function LiveRoom({ streamId }: { streamId: string }) {
           checkoutUrl: p?.checkoutUrl,
           paymentId: p?.paymentId,
           autoPaid: p?.isAutoPaid,
+          total: p?.totalAmount,
         });
       }),
       onAny(STREAM_EVENTS.ended, () => setEnded(true)),
@@ -551,8 +570,10 @@ export function LiveRoom({ streamId }: { streamId: string }) {
 
         {/* Right: bidding and chat */}
         <aside className="order-2 flex flex-col gap-4 md:row-span-2 md:sticky md:top-36 md:h-[calc(100dvh-200px)] md:max-h-[860px] lg:top-24 lg:h-[calc(100dvh-140px)] xl:order-3 xl:row-span-1">
+          {offline && isLive ? <Alert tone="info">Live updates paused. Reconnecting…</Alert> : null}
           {banner ? <Alert tone="info">{banner}</Alert> : null}
           {win ? <WinCard win={win} onClose={() => setWin(undefined)} /> : null}
+          <LiveGiveawayCard streamId={streamId} isHost={isHost} myId={myId} syncKey={syncKey} />
           <BidPanel
             lot={lot}
             live={isLive}
@@ -960,6 +981,11 @@ function BidPanel({
   const secondsLeft = useCountdown(lot?.endsAt);
   const [custom, setCustom] = useState("");
   const [confirm, setConfirm] = useState<number>();
+  const productId = lot?.product?._id ?? "";
+  const shipping = useApi((signal) => streams.lotShipping(productId, signal), `lot-shipping-${productId}-${myId}`, {
+    enabled: signedIn && !isHost && Boolean(productId),
+  });
+  const shippingPrice = shipping.data?.amount;
 
   const hasBids = Boolean(lot?.leaderId);
   const increment = lot?.bidIncrement && lot.bidIncrement > 0 ? lot.bidIncrement : 1;
@@ -1025,6 +1051,9 @@ function BidPanel({
         <div>
           <p className="text-xs text-ink-dim">{hasBids ? "Current bid" : "Starting bid"}</p>
           <p className="text-3xl font-medium text-ink tabular-nums">{formatMoney(lot.currentBid)}</p>
+          <p className="pt-0.5 text-xs text-ink-dim">
+            {typeof shippingPrice === "number" ? `+ ${formatMoney(shippingPrice)} shipping` : "+ shipping"}
+          </p>
         </div>
         <p className="pb-1 text-right text-xs text-ink-muted">
           {leading ? <span className="text-success">You are winning</span> : hasBids ? `Leading: ${lot.leaderName ?? "another bidder"}` : "No bids yet"}
@@ -1090,7 +1119,7 @@ function BidPanel({
         open={confirm !== undefined}
         onClose={() => setConfirm(undefined)}
         title={`Bid ${formatMoney(confirm)}?`}
-        description="Bids are binding. If you win, the amount is charged to your saved card or you pay at checkout."
+        description="Bids are binding. If you win, your bid plus shipping is charged to your saved card, or you pay at checkout."
         footer={
           <div className="flex justify-end gap-2">
             <Button variant="ghost" onClick={() => setConfirm(undefined)}>
@@ -1120,8 +1149,8 @@ function WinCard({ win, onClose }: { win: Win; onClose: () => void }) {
                 ? "It's free. Add your delivery address so the seller can ship it."
                 : "It's free and ships to your saved address."
               : win.autoPaid
-              ? `${formatMoney(win.amount)} was charged to your saved card. The order is in Purchases.`
-              : `Winning bid ${formatMoney(win.amount)}. Complete payment to secure it.`}
+              ? `${formatMoney(win.total ?? win.amount)} was charged to your saved card${win.total && win.total > win.amount ? ", including shipping" : ""}. The order is in Purchases.`
+              : `Winning bid ${formatMoney(win.amount)}, plus shipping. Complete payment to secure it.`}
           </p>
         </div>
         <button type="button" onClick={onClose} className="text-xs text-ink-dim hover:text-ink">
@@ -1141,7 +1170,7 @@ function WinCard({ win, onClose }: { win: Win; onClose: () => void }) {
           </a>
         ) : win.giveaway ? null : win.paymentId && !win.autoPaid ? (
           <ButtonLink href={`/orders/pay/${win.paymentId}`} size="sm">
-            Pay {formatMoney(win.amount)}
+            Pay now
           </ButtonLink>
         ) : win.checkoutUrl && !win.autoPaid ? (
           <a
@@ -1150,7 +1179,7 @@ function WinCard({ win, onClose }: { win: Win; onClose: () => void }) {
             rel="noreferrer"
             className="inline-flex h-9 items-center rounded-lg bg-accent px-4 text-[13px] font-medium text-[#0f1220] hover:bg-accent/90"
           >
-            Pay {formatMoney(win.amount)}
+            Pay {formatMoney(win.total ?? win.amount)}
           </a>
         ) : null}
         <ButtonLink href="/orders" size="sm" variant="secondary">
@@ -1435,13 +1464,13 @@ function chatFromRaw(raw: RawChat | null | undefined): ChatLine | undefined {
   };
 }
 
-function lotFromItem(item: AuctionItem): Lot {
+function lotFromItem(item: AuctionItem, serverNow?: string): Lot {
   return {
     id: item._id,
     product: refObject(item.productId),
     currentBid: item.currentBid ?? item.startingBid ?? 0,
     bidIncrement: item.bidIncrement ?? 1,
-    endsAt: item.endsAt,
+    endsAt: onLocalClock(item.endsAt, serverNow ?? item.serverNow),
     leaderId: refId(item.highestBidderId ?? undefined),
     status: item.status,
   };
@@ -1456,16 +1485,17 @@ function lotFromSocket(payload: unknown): Lot | undefined {
     currentBid?: number;
     bidIncrement?: number;
     endsAt?: string;
+    serverNow?: string;
     product?: Product;
   };
-  if (p.auctionItem?._id) return lotFromItem(p.auctionItem);
+  if (p.auctionItem?._id) return lotFromItem(p.auctionItem, p.serverNow);
   if (!p.auctionItemId) return undefined;
   return {
     id: String(p.auctionItemId),
     product: p.product && typeof p.product === "object" ? p.product : undefined,
     currentBid: p.currentBid ?? 0,
     bidIncrement: p.bidIncrement ?? 1,
-    endsAt: p.endsAt,
+    endsAt: onLocalClock(p.endsAt, p.serverNow),
     leaderId: "",
     status: "active",
   };
@@ -1503,6 +1533,13 @@ function useCountdown(endsAt: string | undefined): number {
     return () => clearInterval(timer);
   }, [endsAt]);
   return left;
+}
+
+/** Moves a server time onto this computer's clock, which can be off by seconds. */
+function onLocalClock(endsAt: string | undefined, serverNow: string | undefined): string | undefined {
+  if (!endsAt || !serverNow) return endsAt;
+  const left = new Date(endsAt).getTime() - new Date(serverNow).getTime();
+  return Number.isNaN(left) ? endsAt : new Date(Date.now() + left).toISOString();
 }
 
 function secondsUntil(endsAt: string | undefined): number {
