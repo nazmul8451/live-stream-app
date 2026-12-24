@@ -8,6 +8,9 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import '../../../../data/services/api_url.dart';
 import '../controller/agora_live_controller.dart';
+import '../widgets/auction_clock.dart';
+import '../widgets/live_giveaway_card.dart';
+import '../widgets/live_connection_banner.dart';
 import '../../../../core/app_route.dart';
 import '../../../../data/helpers/shared_prefe.dart';
 import '../../../../global/helper/auth_guard.dart';
@@ -176,12 +179,14 @@ class _ViewerLiveScreenState extends State<ViewerLiveScreen> with WidgetsBinding
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        ctrl.isLoading.value
+                        ctrl.isLoading.value || ctrl.isVideoReconnecting.value
                             ? const CircularProgressIndicator(color: Color(0xFF8B9BFF))
                             : Icon(Icons.live_tv_rounded, color: Colors.white24, size: 64.sp),
                         SizedBox(height: 16.h),
                         Text(
-                          ctrl.isLoading.value ? "Connecting to stream..." : "Waiting for host...",
+                          ctrl.isLoading.value
+                              ? "Connecting to stream..."
+                              : (ctrl.isVideoReconnecting.value ? "Reconnecting..." : "The host will be right back"),
                           style: TextStyle(color: Colors.white38, fontSize: 14.sp),
                         ),
                       ],
@@ -216,34 +221,12 @@ class _ViewerLiveScreenState extends State<ViewerLiveScreen> with WidgetsBinding
               ),
             ),
 
-            // ── Weak Network Warning Overlay
+            // ── Connection notice
             Positioned(
               top: MediaQuery.of(context).padding.top + 60.h,
               left: 16.w,
               right: 16.w,
-              child: Obx(() {
-                if (!ctrl.isNetworkWeak.value) return const SizedBox.shrink();
-                return Container(
-                  padding: EdgeInsets.symmetric(horizontal: 12.w, vertical: 6.h),
-                  decoration: BoxDecoration(
-                    color: Colors.amber.shade900.withValues(alpha: 0.85),
-                    borderRadius: BorderRadius.circular(20.r),
-                    border: Border.all(color: Colors.amber.withValues(alpha: 0.6)),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.wifi_off_rounded, color: Colors.white, size: 14.sp),
-                      SizedBox(width: 6.w),
-                      Text(
-                        "Weak Connection — Optimizing stream quality",
-                        style: TextStyle(color: Colors.white, fontSize: 11.sp, fontWeight: FontWeight.w600),
-                      ),
-                    ],
-                  ),
-                );
-              }),
+              child: LiveConnectionBanner(ctrl: ctrl),
             ),
 
             // ── Top Overlay (Close button, LIVE count, Host info)
@@ -350,7 +333,7 @@ class _ViewerLiveScreenState extends State<ViewerLiveScreen> with WidgetsBinding
                                 ),
                                 // TIMER badge
                                 Obx(() {
-                                  if (!ctrl.auctionActive.value) return const SizedBox.shrink();
+                                  if (!ctrl.auctionActive.value || !ctrl.hasAuctionClock.value) return const SizedBox.shrink();
                                   final isLowTime = ctrl.bidTimer.value <= 10;
                                   final isSudden = ctrl.isSuddenDeath.value;
                                   return Padding(
@@ -519,6 +502,13 @@ class _ViewerLiveScreenState extends State<ViewerLiveScreen> with WidgetsBinding
               }
               return const SizedBox.shrink();
             }),
+
+            // ── Timed giveaway: join (viewer) or manage (host)
+            Positioned(
+              top: MediaQuery.of(context).padding.top + 150.h,
+              right: 12.w,
+              child: LiveGiveawayCard(ctrl: ctrl),
+            ),
 
             // ── Giveaway Winner Overlay Popup (Feature 2)
             Obx(() {
@@ -775,6 +765,52 @@ class _ViewerLiveScreenState extends State<ViewerLiveScreen> with WidgetsBinding
     );
   }
 
+  /// The winner's saved card was charged: nothing left to pay.
+  Widget _buildWinPaidOverlay(double total) {
+    return Container(
+      color: Colors.black.withValues(alpha: 0.85),
+      alignment: Alignment.center,
+      padding: EdgeInsets.symmetric(horizontal: 28.w),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.check_circle_rounded, color: const Color(0xFF22C55E), size: 56.sp),
+          SizedBox(height: 14.h),
+          Text("You won it!", style: TextStyle(color: Colors.white, fontSize: 22.sp, fontWeight: FontWeight.w800)),
+          SizedBox(height: 8.h),
+          Text(
+            "\$${total.toStringAsFixed(2)} was charged to your saved card. This is your bid plus any shipping due.",
+            textAlign: TextAlign.center,
+            style: TextStyle(color: Colors.white70, fontSize: 14.sp, height: 1.4),
+          ),
+          SizedBox(height: 20.h),
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  onPressed: () {
+                    ctrl.showWinnerOverlay.value = false;
+                    Get.toNamed(AppRoute.purchases);
+                  },
+                  style: OutlinedButton.styleFrom(foregroundColor: Colors.white, side: const BorderSide(color: Colors.white24)),
+                  child: const Text("View order"),
+                ),
+              ),
+              SizedBox(width: 10.w),
+              Expanded(
+                child: ElevatedButton(
+                  onPressed: () => ctrl.showWinnerOverlay.value = false,
+                  style: ElevatedButton.styleFrom(backgroundColor: Colors.white, foregroundColor: const Color(0xFF0F0B1E)),
+                  child: const Text("Keep watching"),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildWinnerOverlay() {
     final String currentUserId = SharePrefsHelper.getString(SharePrefsHelper.userIdKey) ?? "";
     final hasWinner = ctrl.lastBidderId.value.isNotEmpty && !ctrl.isUnsold.value;
@@ -786,6 +822,9 @@ class _ViewerLiveScreenState extends State<ViewerLiveScreen> with WidgetsBinding
     // prompt until it does.
     if (isWinner && !ctrl.winConfirmed.value) {
       return _buildWinPendingOverlay(finalPrice);
+    }
+    if (isWinner && ctrl.winAutoPaidTotal.value > 0) {
+      return _buildWinPaidOverlay(ctrl.winAutoPaidTotal.value);
     }
 
     return Container(
@@ -867,7 +906,7 @@ class _ViewerLiveScreenState extends State<ViewerLiveScreen> with WidgetsBinding
                       ),
                       SizedBox(height: 6.h),
                       Text(
-                        "Please complete checkout for \$${finalPrice.toStringAsFixed(0)} to confirm shipping address and receive your item.",
+                        "Please complete checkout for \$${finalPrice.toStringAsFixed(0)} plus shipping to confirm your address and receive your item.",
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           color: Colors.white70,
@@ -902,7 +941,7 @@ class _ViewerLiveScreenState extends State<ViewerLiveScreen> with WidgetsBinding
                         ),
                         icon: Icon(Icons.shopping_bag_rounded, size: 18.sp),
                         label: Text(
-                          "Complete Checkout & Order (\$${finalPrice.toStringAsFixed(0)})",
+                          "Checkout (\$${finalPrice.toStringAsFixed(0)} + shipping)",
                           style: TextStyle(fontSize: 13.sp, fontWeight: FontWeight.w700),
                         ),
                       ),
@@ -2003,7 +2042,7 @@ class _ViewerLiveScreenState extends State<ViewerLiveScreen> with WidgetsBinding
                         ),
                       );
                     }),
-                    Flexible(child: _buildBadgeTag("Free shipping")),
+                    Flexible(child: Obx(() => _buildBadgeTag(ctrl.lotShippingLabel))),
                   ],
                 ),
                 SizedBox(height: 6.h),
@@ -2023,6 +2062,8 @@ class _ViewerLiveScreenState extends State<ViewerLiveScreen> with WidgetsBinding
               ],
             ),
           ),
+          SizedBox(width: 8.w),
+          AuctionClock(ctrl: ctrl),
         ],
       ),
     ),
@@ -2709,7 +2750,7 @@ class _ViewerLiveScreenState extends State<ViewerLiveScreen> with WidgetsBinding
             ),
             SizedBox(height: 12.h),
             Text(
-              "Authentic item inspected by host. Guaranteed original condition, fast insured shipping included.",
+              "Authentic item inspected by host. Shipping is added to your winning bid. Items you win in the same show ship together, so you never pay for more than one box.",
               style: TextStyle(color: Colors.white54, fontSize: 12.sp, height: 1.4),
             ),
             SizedBox(height: 24.h),

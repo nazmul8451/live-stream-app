@@ -75,7 +75,7 @@ function UnpaidWinRow({ win }: { win: UnpaidWin }) {
       </div>
 
       <div className="flex flex-col items-end gap-2">
-        <p className="text-lg font-semibold text-ink">{formatMoney(win.amount)}</p>
+        <p className="text-lg font-semibold text-ink">{formatMoney(win.amount)} <span className="text-xs font-normal text-ink-dim">+ shipping</span></p>
         {win.confirming ? (
           <p className="max-w-44 text-right text-xs text-ink-dim">
             Paid. The order shows up here in a moment.

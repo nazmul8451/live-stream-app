@@ -8,6 +8,10 @@ import 'dart:math' as math;
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
 import '../controller/agora_live_controller.dart';
+import '../widgets/auction_clock.dart';
+import '../widgets/live_giveaway_card.dart';
+import '../widgets/live_connection_banner.dart';
+import '../../../../data/services/shipping_service.dart';
 import 'dart:convert';
 import '../../../../core/app_route.dart';
 import '../../../../data/services/api_url.dart';
@@ -225,7 +229,7 @@ class _HostLiveScreenState extends State<HostLiveScreen> {
                               )),
                           // TIMER badge (when auction is active)
                           Obx(() {
-                            if (!ctrl.auctionActive.value) return const SizedBox.shrink();
+                            if (!ctrl.auctionActive.value || !ctrl.hasAuctionClock.value) return const SizedBox.shrink();
                             final isLowTime = ctrl.bidTimer.value <= 10;
                             final isSudden = ctrl.isSuddenDeath.value;
                             return Container(
@@ -466,25 +470,9 @@ class _HostLiveScreenState extends State<HostLiveScreen> {
                                 ],
                               ),
                             ),
-                            // HOST sees total viewers badge
-                            Container(
-                              padding: EdgeInsets.symmetric(horizontal: 10.w, vertical: 6.h),
-                              decoration: BoxDecoration(
-                                color: Colors.white12,
-                                borderRadius: BorderRadius.circular(12.r),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Icon(Icons.remove_red_eye_outlined, color: Colors.white60, size: 14.sp),
-                                  SizedBox(width: 4.w),
-                                  Obx(() => Text(
-                                    ctrl.viewersCount.value,
-                                    style: TextStyle(color: Colors.white, fontSize: 12.sp, fontWeight: FontWeight.w700),
-                                  )),
-                                ],
-                              ),
-                            ),
+                            // Time left on this lot (viewers are counted at the top)
+                            SizedBox(width: 8.w),
+                            AuctionClock(ctrl: ctrl),
                           ],
                         ),
                       ),
@@ -589,6 +577,21 @@ class _HostLiveScreenState extends State<HostLiveScreen> {
               }
               return const SizedBox.shrink();
             }),
+
+            // ── Connection notice
+            Positioned(
+              top: MediaQuery.of(context).padding.top + 76.h,
+              left: 16.w,
+              right: 16.w,
+              child: LiveConnectionBanner(ctrl: ctrl),
+            ),
+
+            // ── Timed giveaway: join (viewer) or manage (host)
+            Positioned(
+              top: MediaQuery.of(context).padding.top + 110.h,
+              right: 12.w,
+              child: LiveGiveawayCard(ctrl: ctrl),
+            ),
 
             // ── Giveaway Winner Overlay Popup (Feature 2)
             Obx(() {
@@ -1616,10 +1619,19 @@ class _HostLiveScreenState extends State<HostLiveScreen> {
                       ? prod['images'][0].toString()
                       : (prod['image'] ?? "");
 
+                  // The buyer pays shipping with the win, so it needs a weight.
+                  ({double pounds, String packageType})? weight;
+                  if (!await ctrl.itemHasWeight(Map<String, dynamic>.from(prod))) {
+                    weight = await _askItemWeight(title);
+                    if (weight == null) return;
+                  }
+
                   Get.back(); // Close bottom sheet
 
                   final ok = await ctrl.resetAndStartNewAuction(
                     productId: pid,
+                    shippingWeightLbs: weight?.pounds,
+                    packageType: weight?.packageType,
                     startingBid: startingBid.value,
                     bidIncrement: bidIncrement.value,
                     timerDuration: selectedDuration.value,
@@ -1847,6 +1859,97 @@ class _HostLiveScreenState extends State<HostLiveScreen> {
         ),
       ),
       isScrollControlled: true,
+    );
+  }
+
+  /// Asks for the packed weight of an item listed without one. Null if the
+  /// host cancels.
+  Future<({double pounds, String packageType})?> _askItemWeight(String title) {
+    final weightCtrl = TextEditingController();
+    String unit = "oz";
+    String package = kDefaultPackage;
+    String? error;
+    return showDialog<({double pounds, String packageType})>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialog) => AlertDialog(
+          backgroundColor: const Color(0xFF141726),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20.r)),
+          title: Text("Add the shipping weight", style: TextStyle(color: Colors.white, fontSize: 16.sp, fontWeight: FontWeight.w600)),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  "$title has no weight yet. The buyer is charged shipping from it.",
+                  style: TextStyle(color: Colors.white60, fontSize: 12.sp, height: 1.4),
+                ),
+                SizedBox(height: 14.h),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: weightCtrl,
+                        autofocus: true,
+                        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                        style: TextStyle(color: Colors.white, fontSize: 15.sp),
+                        decoration: InputDecoration(
+                          labelText: "Packed weight",
+                          labelStyle: TextStyle(color: Colors.white54, fontSize: 12.sp),
+                          errorText: error,
+                        ),
+                      ),
+                    ),
+                    SizedBox(width: 12.w),
+                    DropdownButton<String>(
+                      value: unit,
+                      dropdownColor: const Color(0xFF1A223E),
+                      style: TextStyle(color: Colors.white, fontSize: 13.sp),
+                      items: const ["oz", "lbs", "kg"].map((u) => DropdownMenuItem(value: u, child: Text(u))).toList(),
+                      onChanged: (val) {
+                        if (val != null) setDialog(() => unit = val);
+                      },
+                    ),
+                  ],
+                ),
+                SizedBox(height: 12.h),
+                DropdownButton<String>(
+                  value: package,
+                  isExpanded: true,
+                  dropdownColor: const Color(0xFF1A223E),
+                  style: TextStyle(color: Colors.white, fontSize: 12.sp),
+                  items: kPackagePresets
+                      .map((p) => DropdownMenuItem(value: p.id, child: Text("${p.name} · ${p.sizeLabel}", overflow: TextOverflow.ellipsis)))
+                      .toList(),
+                  onChanged: (val) {
+                    if (val != null) setDialog(() => package = val);
+                  },
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: Text("Cancel", style: TextStyle(color: Colors.white54, fontSize: 13.sp)),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                final value = double.tryParse(weightCtrl.text.trim().replaceAll(',', '.')) ?? 0.0;
+                final pounds = double.parse(weightToPounds(value, unit).toStringAsFixed(3));
+                if (pounds <= 0 || pounds > 70) {
+                  setDialog(() => error = pounds > 70 ? "70 lbs at most" : "Enter the weight");
+                  return;
+                }
+                Navigator.of(dialogContext).pop((pounds: pounds, packageType: package));
+              },
+              style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF6366F1)),
+              child: Text("Start auction", style: TextStyle(color: Colors.white, fontSize: 13.sp)),
+            ),
+          ],
+        ),
+      ),
     );
   }
 
@@ -2615,7 +2718,11 @@ class _HostLiveScreenState extends State<HostLiveScreen> {
     // New Item Form Controllers
     final titleController = TextEditingController();
     final priceController = TextEditingController();
+    final weightController = TextEditingController();
+    final weightUnit = "oz".obs;
+    final packageType = kDefaultPackage.obs;
     final isGiveaway = defaultIsGiveaway.obs;
+    final giveawaySeconds = 120.obs;
     final isMultiSelect = false.obs;
     final selectedItems = <Map<String, dynamic>>[].obs;
     // Client spec: the 16 AREIS marketplace categories (backend resolves by name)
@@ -2907,6 +3014,89 @@ class _HostLiveScreenState extends State<HostLiveScreen> {
                         )),
                         SizedBox(height: 14.h),
 
+                        // Shipping weight and package: labels are priced from these
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text("Shipping weight (packed)", style: TextStyle(color: Colors.white70, fontSize: 11.sp, fontWeight: FontWeight.w700)),
+                                  SizedBox(height: 6.h),
+                                  TextField(
+                                    controller: weightController,
+                                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                                    style: TextStyle(color: Colors.white, fontSize: 13.sp),
+                                    decoration: InputDecoration(
+                                      hintText: "e.g. 4",
+                                      hintStyle: TextStyle(color: Colors.white30, fontSize: 12.sp),
+                                      filled: true,
+                                      fillColor: const Color(0xFF161B2E),
+                                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12.r), borderSide: BorderSide.none),
+                                      contentPadding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 12.h),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            SizedBox(width: 12.w),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text("Unit", style: TextStyle(color: Colors.white70, fontSize: 11.sp, fontWeight: FontWeight.w700)),
+                                  SizedBox(height: 6.h),
+                                  Obx(() => Container(
+                                    padding: EdgeInsets.symmetric(horizontal: 12.w),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFF161B2E),
+                                      borderRadius: BorderRadius.circular(12.r),
+                                    ),
+                                    child: DropdownButtonHideUnderline(
+                                      child: DropdownButton<String>(
+                                        value: weightUnit.value,
+                                        isExpanded: true,
+                                        dropdownColor: const Color(0xFF1A223E),
+                                        icon: const Icon(Icons.arrow_drop_down, color: Colors.white60),
+                                        style: TextStyle(color: Colors.white, fontSize: 12.sp),
+                                        items: const ["oz", "lbs", "kg"].map((u) => DropdownMenuItem(value: u, child: Text(u))).toList(),
+                                        onChanged: (val) {
+                                          if (val != null) weightUnit.value = val;
+                                        },
+                                      ),
+                                    ),
+                                  )),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                        SizedBox(height: 12.h),
+                        Text("Package", style: TextStyle(color: Colors.white70, fontSize: 11.sp, fontWeight: FontWeight.w700)),
+                        SizedBox(height: 6.h),
+                        Obx(() => Container(
+                                    padding: EdgeInsets.symmetric(horizontal: 12.w),
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFF161B2E),
+                                      borderRadius: BorderRadius.circular(12.r),
+                                    ),
+                                    child: DropdownButtonHideUnderline(
+                                      child: DropdownButton<String>(
+                                        value: packageType.value,
+                                        isExpanded: true,
+                                        dropdownColor: const Color(0xFF1A223E),
+                                        icon: const Icon(Icons.arrow_drop_down, color: Colors.white60),
+                                        style: TextStyle(color: Colors.white, fontSize: 12.sp),
+                                        items: kPackagePresets.map((p) => DropdownMenuItem(value: p.id, child: Text("${p.name} · ${p.sizeLabel}", overflow: TextOverflow.ellipsis))).toList(),
+                                        onChanged: (val) {
+                                          if (val != null) packageType.value = val;
+                                        },
+                                      ),
+                                    ),
+                                  )),
+                        SizedBox(height: 14.h),
+
                         // Checkbox: "Mark as Giveaway 🎁"
                         Container(
                           padding: EdgeInsets.all(12.r),
@@ -2936,7 +3126,7 @@ class _HostLiveScreenState extends State<HostLiveScreen> {
                                     ),
                                     SizedBox(height: 2.h),
                                     Text(
-                                      "Add & immediately run as live giveaway prize",
+                                      "Viewers get time to join, then a winner is drawn",
                                       style: TextStyle(color: Colors.white54, fontSize: 10.5.sp),
                                     ),
                                   ],
@@ -2950,6 +3140,10 @@ class _HostLiveScreenState extends State<HostLiveScreen> {
                             ],
                           ),
                         ),
+                        if (isGiveaway.value) ...[
+                          SizedBox(height: 12.h),
+                          GiveawayDurationPicker(seconds: giveawaySeconds),
+                        ],
                         SizedBox(height: 18.h),
 
                         // Submit Button
@@ -2970,6 +3164,12 @@ class _HostLiveScreenState extends State<HostLiveScreen> {
                                       showAppSnackbar("Add a price", "Please enter a starting price above \$0, or mark it as a giveaway.", backgroundColor: Colors.orange);
                                       return;
                                     }
+                                    final weight = double.tryParse(weightController.text.trim().replaceAll(',', '.')) ?? 0.0;
+                                    final weightLbs = double.parse(weightToPounds(weight, weightUnit.value).toStringAsFixed(3));
+                                    if (weightLbs <= 0) {
+                                      showAppSnackbar("Add the shipping weight", "Enter the packed weight so shipping can be calculated.", backgroundColor: Colors.orange);
+                                      return;
+                                    }
                                     isSubmitting.value = true;
                                     final ok = await ctrl.addLiveStreamItem(
                                       title: title,
@@ -2977,6 +3177,9 @@ class _HostLiveScreenState extends State<HostLiveScreen> {
                                       category: selectedCategory.value,
                                       condition: selectedCondition.value,
                                       isGiveaway: isGiveaway.value,
+                                      shippingWeightLbs: weightLbs,
+                                      packageType: packageType.value,
+                                      giveawaySeconds: giveawaySeconds.value,
                                     );
                                     isSubmitting.value = false;
                                     // Navigator.pop (not Get.back) so an open success
@@ -2997,7 +3200,7 @@ class _HostLiveScreenState extends State<HostLiveScreen> {
                             label: Text(
                               isSubmitting.value
                                   ? "Adding Item..."
-                                  : (isGiveaway.value ? "Add & Run Giveaway 🎁" : "Add to Live Inventory 📦"),
+                                  : (isGiveaway.value ? "Add & Start Giveaway 🎁" : "Add to Live Inventory 📦"),
                               style: TextStyle(fontSize: 13.5.sp, fontWeight: FontWeight.w700),
                             ),
                           ),
@@ -3337,6 +3540,7 @@ class _HostLiveScreenState extends State<HostLiveScreen> {
 
   // ─── DEDICATED LIVE GIVEAWAY MANAGER SHEET (Feature 2) ────────────────
   void _showLiveGiveawayManagerSheet() {
+    final giveawaySeconds = 120.obs;
     Get.bottomSheet(
       Container(
         height: 580.h,
@@ -3393,6 +3597,8 @@ class _HostLiveScreenState extends State<HostLiveScreen> {
                 ),
               ],
             ),
+            SizedBox(height: 12.h),
+            GiveawayDurationPicker(seconds: giveawaySeconds),
             SizedBox(height: 14.h),
             Expanded(
               child: Obx(() {
@@ -3444,6 +3650,7 @@ class _HostLiveScreenState extends State<HostLiveScreen> {
                   );
                 }
 
+                final running = ctrl.giveaway.isNotEmpty;
                 return ListView.separated(
                   physics: const BouncingScrollPhysics(),
                   itemCount: giveaways.length,
@@ -3528,12 +3735,14 @@ class _HostLiveScreenState extends State<HostLiveScreen> {
                             width: double.infinity,
                             height: 38.h,
                             child: ElevatedButton.icon(
-                              onPressed: () {
-                                Get.back();
-                                ctrl.runItemGiveaway(itemTitle: title, productId: pid, itemImage: image);
-                              },
+                              onPressed: running
+                                  ? null
+                                  : () {
+                                      Get.back();
+                                      ctrl.startGiveaway(productId: pid, seconds: giveawaySeconds.value);
+                                    },
                               icon: Icon(Icons.stars_rounded, color: Colors.black, size: 16.sp),
-                              label: Text("Run This Giveaway 🎲", style: TextStyle(color: Colors.black, fontSize: 12.5.sp, fontWeight: FontWeight.w700)),
+                              label: Text(running ? "A giveaway is running" : "Start This Giveaway 🎁", style: TextStyle(color: Colors.black, fontSize: 12.5.sp, fontWeight: FontWeight.w700)),
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: const Color(0xFFFFB800),
                                 elevation: 0,

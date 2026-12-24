@@ -894,7 +894,7 @@ class AccountSettingsScreen extends StatelessWidget {
                     child: OutlinedButton.icon(
                       onPressed: () {
                         final code = pCtrl.promoCode.value;
-                        Clipboard.setData(ClipboardData(text: "https://areisco.com/signup?promo=$code"));
+                        Clipboard.setData(ClipboardData(text: "https://api.areisco.com/signup?promo=$code"));
                         showAppSnackbar(
                           "Link Copied",
                           "Referral link copied to clipboard!",

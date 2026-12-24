@@ -63,7 +63,8 @@ class SocketService extends GetxService {
             .enableForceNew()
             .enableReconnection() // Enable reconnection to make sockets robust!
             .setReconnectionAttempts(999999)
-            .setReconnectionDelay(2000)
+            .setReconnectionDelay(500)
+            .setReconnectionDelayMax(5000)
             .setQuery({'token': token, 'userId': userId})
             .build(),
       );

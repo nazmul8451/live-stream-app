@@ -61,6 +61,13 @@ class WinPaymentService {
     }
     _hideBusy();
 
+    // Shipping depends on the address, so the total is only known now.
+    final item = double.tryParse('${data['itemAmount']}') ?? amount;
+    final shipping = double.tryParse('${data['shippingAmount']}');
+    if (shipping != null && !await _confirmTotal(productTitle, item, shipping)) {
+      return false;
+    }
+
     final pk = (data['publishableKey']?.toString().isNotEmpty == true)
         ? data['publishableKey'].toString()
         : StripeConfig.publishableKey;
@@ -152,6 +159,48 @@ class WinPaymentService {
 
   static void _hideBusy() {
     if (Get.isDialogOpen == true) Get.back();
+  }
+
+  /// Shows bid + shipping before the card form opens.
+  static Future<bool> _confirmTotal(String title, double item, double shipping) async {
+    String money(double v) => '\$${v.toStringAsFixed(2)}';
+    Widget line(String label, String value, {bool bold = false}) => Padding(
+      padding: EdgeInsets.symmetric(vertical: 5.h),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(label, style: TextStyle(color: bold ? Colors.white : Colors.white70, fontSize: 14.sp, fontWeight: bold ? FontWeight.w700 : FontWeight.w500)),
+          Text(value, style: TextStyle(color: Colors.white, fontSize: 14.sp, fontWeight: bold ? FontWeight.w800 : FontWeight.w600)),
+        ],
+      ),
+    );
+    final ok = await Get.dialog<bool>(
+      AlertDialog(
+        backgroundColor: const Color(0xFF161622),
+        title: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(color: Colors.white, fontSize: 16.sp, fontWeight: FontWeight.w700)),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            line('Winning bid', money(item)),
+            line('Shipping (USPS)', shipping > 0 ? money(shipping) : 'Already paid'),
+            const Divider(color: Colors.white12),
+            line('Total', money(item + shipping), bold: true),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Get.back(result: false),
+            child: const Text('Not now', style: TextStyle(color: Colors.white70)),
+          ),
+          FilledButton(
+            onPressed: () => Get.back(result: true),
+            style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: const Color(0xFF0F0B1E)),
+            child: Text('Pay ${money(item + shipping)}'),
+          ),
+        ],
+      ),
+    );
+    return ok == true;
   }
 
   static Map<String, String> _lastAddress() {
@@ -261,7 +310,7 @@ class WinPaymentService {
                   ),
                   SizedBox(height: 4.h),
                   Text(
-                    '$productTitle · $money',
+                    '$productTitle · $money + shipping',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(color: Colors.white54, fontSize: 13.sp),
@@ -323,7 +372,7 @@ class WinPaymentService {
                         ),
                       ),
                       child: Text(
-                        'Continue to payment · $money',
+                        'Continue · see shipping price',
                         style: TextStyle(
                           fontSize: 14.sp,
                           fontWeight: FontWeight.w700,

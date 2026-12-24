@@ -110,7 +110,7 @@ class UnpaidWinsSection extends StatelessWidget {
                 SizedBox(height: 3.h),
                 Text(
                   [
-                    'Won for ${_money(win.amount)}',
+                    'Won for ${_money(win.amount)} + shipping',
                     if (win.sellerName.isNotEmpty) win.sellerName,
                   ].join(' · '),
                   maxLines: 1,
@@ -153,7 +153,7 @@ class UnpaidWinsSection extends StatelessWidget {
                   ),
                 ),
                 child: Text(
-                  'Pay ${_money(win.amount)}',
+                  'Pay now',
                   style: TextStyle(
                     fontSize: 13.sp,
                     fontWeight: FontWeight.w700,

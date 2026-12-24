@@ -159,6 +159,8 @@ export interface AuctionItem {
   timerDuration?: number;
   durationSeconds?: number;
   endsAt?: string;
+  /** The server's clock when this was sent. */
+  serverNow?: string;
   status?: "queued" | "active" | "sold" | "unsold" | string;
 }
 
@@ -250,6 +252,7 @@ export interface TradeDetailData {
 export interface TradePaymentIntent {
   clientSecret: string;
   paymentIntentId?: string;
+  publishableKey?: string;
   feeAmount?: number;
   cashAmount?: number;
   materialFee?: number;
