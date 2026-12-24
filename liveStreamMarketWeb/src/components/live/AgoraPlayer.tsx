@@ -7,6 +7,11 @@ import { streams } from "@/lib/resources";
 
 type Status = "connecting" | "waiting" | "playing" | "error";
 
+/** Agora's ultra-low latency: the video keeps up with the bids. */
+const ULTRA_LOW_LATENCY = 2;
+/** On a weak network, take the light copy of the video instead of freezing. */
+const FALL_BACK_TO_LIGHT_VIDEO = 1;
+
 /**
  * The viewer half of a live show.
  *
@@ -35,6 +40,7 @@ export function AgoraPlayer({
   const [message, setMessage] = useState<string>();
   const [muted, setMuted] = useState(false);
   const [audioBlocked, setAudioBlocked] = useState(false);
+  const [reconnecting, setReconnecting] = useState(false);
 
   useEffect(() => {
     if (!channelName) return;
@@ -55,7 +61,7 @@ export function AgoraPlayer({
         if (cancelled) return;
 
         client = AgoraRTC.createClient({ mode: "live", codec: "vp8" });
-        await client.setClientRole("audience", { level: 1 });
+        await client.setClientRole("audience", { level: ULTRA_LOW_LATENCY });
 
         client.on("user-published", async (user: IAgoraRTCRemoteUser, mediaType) => {
           if (!client) return;
@@ -63,6 +69,7 @@ export function AgoraPlayer({
           hostRef.current = user;
           if (mediaType === "video" && containerRef.current) {
             user.videoTrack?.play(containerRef.current, { fit: "contain" });
+            void client.setStreamFallbackOption(user.uid, FALL_BACK_TO_LIGHT_VIDEO).catch(() => {});
             setStatus("playing");
           }
           if (mediaType === "audio") user.audioTrack?.play();
@@ -72,6 +79,32 @@ export function AgoraPlayer({
           if (mediaType === "video") setStatus("waiting");
         });
         client.on("user-left", () => setStatus("waiting"));
+        client.on("connection-state-change", (state) => setReconnecting(state === "RECONNECTING"));
+
+        // Tokens last two hours; a fresh one keeps a longer show playing.
+        const rejoin = async () => {
+          try {
+            const fresh = await streams.token(channelName, "subscriber");
+            if (cancelled || !client) return;
+            await client.leave();
+            await client.join(appId, fresh?.channelName || channelName, fresh?.token || null, null);
+          } catch {
+            if (!cancelled) {
+              setStatus("error");
+              setMessage("The video was interrupted. Reload the page to keep watching.");
+            }
+          }
+        };
+        const renew = async () => {
+          try {
+            const fresh = await streams.token(channelName, "subscriber");
+            if (!cancelled && fresh?.token) await client?.renewToken(fresh.token);
+          } catch {
+            // Tried again when the old token runs out.
+          }
+        };
+        client.on("token-privilege-will-expire", () => void renew());
+        client.on("token-privilege-did-expire", () => void rejoin());
 
         await client.join(
           appId,
@@ -145,6 +178,12 @@ export function AgoraPlayer({
             </>
           )}
         </div>
+      ) : null}
+
+      {reconnecting && status !== "error" ? (
+        <p role="status" className="absolute inset-x-0 top-16 mx-auto w-fit rounded-full bg-black/75 px-3 py-1.5 text-xs font-medium text-white">
+          Reconnecting…
+        </p>
       ) : null}
 
       {overlay}

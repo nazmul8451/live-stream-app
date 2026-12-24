@@ -6,7 +6,7 @@ import { Alert, errorMessage } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
 import { GiveawayDialog, SpinDialog, type LastWinner } from "@/components/live/HostPrizeTools";
-import { AddModeTabs, NewLiveItemForm } from "@/components/live/NewLiveItemForm";
+import { AddModeTabs, NewLiveItemForm, PACKAGES } from "@/components/live/NewLiveItemForm";
 import { IconCheck, IconGavel, IconPlus } from "@/components/ui/icons";
 import { useApi } from "@/hooks/useApi";
 import { mediaUrl } from "@/lib/api";
@@ -16,6 +16,11 @@ import { products as productsApi, streams } from "@/lib/resources";
 import { refId, type AuctionItem, type Product } from "@/lib/types";
 
 const TIMERS = [15, 30, 45, 60, 90] as const;
+
+const fieldClass = cn(
+  "h-11 w-full rounded-[10px] border border-hairline bg-surface px-3 text-sm text-ink placeholder:text-ink-dim",
+  "focus-visible:border-accent/60 focus-visible:outline-none",
+);
 
 /**
  * What the host works from during a show: the items in it, a button to put
@@ -86,14 +91,16 @@ export function HostControls({
               const given = givenAway.includes(product._id);
               const sold = soldIds.has(product._id) || given || product.status === "sold";
               return (
-                <li key={product._id} className="flex items-center gap-3 rounded-xl p-2">
+                <li key={product._id} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl p-2">
                   <Thumb src={product.images?.[0]} />
-                  <span className="min-w-0 flex-1">
+                  <span className="min-w-0 flex-1 basis-32">
                     <span className="block truncate text-sm text-ink">{product.title}</span>
                     <span className="block text-xs text-ink-dim">
                       {given ? "Given away" : sold ? "Sold in this show" : `Value ${formatMoney(product.estValue ?? product.buyNowPrice)}`}
                     </span>
                   </span>
+                  {/* Under the name when the column is narrow, so names stay readable. */}
+                  <span className="ml-auto flex gap-1">
                   {!sold ? (
                     <Button size="sm" variant="ghost" onClick={() => setGiveaway(product)} title="Give it to a random viewer">
                       Give away
@@ -108,6 +115,7 @@ export function HostControls({
                   >
                     {sold ? "Sold" : "Auction"}
                   </Button>
+                  </span>
                 </li>
               );
             })}
@@ -175,6 +183,10 @@ function StartLotDialog({
   const [startingBid, setStartingBid] = useState(String(product.startingBid || product.buyNowPrice || 1));
   const [increment, setIncrement] = useState("1");
   const [timer, setTimer] = useState<number>(30);
+  // Listed before weights were asked for; the buyer's shipping is priced from it.
+  const needsWeight = !(Number(product.shippingWeight) > 0);
+  const [ounces, setOunces] = useState("");
+  const [packageType, setPackageType] = useState<string>(product.packageType && product.packageType !== "custom" ? product.packageType : "small_bubble_mailer");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string>();
 
@@ -183,6 +195,9 @@ function StartLotDialog({
     const step = Number.parseFloat(increment);
     if (!Number.isFinite(bid) || bid < 0) return setError("Enter a starting bid of $0 or more.");
     if (!Number.isFinite(step) || step <= 0) return setError("The bid increment must be more than $0.");
+    const weight = Number.parseFloat(ounces);
+    if (needsWeight && !(weight > 0)) return setError("Enter the packed weight, so shipping can be charged to the buyer.");
+    if (needsWeight && weight > 1120) return setError("The most a package can weigh is 1,120 oz (70 lbs).");
     setPending(true);
     setError(undefined);
     try {
@@ -192,6 +207,7 @@ function StartLotDialog({
         startingBid: bid,
         bidIncrement: step,
         timerDuration: timer,
+        ...(needsWeight ? { shippingWeight: Math.round((weight / 16) * 1000) / 1000, packageType } : {}),
       });
       onStarted({
         ...item,
@@ -230,6 +246,36 @@ function StartLotDialog({
         <MoneyInput label="Starting bid" value={startingBid} onChange={setStartingBid} />
         <MoneyInput label="Bid increment" value={increment} onChange={setIncrement} />
       </div>
+      {needsWeight ? (
+        <div className="mt-4 space-y-2">
+          <div className="grid grid-cols-2 gap-3">
+            <label className="block space-y-1.5">
+              <span className="text-[13px] font-medium text-ink-muted">Packed weight (oz)</span>
+              <input
+                type="number"
+                min="0"
+                step="any"
+                inputMode="decimal"
+                value={ounces}
+                onChange={(event) => setOunces(event.target.value)}
+                placeholder="e.g. 4"
+                className={fieldClass}
+              />
+            </label>
+            <label className="block space-y-1.5">
+              <span className="text-[13px] font-medium text-ink-muted">Package</span>
+              <select value={packageType} onChange={(event) => setPackageType(event.target.value)} className={fieldClass}>
+                {PACKAGES.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <p className="text-xs text-ink-dim">This item has no weight yet. The buyer is charged shipping from it.</p>
+        </div>
+      ) : null}
       <p className="mb-2 mt-5 text-[13px] font-medium text-ink-muted">Timer</p>
       <div className="flex flex-wrap gap-2">
         {TIMERS.map((seconds) => (
