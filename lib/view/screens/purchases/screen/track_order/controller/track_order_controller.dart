@@ -195,12 +195,14 @@ class TrackOrderController extends GetxController {
     }
 
     final waiting = shipByLabel;
+    // On sales AREIS charged, the seller's part waits until delivery.
+    final paid = orderData['chargeModel'] == 'separate_transfers'
+        ? "Payment confirmed. AREIS pays the seller after delivery."
+        : "Payment confirmed and sent to the seller.";
     return [
       {
         "status": "Order Placed",
-        "description": waiting.isNotEmpty
-            ? "Payment confirmed and sent to the seller. $waiting"
-            : "Payment confirmed and sent to the seller.",
+        "description": waiting.isNotEmpty ? "$paid $waiting" : paid,
         "timestamp": placedAt,
       },
     ];

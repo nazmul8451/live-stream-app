@@ -153,6 +153,8 @@ function Checkout({ productId }: { productId: string }) {
     try {
       const session = await payments.checkoutSession({
         amount: total,
+        shipping,
+        tax,
         currency: "USD",
         productName: product?.title ?? "Collector item",
         metadata: {

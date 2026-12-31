@@ -12,7 +12,7 @@ import { mediaUrl } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { formatMoney, timeAgo } from "@/lib/format";
 import { orders } from "@/lib/resources";
-import { ShipBy, ShipDialog, StatusBadge } from "@/components/seller/ShipDialog";
+import { PAYOUT_TEXT, ShipBy, ShipDialog, StatusBadge } from "@/components/seller/ShipDialog";
 import type { HistoryRow } from "@/lib/types";
 
 const PERIODS = [
@@ -86,7 +86,12 @@ function SoldItems() {
         <Stat label="Total earned" value={summary?.totalEarned} loading={history.loading} />
         <Stat label="This month" value={summary?.thisMonth} loading={history.loading} />
         <Stat label="On the way" value={summary?.inProgress} loading={history.loading} hint="Refundable until delivered" />
-        <Stat label="Completed" value={summary?.completed} loading={history.loading} />
+        <Stat
+          label="Completed"
+          value={summary?.completed}
+          loading={history.loading}
+          hint={summary?.heldByAreis ? `${formatMoney(summary.heldByAreis)} waiting for delivery` : undefined}
+        />
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3 py-6">
@@ -188,8 +193,11 @@ function SaleRow({ row, onOpen }: { row: HistoryRow; onOpen: () => void }) {
       <div className="text-right">
         <p className="text-lg font-semibold text-ink">{formatMoney(row.net ?? row.totalPaid)}</p>
         <p className="text-[11px] text-ink-dim">
-          {row.ariesFee ? `after ${formatMoney(row.ariesFee)} fee` : `paid ${formatMoney(row.totalPaid)}`}
+          {row.ariesFee || row.stripeFee
+            ? `after ${formatMoney((row.ariesFee ?? 0) + (row.stripeFee ?? 0))} fees`
+            : `paid ${formatMoney(row.totalPaid)}`}
         </p>
+        {row.transferStatus ? <p className="text-[11px] text-ink-dim">{PAYOUT_TEXT[row.transferStatus]}</p> : null}
         {row.orderId ? (
           <p className={cn("pt-1 text-xs font-medium", toShip ? "text-accent" : "text-ink-dim")}>
             {toShip ? "Ship it →" : "Details →"}

@@ -1526,7 +1526,7 @@ class ProfileScreen extends GetView<ProfileController> {
                       SizedBox(width: 10.w),
                       Expanded(
                         child: Text(
-                          'Set up Stripe payouts to run auctions and get paid. Winners pay you through Stripe, so this comes first.',
+                          'Set up Stripe payouts to run auctions and get paid. You are paid through Stripe, so this comes first.',
                           style: TextStyle(color: Colors.white.withOpacity(0.85), fontSize: 11.5.sp, fontWeight: FontWeight.w600, height: 1.45),
                         ),
                       ),

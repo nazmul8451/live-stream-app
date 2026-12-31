@@ -15,7 +15,19 @@ import { formatDateTime, formatMoney } from "@/lib/format";
 import { orders } from "@/lib/resources";
 import { displayName, hasDeliveryAddress, refObject, type HistoryRow } from "@/lib/types";
 
-export type ShipDialogRow = Pick<HistoryRow, "title" | "ariesFee" | "net"> & {
+/** Where the seller's money is, on sales AREIS charged. */
+export const PAYOUT_TEXT: Record<NonNullable<HistoryRow["transferStatus"]>, string> = {
+  held: "AREIS sends your money after delivery.",
+  pending: "Your payout is being sent.",
+  transferred: "Sent to your Stripe balance.",
+  reversed: "Refunded, so there is no payout.",
+  failed: "Your payout is delayed. AREIS will try again.",
+};
+
+export type ShipDialogRow = Pick<
+  HistoryRow,
+  "title" | "ariesFee" | "net" | "stripeFee" | "refundedAmount" | "transferStatus"
+> & {
   date?: string;
   counterparty?: { name?: string };
   /** A show's box: every item under this one label, listed instead of one order's money. */
@@ -134,7 +146,10 @@ export function ShipDialog({
               <Line label="Item" value={formatMoney(order.amountDetails?.itemSubtotal)} />
               <Line label="Shipping paid" value={formatMoney(order.amountDetails?.shipping)} />
               {row.ariesFee ? <Line label="AREIS fee" value={`−${formatMoney(row.ariesFee)}`} /> : null}
+              {row.stripeFee ? <Line label="Card processing fee" value={`−${formatMoney(row.stripeFee)}`} /> : null}
+              {row.refundedAmount ? <Line label="Refunded to buyer" value={formatMoney(row.refundedAmount)} /> : null}
               <Line label="You keep" value={formatMoney(row.net ?? order.amountDetails?.totalPaid)} strong />
+              {row.transferStatus ? <p className="pt-1 text-xs text-ink-dim">{PAYOUT_TEXT[row.transferStatus]}</p> : null}
             </Info>
             )}
           </div>

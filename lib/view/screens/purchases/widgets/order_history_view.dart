@@ -319,6 +319,8 @@ class OrderHistoryView extends StatelessWidget {
             if (row.isTrade) 'Cash received' else if (row.kind == 'giveaway') 'Giveaway, no charge' else 'Sale ${money(row.itemPrice)}',
             if (row.shipping > 0) 'Shipping ${money(row.shipping)}',
             if (!row.isTrade && row.kind != 'giveaway') 'AREIS fee ${money(-(row.ariesFee ?? 0))}',
+            if ((row.stripeFee ?? 0) > 0) 'Card fee ${money(-row.stripeFee!)}',
+            if (row.payoutLabel != null) row.payoutLabel!,
           ]
         : [
             if (row.kind == 'giveaway') 'Giveaway win' else 'Item ${money(row.itemPrice)}',

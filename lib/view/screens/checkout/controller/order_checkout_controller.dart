@@ -261,6 +261,8 @@ class OrderCheckoutController extends GetxController {
 
       final payload = {
         "amount": totalAmount.value,
+        "shipping": shippingFee.value,
+        "tax": estimatedTax.value,
         "currency": "USD",
         "productName": productTitle,
         "metadata": {
@@ -276,6 +278,8 @@ class OrderCheckoutController extends GetxController {
       if (selectedPaymentMethodId.value.isNotEmpty) {
         final payload1Tap = {
           "amount": totalAmount.value,
+          "shipping": shippingFee.value,
+          "tax": estimatedTax.value,
           "paymentMethodId": selectedPaymentMethodId.value,
           "orderId": productId,
         };

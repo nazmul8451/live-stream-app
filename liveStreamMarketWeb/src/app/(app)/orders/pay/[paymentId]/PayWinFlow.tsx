@@ -256,7 +256,7 @@ function PayForm({ win }: { win: UnpaidWin }) {
             </div>
           </dl>
           <p className="text-xs text-ink-dim">
-            Paid straight to the seller through Stripe. Unpaid wins go back to the seller after 24 hours.
+            Paid securely through Stripe. Unpaid wins go back to the seller after 24 hours.
           </p>
         </Card>
       </div>

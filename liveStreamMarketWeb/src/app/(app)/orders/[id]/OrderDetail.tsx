@@ -108,7 +108,9 @@ function Detail({ orderId }: { orderId: string }) {
   // Seller checkpoints don't include the purchase itself, so it closes the list.
   const placedText = data.isGiveaway
     ? isBuyer ? "You won this in a live show giveaway." : "Given away in your live show."
-    : "Payment confirmed and sent to the seller.";
+    : data.chargeModel === "separate_transfers"
+      ? "Payment confirmed. AREIS pays the seller after delivery."
+      : "Payment confirmed and sent to the seller.";
   const placed = { status: "Order placed", description: placedText, timestamp: data.createdAt ?? "" };
   const timeline = journey.length
     ? journey.some((j) => /placed/i.test(j.status)) ? journey : [...journey, placed]

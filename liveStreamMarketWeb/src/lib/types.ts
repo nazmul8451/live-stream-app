@@ -331,6 +331,8 @@ export interface Order {
     charityContribution: number;
     totalPaid: number;
   };
+  /** "separate_transfers": AREIS charged the buyer and pays the seller later. */
+  chargeModel?: "direct" | "separate_transfers";
   paymentStatus: "pending" | "paid" | "failed" | "refunded" | string;
   deliveryStatus: DeliveryStatus;
   shippingAddress?: {
@@ -393,6 +395,11 @@ export interface HistoryRow {
   /** Seller rows: the AREIS fee, and what the seller keeps. */
   ariesFee?: number;
   net?: number;
+  /** Seller rows of sales AREIS charged: the rest of the split and the payout. */
+  shippingHeld?: number;
+  stripeFee?: number;
+  refundedAmount?: number;
+  transferStatus?: "held" | "pending" | "transferred" | "reversed" | "failed";
   shipByDate?: string;
 }
 
@@ -403,6 +410,8 @@ export interface SellerHistory {
     periodEarned?: number;
     inProgress?: number;
     completed?: number;
+    heldByAreis?: number;
+    transferred?: number;
     salesCount?: number;
   };
   rows: HistoryRow[];

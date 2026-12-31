@@ -1654,7 +1654,7 @@ class _HostLiveScreenState extends State<HostLiveScreen> {
                       if (Get.isSnackbarOpen) Get.closeCurrentSnackbar();
                       Get.snackbar(
                         "Set up payouts to auction",
-                        "Winners pay you through Stripe, so your Stripe payouts must be ready first. Your show keeps running while you do it.",
+                        "You are paid through Stripe, so your Stripe payouts must be ready first. Your show keeps running while you do it.",
                         snackPosition: SnackPosition.BOTTOM,
                         backgroundColor: const Color(0xFF1E284A),
                         colorText: Colors.white,

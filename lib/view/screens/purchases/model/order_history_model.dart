@@ -21,6 +21,9 @@ class OrderHistoryRow {
   final double totalPaid;
   final double? ariesFee;
   final double? net;
+  // Only on sales AREIS charged, where it pays the seller after delivery.
+  final double? stripeFee;
+  final String? transferStatus; // held | pending | transferred | reversed | failed
   final DateTime? shipByDate;
 
   OrderHistoryRow({
@@ -42,6 +45,8 @@ class OrderHistoryRow {
     required this.totalPaid,
     this.ariesFee,
     this.net,
+    this.stripeFee,
+    this.transferStatus,
     this.shipByDate,
   });
 
@@ -69,11 +74,21 @@ class OrderHistoryRow {
       totalPaid: _num(j['totalPaid']),
       ariesFee: j['ariesFee'] == null ? null : _num(j['ariesFee']),
       net: j['net'] == null ? null : _num(j['net']),
+      stripeFee: j['stripeFee'] == null ? null : _num(j['stripeFee']),
+      transferStatus: j['transferStatus']?.toString(),
       shipByDate: DateTime.tryParse(j['shipByDate']?.toString() ?? '')?.toLocal(),
     );
   }
 
   bool get isTrade => kind == 'trade_cash';
+
+  String? get payoutLabel => switch (transferStatus) {
+        'held' => 'Paid out after delivery',
+        'pending' => 'Payout being sent',
+        'transferred' => 'Paid out',
+        'failed' => 'Payout delayed',
+        _ => null,
+      };
 
   String get kindLabel {
     switch (kind) {
