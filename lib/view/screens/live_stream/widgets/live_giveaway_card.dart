@@ -84,7 +84,7 @@ class _LiveGiveawayCardState extends State<LiveGiveawayCard> {
                   onTap: () => setState(() => _foldedId = id),
                   child: Padding(
                     padding: EdgeInsets.only(left: 10.w, top: 4.h, bottom: 4.h),
-                    child: Icon(Icons.close_fullscreen_rounded, color: Colors.white70, size: 16.sp),
+                    child: Icon(Icons.fullscreen_exit_rounded, color: Colors.white70, size: 16.sp),
                   ),
                 ),
               ],
